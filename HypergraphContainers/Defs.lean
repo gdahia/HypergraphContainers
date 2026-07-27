@@ -4,13 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
 import Mathlib.Algebra.BigOperators.Finprod
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Combinatorics.Hypergraph.Basic
+import Mathlib.Data.Real.Basic
+import Mathlib.Order.Lattice.Nat
 
 /-!
 # Notions used by the hypergraph container lemmas
 
-This file collects the definitions needed to state the two hypergraph container lemmas of
+This file collects the definitions needed to state the hypergraph container lemmas of
 Campos and Samotij, *Towards an optimal hypergraph container lemma*
 ([arXiv:2408.06617](https://arxiv.org/abs/2408.06617)). The lemmas themselves are stated in
 `HypergraphContainers.Challenge`.
@@ -28,15 +29,17 @@ For `H : Hypergraph α`:
   the paper.
 * `H.weight p` : the *`p`-weight* `w_p(H) = ∑_{E ∈ H} p ^ |E|`, the expected number of edges of
   `H` induced by the `p`-random subset of `V(H)`.
-* `C.randomSubsetProb p P` : the probability that the `p`-random subset `C_p` of a finite set `C`
-  satisfies the predicate `P`.
+* `H.degree L` : the degree `deg_H L` of a set `L` of vertices, i.e. the number of edges of `H`
+  containing `L`; `H.maxDegree ℓ` is the maximum degree `Δ_ℓ(H)` of an `ℓ`-element set of
+  vertices.
 
 ## Implementation notes
 
-Sums over edge sets and over powersets are written as `finsum`s, since `Hypergraph.edgeSet` is a
-`Set (Set α)` rather than a `Finset`. Every such sum in this development is taken over a finite
-index set: the edges of a hypergraph with a finite vertex set form a finite family, as do the
-subsets of a finite set.
+Sums over edge sets are written as `finsum`s, since `Hypergraph.edgeSet` is a `Set (Set α)` rather
+than a `Finset`. Every such sum in this development is taken over a finite index set: the edges of
+a hypergraph with a finite vertex set form a finite family. For the same reason `Hypergraph.degree`
+and `Hypergraph.maxDegree` are defined by `Set.ncard` and `sSup` rather than by `Finset.card` and
+`Finset.max`.
 -/
 
 open scoped Hypergraph
@@ -105,19 +108,23 @@ lemma weight_def (p : ℝ) : H.weight p = ∑ᶠ e ∈ E(H), p ^ e.ncard := rfl
 lemma weight_bot (p : ℝ) : (⊥ : Hypergraph α).weight p = 0 := by
   simp [weight]
 
+/-! ### Degrees -/
+
+/-- The *degree* `deg_H L` of a set `L` of vertices in `H`: the number of edges of `H` that
+contain `L`. -/
+noncomputable def degree (H : Hypergraph α) (L : Set α) : ℕ := {e ∈ E(H) | L ⊆ e}.ncard
+
+lemma degree_def (L : Set α) : H.degree L = {e ∈ E(H) | L ⊆ e}.ncard := rfl
+
+/-- The *maximum `ℓ`-degree* `Δ_ℓ(H) = max {deg_H L : L ⊆ V(H), |L| = ℓ}`.
+
+When `V(H)` is finite the supremum is over a finite set of naturals and is therefore attained; it
+is `0` when `H` has fewer than `ℓ` vertices. -/
+noncomputable def maxDegree (H : Hypergraph α) (ℓ : ℕ) : ℕ :=
+  sSup (H.degree '' {L | L ⊆ V(H) ∧ L.ncard = ℓ})
+
+lemma degree_le_maxDegree {ℓ : ℕ} {L : Set α} (hV : V(H).Finite) (hLV : L ⊆ V(H))
+    (hL : L.ncard = ℓ) : H.degree L ≤ H.maxDegree ℓ :=
+  le_csSup (((hV.finite_subsets.subset fun _ hM ↦ hM.1).image _).bddAbove) ⟨L, ⟨hLV, hL⟩, rfl⟩
+
 end Hypergraph
-
-/-! ### Random subsets -/
-
-/-- `C.randomSubsetProb p P` is the probability that the `p`-random subset `C_p` of the finite set
-`C` — obtained by retaining each element of `C` independently with probability `p` — satisfies the
-predicate `P`.
-
-This is only meaningful for finite `C`; for infinite `C` the defining sum has infinite support and
-`finsum` returns `0`. -/
-noncomputable def Set.randomSubsetProb (C : Set α) (p : ℝ) (P : Set α → Prop) : ℝ :=
-  ∑ᶠ T ∈ {T | T ⊆ C ∧ P T}, p ^ T.ncard * (1 - p) ^ (C \ T).ncard
-
-lemma Set.randomSubsetProb_def (C : Set α) (p : ℝ) (P : Set α → Prop) :
-    C.randomSubsetProb p P = ∑ᶠ T ∈ {T | T ⊆ C ∧ P T}, p ^ T.ncard * (1 - p) ^ (C \ T).ncard :=
-  rfl

@@ -6,24 +6,24 @@ Authors: Gabriel Dahia
 import HypergraphContainers.Defs
 
 /-!
-# Two hypergraph container lemmas
+# Hypergraph container lemmas
 
-This file states the two hypergraph container lemmas of Marcelo Campos and Wojciech Samotij,
+This file states the *cover* hypergraph container lemma of Marcelo Campos and Wojciech Samotij,
 *Towards an optimal hypergraph container lemma*
-([arXiv:2408.06617](https://arxiv.org/abs/2408.06617)).
+([arXiv:2408.06617](https://arxiv.org/abs/2408.06617)), together with the traditional, `packaged`
+container theorem that they derive from it.
 
-Both lemmas say that the independent sets of a hypergraph `H` on a finite vertex set `V` can be
-described by a family `𝒮` of *fingerprints* together with maps `g : ℐ(H) → 𝒮` and `f : 𝒮 → 2^V`
-such that `g I ⊆ I ⊆ f (g I)` for every independent set `I`, each fingerprint is small, and each
-*container* `C = f S` is *almost independent*. The two lemmas differ in the notion of almost
+Both statements say that the independent sets of an `r`-uniform hypergraph `H` on a finite vertex
+set `V` can be described by a family `𝒮` of *fingerprints* together with maps `g : ℐ(H) → 𝒮` and
+`f : 𝒮 → 2^V` such that `g I ⊆ I ⊆ f (g I)` for every independent set `I`, each fingerprint is
+small, and each *container* `C = f S` is *almost independent*. They differ in the notion of almost
 independence that they use.
 
-* `Combinatorics.Hypergraph.exists_containers_cover` (Theorem 1.1, the *cover* container lemma) is
-  stated for `r`-uniform hypergraphs and asserts that `H[C]` is covered by a hypergraph of small
-  `p`-weight all of whose edges have at least two vertices.
-* `Combinatorics.Hypergraph.exists_containers_hardcore` (Theorem 1.2, the *hardcore* container
-  lemma) makes no uniformity assumption and asserts instead that the `p`-random subset of `C`,
-  together with `S`, is independent with probability at least `(1 - p) ^ (δ * |C \ S|)`.
+* `Combinatorics.Hypergraph.exists_containers_cover` (Theorem A) asserts that `H[C]` is covered by
+  a hypergraph of small `p`-weight all of whose edges have at least two vertices.
+* `Combinatorics.Hypergraph.exists_containers_packaged` (Theorem D) asserts instead that no
+  subhypergraph of `H[C]` satisfies a balanced supersaturation condition; this is the form in
+  which container theorems are usually applied, since it removes the need to recurse.
 
 ## References
 
@@ -32,7 +32,7 @@ independence that they use.
 
 open scoped Hypergraph
 
-/-- **The cover hypergraph container lemma**.
+/-- **The cover hypergraph container lemma** (Theorem A).
 
 Let `H` be an `r`-uniform hypergraph with a finite vertex set `V`. For every `p ∈ (0, 1/(8r²)]`
 there are a family `𝒮 ⊆ 2^V` of fingerprints and maps `g : ℐ(H) → 𝒮` and `f : 𝒮 → 2^V` such that:
@@ -56,24 +56,33 @@ theorem Combinatorics.Hypergraph.exists_containers_cover {α : Type*} {H : Hyper
           G.Covers (H.induce (f S)) ∧ G.weight p ≤ p * (f S).ncard := by
   sorry
 
-/-- **The hardcore hypergraph container lemma**.
+/-- **The traditional (packaged) hypergraph container theorem** (Theorem D).
 
-Let `H` be a hypergraph with a finite vertex set `V`, not necessarily uniform. For all reals
-`0 < p ≤ δ < 1` there are a family `𝒮 ⊆ 2^V` of fingerprints and maps `g : ℐ(H) → 𝒮` and
-`f : 𝒮 → 2^V` such that:
+Let `H` be an `r`-uniform hypergraph with a finite vertex set `V`. For every `p ∈ (0, 1/(8r²)]`
+there are a family `𝒮 ⊆ 2^V` of fingerprints and maps `g : ℐ(H) → 𝒮` and `f : 𝒮 → 2^V` such that:
 
 * `g I ⊆ I ⊆ f (g I)` for every independent set `I` of `H`;
-* every `S ∈ 𝒮` has at most `p|V|/δ` elements;
-* for every `S ∈ 𝒮`, writing `C = f S` and letting `C_p` be the `p`-random subset of `C`, we have
-  `ℙ(S ∪ C_p ∈ ℐ(H)) ≥ (1 - p) ^ (δ|C \ S|)`.
+* every `S ∈ 𝒮` has at most `8r²p|V|` elements;
+* for every `S ∈ 𝒮`, writing `C = f S`, there is no subhypergraph `Hₛ ⊆ H[C]` with
+  `Δ_ℓ(Hₛ) < p^(ℓ-1) e(Hₛ)/|C|` for all `ℓ ∈ {2, …, r}`.
 
-The proof views independent sets as samples from a hard-core model, whence the name. -/
-theorem Combinatorics.Hypergraph.exists_containers_hardcore {α : Type*} {H : Hypergraph α}
-    (hV : V(H).Finite) {p δ : ℝ} (hp₀ : 0 < p) (hpδ : p ≤ δ) (hδ : δ < 1) :
+The last item is the negation of the balanced supersaturation condition that would let one build a
+small family of containers for the independent sets of `H[C]` by applying a basic container lemma
+again: the containers are already as good as recursion could make them. This is what makes the
+statement `packaged`, i.e. directly applicable without an explicit recursive procedure, in the
+manner of [BalMorSam15, Theorem 2.2], [BalSam20, Theorem 1.6] and [SaxTho15, Corollary 3.6].
+
+Campos and Samotij derive this from `Combinatorics.Hypergraph.exists_containers_cover`: a
+hypergraph `G` of `p`-weight at most `p|C|` covering `H[C]` precludes the existence of such an
+`Hₛ`, since covering gives `e(Hₛ) ≤ ∑_{E ∈ G} deg_{Hₛ} E < w_p(G) · e(Hₛ)/(p|C|) ≤ e(Hₛ)`. -/
+theorem Combinatorics.Hypergraph.exists_containers_packaged {α : Type*} {H : Hypergraph α}
+    (hV : V(H).Finite) {r : ℕ} (hH : H.IsUniform r) {p : ℝ}
+    (hp₀ : 0 < p) (hp : p ≤ 1 / (8 * r ^ 2)) :
     ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
       (∀ I ∈ H.indepSets, g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
       ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧
-        (S.ncard : ℝ) ≤ p * V(H).ncard / δ ∧
-        (1 - p) ^ (δ * ((f S \ S).ncard : ℝ)) ≤
-          (f S).randomSubsetProb p fun T ↦ H.IsIndep (S ∪ T) := by
+        (S.ncard : ℝ) ≤ 8 * r ^ 2 * p * V(H).ncard ∧
+        ¬ ∃ Hₛ : Hypergraph α, V(Hₛ) = f S ∧ E(Hₛ) ⊆ E(H.induce (f S)) ∧
+          ∀ ℓ, 2 ≤ ℓ → ℓ ≤ r →
+            (Hₛ.maxDegree ℓ : ℝ) < p ^ (ℓ - 1) * E(Hₛ).ncard / (f S).ncard := by
   sorry

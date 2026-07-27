@@ -27,11 +27,12 @@ formalizations:
           - mathematical correctness
           - mathlib style
 
-  - declaration: Combinatorics.Hypergraph.exists_containers_hardcore
+  - declaration: Combinatorics.Hypergraph.exists_containers_packaged
     description: >-
-      For every hypergraph and all reals 0 < p ≤ δ < 1, the independent sets admit fingerprints
-      of size at most p|V|/δ whose containers C satisfy that the p-random subset of C, together
-      with the fingerprint, is independent with probability at least (1-p)^(δ|C∖S|).
+      For every r-uniform hypergraph and every sufficiently small p, the independent sets admit
+      fingerprints of size at most 8r²p|V| whose containers C carry no subhypergraph Hₛ with
+      Δ_ℓ(Hₛ) < p^(ℓ-1)·e(Hₛ)/|C| for all ℓ ∈ {2,…,r}, i.e. balanced supersaturation fails in
+      every container.
     status: challenge
     proof: sorry
     implementation:
