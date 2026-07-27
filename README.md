@@ -13,8 +13,11 @@ lemma, it applies to arbitrary (not necessarily uniform) hypergraphs.
 
 ## Status
 
-The formalization is in progress. Type-correct declaration stubs live in the files under
-[`HypergraphContainers`](HypergraphContainers).
+The formalization is in progress.
+[`Defs.lean`](HypergraphContainers/Defs.lean) contains the supporting definitions (independent
+sets, induced subhypergraphs, covers, $p$-weight, and $p$-random subsets), and
+[`Challenge.lean`](HypergraphContainers/Challenge.lean) states the two container lemmas, both
+currently proved by `sorry`.
 
 ## Building
 
