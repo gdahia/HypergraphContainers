@@ -32,9 +32,9 @@ formalizations:
       For every r-uniform hypergraph and every sufficiently small p, the independent sets admit
       fingerprints of size at most 8r²p|V| whose containers C carry no subhypergraph Hₛ with
       Δ_ℓ(Hₛ) < p^(ℓ-1)·e(Hₛ)/|C| for all ℓ ∈ {2,…,r}, i.e. balanced supersaturation fails in
-      every container.
-    status: challenge
-    proof: sorry
+      every container. Requires r ≥ 2.
+    status: proved
+    proof: complete
     implementation:
       - author: Opus 5
         role: planner
@@ -50,7 +50,7 @@ formalizations:
 
 notes:
   - >-
-    The statement of `Combinatorics.Hypergraph.exists_containers_packaged` is false as written:
-    for r = 1 the condition `∀ ℓ, 2 ≤ ℓ → ℓ ≤ r → ...` is vacuous, so the empty subhypergraph of
-    `H[f S]` witnesses the existential that the statement negates. The hypothesis `2 ≤ r` (assumed
-    implicitly in the paper) is needed.
+    `Combinatorics.Hypergraph.exists_containers_packaged` was given the extra hypothesis `2 ≤ r`.
+    Without it the statement is false: for r ≤ 1 the condition `∀ ℓ, 2 ≤ ℓ → ℓ ≤ r → ...` is
+    vacuous, so the edgeless subhypergraph of `H[f S]` witnesses the existential that the
+    statement negates. The paper assumes r ≥ 2 implicitly.
