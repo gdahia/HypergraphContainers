@@ -2,6 +2,8 @@ name = "HypergraphContainers"
 version = "0.1.0"
 keywords = ["math"]
 defaultTargets = ["HypergraphContainers"]
+lintDriver = "batteries/runLinter"
+lintDriverArgs = ["HypergraphContainers"]
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
