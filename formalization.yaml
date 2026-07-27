@@ -12,8 +12,8 @@ formalizations:
       For every r-uniform hypergraph and every sufficiently small p, the independent sets admit
       fingerprints of size at most 8r²p|V| whose containers are covered, with p-weight at most
       p|C|, by a hypergraph all of whose edges have size at least two.
-    status: challenge
-    proof: sorry
+    status: proved
+    proof: complete
     implementation:
       - author: Opus 5
         role: planner
@@ -47,3 +47,10 @@ formalizations:
         scope:
           - mathematical correctness
           - mathlib style
+
+notes:
+  - >-
+    The statement of `Combinatorics.Hypergraph.exists_containers_packaged` is false as written:
+    for r = 1 the condition `∀ ℓ, 2 ≤ ℓ → ℓ ≤ r → ...` is vacuous, so the empty subhypergraph of
+    `H[f S]` witnesses the existential that the statement negates. The hypothesis `2 ≤ r` (assumed
+    implicitly in the paper) is needed.
