@@ -1,0 +1,48 @@
+version: 1
+
+project:
+  name: HypergraphContainers
+  proof_assistant: Lean 4
+  library: mathlib
+  challenge_file: HypergraphContainers/Challenge.lean
+
+formalizations:
+  - declaration: Combinatorics.Hypergraph.exists_containers_cover
+    description: >-
+      For every r-uniform hypergraph and every sufficiently small p, the independent sets admit
+      fingerprints of size at most 8r²p|V| whose containers are covered, with p-weight at most
+      p|C|, by a hypergraph all of whose edges have size at least two.
+    status: challenge
+    proof: sorry
+    implementation:
+      - author: Opus 5
+        role: planner
+      - author: Sonnet 5
+        role: implementer
+      - author: Opus 5
+        role: primary implementer
+    review:
+      - reviewer: Gabriel Dahia
+        scope:
+          - mathematical correctness
+          - mathlib style
+
+  - declaration: Combinatorics.Hypergraph.exists_containers_hardcore
+    description: >-
+      For every hypergraph and all reals 0 < p ≤ δ < 1, the independent sets admit fingerprints
+      of size at most p|V|/δ whose containers C satisfy that the p-random subset of C, together
+      with the fingerprint, is independent with probability at least (1-p)^(δ|C∖S|).
+    status: challenge
+    proof: sorry
+    implementation:
+      - author: Opus 5
+        role: planner
+      - author: Sonnet 5
+        role: implementer
+      - author: Opus 5
+        role: primary implementer
+    review:
+      - reviewer: Gabriel Dahia
+        scope:
+          - mathematical correctness
+          - mathlib style
