@@ -7,7 +7,7 @@ project:
   challenge_file: HypergraphContainers/Challenge.lean
 
 formalizations:
-  - declaration: Combinatorics.Hypergraph.exists_containers_cover
+  - declaration: Combinatorics.Hypergraph.exists_containers_cover'
     description: >-
       For every r-uniform hypergraph and every sufficiently small p, the independent sets admit
       fingerprints of size at most 8r²p|V| whose containers are covered, with p-weight at most
@@ -27,7 +27,7 @@ formalizations:
           - mathematical correctness
           - mathlib style
 
-  - declaration: Combinatorics.Hypergraph.exists_containers_packaged
+  - declaration: Combinatorics.Hypergraph.exists_containers_packaged'
     description: >-
       For every r-uniform hypergraph and every sufficiently small p, the independent sets admit
       fingerprints of size at most 8r²p|V| whose containers C carry no subhypergraph Hₛ with
@@ -50,7 +50,13 @@ formalizations:
 
 notes:
   - >-
-    `Combinatorics.Hypergraph.exists_containers_packaged` was given the extra hypothesis `2 ≤ r`.
+    The challenge file states both theorems using only the `Mathlib.Combinatorics.Hypergraph`
+    API, spelling out independence, uniformity, induced subhypergraphs, covers, `p`-weight and
+    maximum degrees inline. The proofs are the results of `HypergraphContainers.Cover` and
+    `HypergraphContainers.Packaged`, which state the same theorems in the `Hypergraph` namespace
+    using the named notions of `HypergraphContainers.Defs`.
+  - >-
+    `Combinatorics.Hypergraph.exists_containers_packaged'` was given the extra hypothesis `2 ≤ r`.
     Without it the statement is false: for r ≤ 1 the condition `∀ ℓ, 2 ≤ ℓ → ℓ ≤ r → ...` is
     vacuous, so the edgeless subhypergraph of `H[f S]` witnesses the existential that the
     statement negates. The paper assumes r ≥ 2 implicitly.

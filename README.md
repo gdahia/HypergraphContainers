@@ -23,8 +23,19 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * [`Algorithm.lean`](HypergraphContainers/Algorithm.lean) implements and analyses the container
   algorithm of Campos and Samotij and proves the lemma for finite set families
   (`HypergraphContainers.exists_containers_finset`).
-* [`Challenge.lean`](HypergraphContainers/Challenge.lean) states the two theorems, transfers the
-  finite-family statement to hypergraphs, and derives the packaged theorem from the cover one.
+* [`Cover.lean`](HypergraphContainers/Cover.lean) transfers the finite-family statement to
+  hypergraphs and proves Theorem A (`Hypergraph.exists_containers_cover`).
+* [`Packaged.lean`](HypergraphContainers/Packaged.lean) derives Theorem D
+  (`Hypergraph.exists_containers_packaged`) from the cover lemma.
+* [`Challenge.lean`](HypergraphContainers/Challenge.lean) restates the two theorems
+  (`Combinatorics.Hypergraph.exists_containers_cover'` and
+  `Combinatorics.Hypergraph.exists_containers_packaged'`) using only the mathlib hypergraph API,
+  with every auxiliary notion spelled out inline, and proves them from the two results above.
+
+Everything except `Challenge.lean` is written in mathlib style and named as it would be if
+upstreamed: the hypergraph notions and the two theorems live in the `Hypergraph` namespace, the
+finite-family infrastructure lives in `HypergraphContainers`, and the modules correspond to
+`Mathlib.Combinatorics.Hypergraph.Container.{Defs, Weight, Algorithm, Cover, Packaged}`.
 
 The packaged container theorem (Theorem D) carries the hypothesis `2 ≤ r`, which the paper leaves
 implicit but which is necessary: when `r ≤ 1` the range `ℓ ∈ {2, …, r}` is empty, so the balanced

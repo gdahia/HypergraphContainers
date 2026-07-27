@@ -163,7 +163,6 @@ lemma exists_good (hp : 0 < P.p) (hr : 1 ≤ P.r) (hI : P.Inv 𝓗) (hstop : ¬ 
     ⟨(mem_bigEdges.1 hE).2, hI.card_le E (mem_bigEdges.1 hE).1⟩)] at hstop
   rw [Finset.sum_congr rfl
     (fun s hs ↦ congrArg (wt P.p) (unif_bigEdges (Finset.mem_Icc.1 hs).1))] at hstop
-  -- rewrite each summand through the links of the vertices of the container
   have key : ∀ s ∈ Finset.Icc 2 P.r,
       wt P.p (unif s 𝓗) ≤ P.p * ∑ v ∈ P.cont 𝓗, lwt P.p {v} (unif s 𝓗) := by
     intro s hs
