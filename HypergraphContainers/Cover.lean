@@ -73,22 +73,33 @@ theorem exists_containers_cover {α : Type*} {H : Hypergraph α}
   have hmem𝓗₀ : ∀ E : Finset α, E ∈ 𝓗₀ ↔ (E : Set α) ∈ E(H) := by
     intro E
     rw [h𝓗₀def, Finset.mem_filter, Finset.mem_powerset]
-    refine ⟨And.right, fun hE ↦ ⟨fun x hx ↦ ?_, hE⟩⟩
-    rw [← Finset.mem_coe, hVcoe]
-    exact Hypergraph.subset_vertexSet_of_mem_edgeSet hE hx
+    constructor
+    · exact And.right
+    · intro hE
+      refine ⟨?_, hE⟩
+      intro x hx
+      rw [← Finset.mem_coe, hVcoe]
+      exact Hypergraph.subset_vertexSet_of_mem_edgeSet hE hx
+  have h𝓗₀unif : ∀ E ∈ 𝓗₀, E.card = r := by
+    intro E hE
+    rw [← Set.ncard_coe_finset]
+    exact hH _ ((hmem𝓗₀ E).1 hE)
   obtain ⟨𝒮f, gf, ff, hmain, hfing⟩ :=
     HypergraphContainers.exists_containers_finset (V := V) (𝓗₀ := 𝓗₀)
       (fun E hE ↦ Finset.mem_powerset.1 (Finset.mem_filter.1 hE).1)
-      (fun E hE ↦ by rw [← Set.ncard_coe_finset]; exact hH _ ((hmem𝓗₀ E).1 hE)) hp₀ hp
+      h𝓗₀unif hp₀ hp
   have hindep : ∀ I ∈ H.indepSets, toF I ⊆ V ∧ ∀ E ∈ 𝓗₀, ¬ E ⊆ toF I := by
     intro I hI
-    refine ⟨Finset.filter_subset .., fun E hE hEI ↦ hI.2 _ ((hmem𝓗₀ E).1 hE) ?_⟩
+    refine ⟨Finset.filter_subset .., ?_⟩
+    intro E hE hEI
+    apply hI.2 _ ((hmem𝓗₀ E).1 hE)
     rw [← htoF I hI.1]
     exact_mod_cast hEI
   refine ⟨(fun S : Finset α ↦ (S : Set α)) '' (𝒮f : Set (Finset α)),
     fun I ↦ ((gf (toF I) : Finset α) : Set α), fun S ↦ ((ff (toF S) : Finset α) : Set α),
-    fun I hI ↦ ?_, ?_⟩
-  · dsimp only
+    ?_, ?_⟩
+  · intro I hI
+    dsimp only
     obtain ⟨hmem, hsub, hsup⟩ := hmain (toF I) (hindep I hI).1 (hindep I hI).2
     refine ⟨⟨gf (toF I), hmem, rfl⟩, ?_, ?_⟩
     · exact (Finset.coe_subset.2 hsub).trans (htoF I hI.1).subset
@@ -98,26 +109,26 @@ theorem exists_containers_cover {α : Type*} {H : Hypergraph α}
     dsimp only
     obtain ⟨hSV, hfV, hcard, 𝓖, h𝓖sub, h𝓖two, h𝓖cov, h𝓖wt⟩ := hfing Sf hSf
     rw [htoFfin Sf hSV]
-    have hcoeff : ((ff Sf : Finset α) : Set α) ⊆ V(H) := by
-      rw [← hVcoe]
+    refine ⟨by rw [← hVcoe]; exact_mod_cast hSV, ?_, ?_, ?_⟩
+    · rw [← hVcoe]
       exact_mod_cast hfV
-    refine ⟨by rw [← hVcoe]; exact_mod_cast hSV, hcoeff, ?_, ?_⟩
     · rw [Set.ncard_coe_finset, ← hVcoe, Set.ncard_coe_finset]
       exact hcard
     · refine ⟨⟨((ff Sf : Finset α) : Set α), ((𝓖.image (fun E : Finset α ↦ (E : Set α))) :
-        Set (Set α)), fun e he ↦ ?_⟩, rfl, fun e he ↦ ?_, fun e he ↦ ?_, ?_⟩
-      · obtain ⟨E, hE, rfl⟩ := Finset.mem_image.1 he
+        Set (Set α)), ?_⟩, rfl, ?_, ?_, ?_⟩
+      · intro e he
+        obtain ⟨E, hE, rfl⟩ := Finset.mem_image.1 he
         exact_mod_cast h𝓖sub E hE
-      · obtain ⟨E, hE, rfl⟩ := Finset.mem_image.1 he
+      · intro e he
+        obtain ⟨E, hE, rfl⟩ := Finset.mem_image.1 he
         rw [Set.ncard_coe_finset]
         exact h𝓖two E hE
-      · obtain ⟨E, hE, hEe⟩ := h𝓖cov (toF e) ((hmem𝓗₀ _).2 (by
-          rw [htoF e (Hypergraph.subset_vertexSet_of_mem_edgeSet he.1)]
-          exact he.1)) (by
-            rw [← Finset.coe_subset, htoF e (Hypergraph.subset_vertexSet_of_mem_edgeSet he.1)]
-            exact he.2)
+      · intro e he
+        have heV := Hypergraph.subset_vertexSet_of_mem_edgeSet he.1
+        rw [← htoF e heV] at he ⊢
+        obtain ⟨E, hE, hEe⟩ :=
+          h𝓖cov (toF e) ((hmem𝓗₀ _).2 he.1) (Finset.coe_subset.1 he.2)
         refine ⟨(E : Set α), Finset.mem_coe.2 (Finset.mem_image_of_mem _ hE), ?_⟩
-        rw [← htoF e (Hypergraph.subset_vertexSet_of_mem_edgeSet he.1)]
         exact_mod_cast hEe
       · rw [Hypergraph.weight, Set.ncard_coe_finset]
         refine le_trans (le_of_eq ?_) h𝓖wt

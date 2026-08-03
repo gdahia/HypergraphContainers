@@ -73,9 +73,14 @@ theorem Combinatorics.Hypergraph.exists_containers_cover' {α : Type*} {H : Hype
           (∀ e ∈ E(H), e ⊆ f S → ∃ e' ∈ E(G), e' ⊆ e) ∧
           ∑ᶠ e ∈ E(G), p ^ e.ncard ≤ p * (f S).ncard := by
   obtain ⟨𝒮, g, f, hmain, hrest⟩ := Hypergraph.exists_containers_cover hV hH hp₀ hp
-  refine ⟨𝒮, g, f, fun I hIV hIind ↦ hmain I ⟨hIV, hIind⟩, fun S hS ↦ ?_⟩
-  obtain ⟨hSV, hfV, hcard, G, hGV, hG2, hGcov, hGwt⟩ := hrest S hS
-  exact ⟨hSV, hfV, hcard, G, hGV, hG2, fun e he hsub ↦ hGcov e ⟨he, hsub⟩, hGwt⟩
+  refine ⟨𝒮, g, f, ?_, ?_⟩
+  · intro I hIV hIind
+    exact hmain I ⟨hIV, hIind⟩
+  · intro S hS
+    obtain ⟨hSV, hfV, hcard, G, hGV, hG2, hGcov, hGwt⟩ := hrest S hS
+    refine ⟨hSV, hfV, hcard, G, hGV, hG2, ?_, hGwt⟩
+    intro e he hsub
+    exact hGcov e ⟨he, hsub⟩
 
 /-- **The traditional (packaged) hypergraph container theorem** (Theorem D).
 

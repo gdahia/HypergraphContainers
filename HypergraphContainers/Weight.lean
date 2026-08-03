@@ -155,7 +155,8 @@ lemma lwt_pos (hp : 0 < p) (h : ∃ E ∈ 𝓕, L ⊆ E) : 0 < lwt p L 𝓕 := b
 
 lemma exists_of_lwt_pos (h : 0 < lwt p L 𝓕) : ∃ E ∈ 𝓕, L ⊆ E := by
   by_contra hcon
-  rw [lwt_eq_zero (by simpa using hcon)] at h
+  push Not at hcon
+  rw [lwt_eq_zero hcon] at h
   exact h.false
 
 lemma lwt_union_le (hp : 0 ≤ p) (L : Finset α) (𝓕 𝓖 : Finset (Finset α)) :
@@ -170,8 +171,10 @@ lemma lwt_union_le (hp : 0 ≤ p) (L : Finset α) (𝓕 𝓖 : Finset (Finset α
 lemma sum_lwt_unif (t : Finset ℕ) (h : ∀ E ∈ 𝓕, E.card ∈ t) :
     ∑ s ∈ t, lwt p L (unif s 𝓕) = lwt p L 𝓕 := by
   rw [lwt]
-  refine (Finset.sum_fiberwise_of_maps_to (fun E hE ↦ h E (Finset.mem_filter.1 hE).1) _).symm.trans
-    (Finset.sum_congr rfl fun s _ ↦ ?_) |>.symm
+  symm
+  refine (Finset.sum_fiberwise_of_maps_to
+    (fun E hE ↦ h E (Finset.mem_filter.1 hE).1) _).symm.trans ?_
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [lwt, unif, Finset.filter_comm]
 
 /-- The weight of the link of `L'` in a singleton family. -/
@@ -198,7 +201,11 @@ lemma lwt_link_of_disjoint (h : Disjoint L' L) (p : ℝ) (𝓕 : Finset (Finset 
 
 /-- A link of a link vanishes when the two sets meet. -/
 lemma lwt_link_of_not_disjoint (hd : ¬ Disjoint L' L) : lwt p L' (link L 𝓕) = 0 := by
-  refine lwt_eq_zero fun F hF hsub ↦ hd (Finset.disjoint_left.2 fun x hx hxL ↦ ?_)
+  apply lwt_eq_zero
+  intro F hF hsub
+  apply hd
+  refine Finset.disjoint_left.2 ?_
+  intro x hx hxL
   obtain ⟨E, _, _, rfl⟩ := exists_superset_of_mem_link hF
   exact (Finset.mem_sdiff.1 (hsub hx)).2 hxL
 
@@ -219,7 +226,8 @@ lemma wt_biUnion_le [DecidableEq α] {ι : Type*} (hp : 0 ≤ p) (t : Finset ι)
   | empty => simp
   | insert i t hi ih =>
     rw [Finset.biUnion_insert, Finset.sum_insert hi]
-    exact (wt_union_le hp _ _).trans (by linarith)
+    refine (wt_union_le hp _ _).trans ?_
+    linarith
 
 /-! ### Up-sets -/
 

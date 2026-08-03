@@ -68,7 +68,8 @@ theorem exists_containers_packaged {α : Type*} {H : Hypergraph α}
             (Hₛ.maxDegree ℓ : ℝ) < p ^ (ℓ - 1) * E(Hₛ).ncard / (f S).ncard := by
   classical
   obtain ⟨𝒮, g, f, hmain, hrest⟩ := exists_containers_cover hV hH hp₀ hp
-  refine ⟨𝒮, g, f, hmain, fun S hS ↦ ?_⟩
+  refine ⟨𝒮, g, f, hmain, ?_⟩
+  intro S hS
   obtain ⟨hSV, hfV, hcard, G, hGV, hG2, hGcov, hGwt⟩ := hrest S hS
   refine ⟨hSV, hfV, hcard, ?_⟩
   rintro ⟨Hₛ, hHₛV, hHₛE, hbal⟩
@@ -145,8 +146,8 @@ theorem exists_containers_packaged {α : Type*} {H : Hypergraph α}
       exact hGwt
     rw [← Finset.sum_div, ← Finset.sum_mul, div_le_iff₀ hcpos]
     nlinarith
-  refine absurd (lt_of_lt_of_le (lt_of_le_of_lt ?_
-    (Finset.sum_lt_sum_of_nonempty h𝓖ne hstep2)) hstep3) (lt_irrefl _)
+  apply (lt_irrefl (E(Hₛ).ncard : ℝ))
+  refine (lt_of_le_of_lt ?_ (Finset.sum_lt_sum_of_nonempty h𝓖ne hstep2)).trans_le hstep3
   rw [hcard𝓢]
   exact_mod_cast hstep1
 
