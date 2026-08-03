@@ -1,4 +1,9 @@
 import HypergraphContainers.Algorithm
+import HypergraphContainers.Asymmetric.Defs
+import HypergraphContainers.Asymmetric.Profile
+import HypergraphContainers.Asymmetric.Phase
+import HypergraphContainers.Asymmetric.RankReduction
+import HypergraphContainers.Asymmetric.Sumsets
 import HypergraphContainers.Challenge
 import HypergraphContainers.Defs
 import HypergraphContainers.Weight
