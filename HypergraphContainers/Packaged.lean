@@ -10,7 +10,8 @@ import HypergraphContainers.Cover
 
 This file derives the traditional container theorem from the cover container lemma
 `Hypergraph.exists_containers_cover` of Marcelo Campos and Wojciech Samotij, *Towards an optimal
-hypergraph container lemma* ([arXiv:2408.06617](https://arxiv.org/abs/2408.06617)).
+hypergraph container lemma*
+([Combinatorica 46, article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)).
 
 Both statements describe the independent sets of an `r`-uniform hypergraph `H` by fingerprints and
 containers; they differ in the notion of almost independence used for the containers. The cover
@@ -25,7 +26,8 @@ usually applied, since it removes the need to recurse.
 
 ## References
 
-* [M. Campos and W. Samotij, *Towards an optimal hypergraph container lemma*][CamSam24]
+* [M. Campos and W. Samotij, *Towards an optimal hypergraph container lemma*, Combinatorica 46,
+  article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)
 -/
 
 open scoped Hypergraph

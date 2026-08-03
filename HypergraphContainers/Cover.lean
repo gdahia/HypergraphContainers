@@ -11,7 +11,8 @@ import HypergraphContainers.Defs
 
 This file proves the *cover* hypergraph container lemma of Marcelo Campos and Wojciech Samotij,
 *Towards an optimal hypergraph container lemma*
-([arXiv:2408.06617](https://arxiv.org/abs/2408.06617)): the independent sets of an `r`-uniform
+([Combinatorica 46, article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)):
+the independent sets of an `r`-uniform
 hypergraph `H` on a finite vertex set `V` can be described by a family `𝒮` of *fingerprints*
 together with maps `g : ℐ(H) → 𝒮` and `f : 𝒮 → 2^V` such that `g I ⊆ I ⊆ f (g I)` for every
 independent set `I`, each fingerprint is small, and each *container* `C = f S` carries a
@@ -26,7 +27,8 @@ families of finite sets, by transferring the finite vertex set of `H` to a `Fins
 
 ## References
 
-* [M. Campos and W. Samotij, *Towards an optimal hypergraph container lemma*][CamSam24]
+* [M. Campos and W. Samotij, *Towards an optimal hypergraph container lemma*, Combinatorica 46,
+  article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)
 -/
 
 open scoped Hypergraph

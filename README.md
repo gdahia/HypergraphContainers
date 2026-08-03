@@ -1,8 +1,9 @@
 # HypergraphContainers
 
 This repository contains the Lean 4 formalization of
-[**Towards an optimal hypergraph container lemma**](https://arxiv.org/abs/2408.06617), by Marcelo
-Campos and Wojciech Samotij, to appear in _Combinatorica_.
+[**Towards an optimal hypergraph container lemma**](https://link.springer.com/article/10.1007/s00493-026-00214-1),
+by Marcelo Campos and Wojciech Samotij, published in _Combinatorica_ 46, article 24 (2026).
+The [preprint](https://arxiv.org/abs/2408.06617) is also available on arXiv.
 
 The main proof is the paper's *cover* container lemma (Theorem A), which shows that, for every
 $r$-uniform hypergraph, the independent sets can be described by "fingerprints" whose containers

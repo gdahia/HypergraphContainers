@@ -10,7 +10,7 @@ import HypergraphContainers.Weight
 
 This file implements and analyses the algorithm behind the cover container lemma (Theorem A) of
 Campos and Samotij, *Towards an optimal hypergraph container lemma*
-([arXiv:2408.06617](https://arxiv.org/abs/2408.06617)).
+([Combinatorica 46, article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)).
 
 Everything happens inside a finite vertex set `V`, and hypergraphs are represented by terms of type
 `Finset (Finset α)`. Starting from an `r`-uniform family `𝓗₀` and an independent set `I`, the

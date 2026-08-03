@@ -13,7 +13,8 @@ import Mathlib.Order.Lattice.Nat
 
 This file collects the definitions needed to state the hypergraph container lemmas of
 Campos and Samotij, *Towards an optimal hypergraph container lemma*
-([arXiv:2408.06617](https://arxiv.org/abs/2408.06617)). The lemmas themselves are stated in
+([Combinatorica 46, article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)).
+The lemmas themselves are stated in
 `HypergraphContainers.Challenge`.
 
 ## Main definitions

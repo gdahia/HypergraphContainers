@@ -12,8 +12,11 @@ sources:
     authors:
       - Marcelo Campos
       - Wojciech Samotij
-    id: arXiv:2408.06617v2
-    type: preprint
+    id: doi:10.1007/s00493-026-00214-1
+    type: journal article
+    journal: Combinatorica
+    year: 2026
+    volume: 46
 
 status:
   scope: >-

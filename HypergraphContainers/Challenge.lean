@@ -10,7 +10,8 @@ import HypergraphContainers.Packaged
 
 This file states the *cover* hypergraph container lemma of Marcelo Campos and Wojciech Samotij,
 *Towards an optimal hypergraph container lemma*
-([arXiv:2408.06617](https://arxiv.org/abs/2408.06617)), together with the traditional, `packaged`
+([Combinatorica 46, article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)),
+together with the traditional, `packaged`
 container theorem that they derive from it.
 
 Both statements say that the independent sets of an `r`-uniform hypergraph `H` on a finite vertex
@@ -44,7 +45,8 @@ The proofs are the corresponding results of `HypergraphContainers.Cover` and
 
 ## References
 
-* [M. Campos and W. Samotij, *Towards an optimal hypergraph container lemma*][CamSam24]
+* [M. Campos and W. Samotij, *Towards an optimal hypergraph container lemma*, Combinatorica 46,
+  article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)
 -/
 
 open scoped Hypergraph
