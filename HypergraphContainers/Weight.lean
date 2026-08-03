@@ -131,7 +131,8 @@ lemma card_of_mem_link {F : Finset α} (hF : F ∈ link L 𝓕) (h : ∀ E ∈ �
 
 lemma wt_link (p : ℝ) (L : Finset α) (𝓕 : Finset (Finset α)) : wt p (link L 𝓕) = lwt p L 𝓕 := by
   rw [link, wt, lwt, Finset.sum_image]
-  · refine Finset.sum_congr rfl fun E hE ↦ ?_
+  · apply Finset.sum_congr rfl
+    intro E hE
     rw [Finset.card_sdiff_of_subset (Finset.mem_filter.1 hE).2]
   · intro E hE F hF h
     simp only [Finset.mem_coe, Finset.mem_filter] at hE hF
@@ -172,9 +173,10 @@ lemma sum_lwt_unif (t : Finset ℕ) (h : ∀ E ∈ 𝓕, E.card ∈ t) :
     ∑ s ∈ t, lwt p L (unif s 𝓕) = lwt p L 𝓕 := by
   rw [lwt]
   symm
-  refine (Finset.sum_fiberwise_of_maps_to
-    (fun E hE ↦ h E (Finset.mem_filter.1 hE).1) _).symm.trans ?_
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  apply (Finset.sum_fiberwise_of_maps_to
+    (fun E hE ↦ h E (Finset.mem_filter.1 hE).1) _).symm.trans
+  apply Finset.sum_congr rfl
+  intro s _
   rw [lwt, unif, Finset.filter_comm]
 
 /-- The weight of the link of `L'` in a singleton family. -/
@@ -204,7 +206,7 @@ lemma lwt_link_of_not_disjoint (hd : ¬ Disjoint L' L) : lwt p L' (link L 𝓕) 
   apply lwt_eq_zero
   intro F hF hsub
   apply hd
-  refine Finset.disjoint_left.2 ?_
+  apply Finset.disjoint_left.2
   intro x hx hxL
   obtain ⟨E, _, _, rfl⟩ := exists_superset_of_mem_link hF
   exact (Finset.mem_sdiff.1 (hsub hx)).2 hxL
@@ -213,7 +215,8 @@ lemma lwt_link_of_not_disjoint (hd : ¬ Disjoint L' L) : lwt p L' (link L 𝓕) 
 lemma wt_filter_superset (L : Finset α) (𝓕 : Finset (Finset α)) :
     wt p {E ∈ 𝓕 | L ⊆ E} = p ^ L.card * lwt p L 𝓕 := by
   rw [wt, lwt, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun E hE ↦ ?_
+  apply Finset.sum_congr rfl
+  intro E hE
   rw [← pow_add, Nat.add_sub_cancel' (Finset.card_le_card (Finset.mem_filter.1 hE).2)]
 
 end link
@@ -226,7 +229,7 @@ lemma wt_biUnion_le [DecidableEq α] {ι : Type*} (hp : 0 ≤ p) (t : Finset ι)
   | empty => simp
   | insert i t hi ih =>
     rw [Finset.biUnion_insert, Finset.sum_insert hi]
-    refine (wt_union_le hp _ _).trans ?_
+    apply (wt_union_le hp _ _).trans
     linarith
 
 /-! ### Up-sets -/

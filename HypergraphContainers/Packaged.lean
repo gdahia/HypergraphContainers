@@ -32,6 +32,101 @@ open scoped Hypergraph
 
 namespace Hypergraph
 
+open scoped Classical in
+private lemma card_le_sum_filter_of_cover {α β : Type*}
+    (𝓢 : Finset α) (𝓖 : Finset β) (R : β → α → Prop)
+    (hcov : ∀ F ∈ 𝓢, ∃ E ∈ 𝓖, R E F) :
+    𝓢.card ≤ ∑ E ∈ 𝓖, {F ∈ 𝓢 | R E F}.card := by
+  refine (Finset.card_le_card ?_).trans Finset.card_biUnion_le
+  intro F hF
+  obtain ⟨E, hE, hEF⟩ := hcov F hF
+  exact Finset.mem_biUnion.2 ⟨E, hE, Finset.mem_filter.2 ⟨hF, hEF⟩⟩
+
+private lemma no_balanced_subhypergraph_of_cover {α : Type*} {H G : Hypergraph α}
+    {C : Set α} (hCfin : C.Finite) {r : ℕ} (hr : 2 ≤ r) (hH : H.IsUniform r)
+    {p : ℝ} (hp₀ : 0 < p) (hGV : V(G) = C) (hG2 : ∀ e ∈ E(G), 2 ≤ e.ncard)
+    (hGcov : G.Covers (H.induce C)) (hGwt : G.weight p ≤ p * C.ncard) :
+    ¬ ∃ Hₛ : Hypergraph α, V(Hₛ) = C ∧ E(Hₛ) ⊆ E(H.induce C) ∧
+      ∀ ℓ, 2 ≤ ℓ → ℓ ≤ r →
+        (Hₛ.maxDegree ℓ : ℝ) < p ^ (ℓ - 1) * E(Hₛ).ncard / C.ncard := by
+  classical
+  rintro ⟨Hₛ, hHₛV, hHₛE, hbal⟩
+  have hVsfin : V(Hₛ).Finite := by simpa [hHₛV] using hCfin
+  have hVGfin : V(G).Finite := by simpa [hGV] using hCfin
+  set 𝓢 : Finset (Set α) := (finite_edgeSet hVsfin).toFinset with h𝓢def
+  set 𝓖 : Finset (Set α) := (finite_edgeSet hVGfin).toFinset with h𝓖def
+  have h𝓢coe : (𝓢 : Set (Set α)) = E(Hₛ) := (finite_edgeSet hVsfin).coe_toFinset
+  have h𝓖coe : (𝓖 : Set (Set α)) = E(G) := (finite_edgeSet hVGfin).coe_toFinset
+  have hmem𝓢 : ∀ F, F ∈ 𝓢 ↔ F ∈ E(Hₛ) := fun F ↦ by rw [← Finset.mem_coe, h𝓢coe]
+  have hmem𝓖 : ∀ E, E ∈ 𝓖 ↔ E ∈ E(G) := fun E ↦ by rw [← Finset.mem_coe, h𝓖coe]
+  have hcard𝓢 : E(Hₛ).ncard = 𝓢.card := by rw [← h𝓢coe, Set.ncard_coe_finset]
+  have hdeg : ∀ E : Set α, Hₛ.degree E = {F ∈ 𝓢 | E ⊆ F}.card := by
+    intro E
+    have hsep : {F ∈ E(Hₛ) | E ⊆ F} =
+        (({F ∈ 𝓢 | E ⊆ F} : Finset (Set α)) : Set (Set α)) := by
+      ext F
+      simp [hmem𝓢 F]
+    rw [Hypergraph.degree_def, hsep, Set.ncard_coe_finset]
+  have hpos : (0 : ℝ) < p ^ (2 - 1) * E(Hₛ).ncard / C.ncard :=
+    lt_of_le_of_lt (Nat.cast_nonneg _) (hbal 2 le_rfl hr)
+  have hcpos : (0 : ℝ) < C.ncard := by
+    rcases (Nat.cast_nonneg C.ncard : (0 : ℝ) ≤ _).lt_or_eq with h | h
+    · exact h
+    · rw [← h, div_zero] at hpos
+      exact absurd hpos (lt_irrefl 0)
+  have hepos : (0 : ℝ) < E(Hₛ).ncard := by
+    rcases (Nat.cast_nonneg E(Hₛ).ncard : (0 : ℝ) ≤ _).lt_or_eq with h | h
+    · exact h
+    · rw [lt_div_iff₀ hcpos, zero_mul, ← h, mul_zero] at hpos
+      exact absurd hpos (lt_irrefl 0)
+  have h𝓢ne : 𝓢.Nonempty := by
+    rw [← Finset.card_pos, ← hcard𝓢]
+    exact_mod_cast hepos
+  have h𝓖ne : 𝓖.Nonempty := by
+    obtain ⟨F, hF⟩ := h𝓢ne
+    obtain ⟨E, hE, -⟩ := hGcov F (hHₛE ((hmem𝓢 F).1 hF))
+    exact ⟨E, (hmem𝓖 E).2 hE⟩
+  have hstep1 : 𝓢.card ≤ ∑ E ∈ 𝓖, {F ∈ 𝓢 | E ⊆ F}.card := by
+    apply card_le_sum_filter_of_cover 𝓢 𝓖 (· ⊆ ·)
+    intro F hF
+    obtain ⟨E, hE, hEF⟩ := hGcov F (hHₛE ((hmem𝓢 F).1 hF))
+    exact ⟨E, (hmem𝓖 E).2 hE, hEF⟩
+  have hstep2 : ∀ E ∈ 𝓖, ({F ∈ 𝓢 | E ⊆ F}.card : ℝ)
+      < p ^ (E.ncard - 1) * E(Hₛ).ncard / C.ncard := by
+    intro E hE
+    by_cases hle : E.ncard ≤ r
+    · rw [← hdeg E]
+      apply lt_of_le_of_lt (Nat.cast_le.2 (Hypergraph.degree_le_maxDegree hVsfin ?_ rfl))
+        (hbal E.ncard (hG2 E ((hmem𝓖 E).1 hE)) hle)
+      rw [hHₛV, ← hGV]
+      exact Hypergraph.subset_vertexSet_of_mem_edgeSet ((hmem𝓖 E).1 hE)
+    · have hzero : {F ∈ 𝓢 | E ⊆ F} = ∅ := by
+        rw [Finset.filter_eq_empty_iff]
+        intro F hF hEF
+        have hFH := hHₛE ((hmem𝓢 F).1 hF)
+        apply hle
+        rw [← hH F hFH.1]
+        exact Set.ncard_le_ncard hEF (hCfin.subset hFH.2)
+      rw [hzero, Finset.card_empty, Nat.cast_zero]
+      exact div_pos (mul_pos (pow_pos hp₀ _) hepos) hcpos
+  have hstep3 : ∑ E ∈ 𝓖, p ^ (E.ncard - 1) * E(Hₛ).ncard / C.ncard ≤ E(Hₛ).ncard := by
+    have hsum : p * ∑ E ∈ 𝓖, p ^ (E.ncard - 1) = G.weight p := by
+      rw [weight_eq_finset_sum 𝓖 h𝓖coe, Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro E hE
+      rw [← pow_succ', Nat.sub_add_cancel]
+      exact le_trans (by norm_num) (hG2 E ((hmem𝓖 E).1 hE))
+    have hle : ∑ E ∈ 𝓖, p ^ (E.ncard - 1) ≤ C.ncard := by
+      apply le_of_mul_le_mul_left _ hp₀
+      rw [hsum]
+      exact hGwt
+    rw [← Finset.sum_div, ← Finset.sum_mul, div_le_iff₀ hcpos]
+    nlinarith
+  apply (lt_irrefl (E(Hₛ).ncard : ℝ))
+  apply (lt_of_le_of_lt ?_ (Finset.sum_lt_sum_of_nonempty h𝓖ne hstep2)).trans_le hstep3
+  rw [hcard𝓢]
+  exact_mod_cast hstep1
+
 /-- **The traditional (packaged) hypergraph container theorem** (Theorem D).
 
 Let `H` be an `r`-uniform hypergraph with `r ≥ 2` and a finite vertex set `V`. For every
@@ -66,89 +161,11 @@ theorem exists_containers_packaged {α : Type*} {H : Hypergraph α}
         ¬ ∃ Hₛ : Hypergraph α, V(Hₛ) = f S ∧ E(Hₛ) ⊆ E(H.induce (f S)) ∧
           ∀ ℓ, 2 ≤ ℓ → ℓ ≤ r →
             (Hₛ.maxDegree ℓ : ℝ) < p ^ (ℓ - 1) * E(Hₛ).ncard / (f S).ncard := by
-  classical
   obtain ⟨𝒮, g, f, hmain, hrest⟩ := exists_containers_cover hV hH hp₀ hp
   refine ⟨𝒮, g, f, hmain, ?_⟩
   intro S hS
   obtain ⟨hSV, hfV, hcard, G, hGV, hG2, hGcov, hGwt⟩ := hrest S hS
-  refine ⟨hSV, hfV, hcard, ?_⟩
-  rintro ⟨Hₛ, hHₛV, hHₛE, hbal⟩
-  have hCfin : (f S).Finite := hV.subset hfV
-  have hVsfin : V(Hₛ).Finite := by rw [hHₛV]; exact hCfin
-  have hEsfin : E(Hₛ).Finite :=
-    hVsfin.finite_subsets.subset fun e he ↦ Hypergraph.subset_vertexSet_of_mem_edgeSet he
-  have hVGfin : V(G).Finite := by rw [hGV]; exact hCfin
-  have hEGfin : E(G).Finite :=
-    hVGfin.finite_subsets.subset fun e he ↦ Hypergraph.subset_vertexSet_of_mem_edgeSet he
-  set 𝓢 : Finset (Set α) := hEsfin.toFinset with h𝓢def
-  set 𝓖 : Finset (Set α) := hEGfin.toFinset with h𝓖def
-  have h𝓢coe : (𝓢 : Set (Set α)) = E(Hₛ) := hEsfin.coe_toFinset
-  have h𝓖coe : (𝓖 : Set (Set α)) = E(G) := hEGfin.coe_toFinset
-  have hmem𝓢 : ∀ F, F ∈ 𝓢 ↔ F ∈ E(Hₛ) := fun F ↦ by rw [← Finset.mem_coe, h𝓢coe]
-  have hmem𝓖 : ∀ E, E ∈ 𝓖 ↔ E ∈ E(G) := fun E ↦ by rw [← Finset.mem_coe, h𝓖coe]
-  have hcard𝓢 : E(Hₛ).ncard = 𝓢.card := by rw [← h𝓢coe, Set.ncard_coe_finset]
-  have hdeg : ∀ E : Set α, Hₛ.degree E = {F ∈ 𝓢 | E ⊆ F}.card := by
-    intro E
-    have hsep : {F ∈ E(Hₛ) | E ⊆ F} = (({F ∈ 𝓢 | E ⊆ F} : Finset (Set α)) : Set (Set α)) := by
-      ext F
-      simp [hmem𝓢 F]
-    rw [Hypergraph.degree_def, hsep, Set.ncard_coe_finset]
-  have hpos : (0 : ℝ) < p ^ (2 - 1) * E(Hₛ).ncard / (f S).ncard :=
-    lt_of_le_of_lt (Nat.cast_nonneg _) (hbal 2 le_rfl hr)
-  have hcpos : (0 : ℝ) < (f S).ncard := by
-    rcases (Nat.cast_nonneg (f S).ncard : (0 : ℝ) ≤ _).lt_or_eq with h | h
-    · exact h
-    · rw [← h, div_zero] at hpos
-      exact absurd hpos (lt_irrefl 0)
-  have hepos : (0 : ℝ) < E(Hₛ).ncard := by
-    rcases (Nat.cast_nonneg E(Hₛ).ncard : (0 : ℝ) ≤ _).lt_or_eq with h | h
-    · exact h
-    · rw [lt_div_iff₀ hcpos, zero_mul, ← h, mul_zero] at hpos
-      exact absurd hpos (lt_irrefl 0)
-  have h𝓢ne : 𝓢.Nonempty := by
-    rw [← Finset.card_pos, ← hcard𝓢]
-    exact_mod_cast hepos
-  have h𝓖ne : 𝓖.Nonempty := by
-    obtain ⟨F, hF⟩ := h𝓢ne
-    obtain ⟨E, hE, -⟩ := hGcov F (hHₛE ((hmem𝓢 F).1 hF))
-    exact ⟨E, (hmem𝓖 E).2 hE⟩
-  have hstep1 : 𝓢.card ≤ ∑ E ∈ 𝓖, {F ∈ 𝓢 | E ⊆ F}.card := by
-    refine (Finset.card_le_card (?_ : 𝓢 ⊆ 𝓖.biUnion fun E ↦ {F ∈ 𝓢 | E ⊆ F})).trans
-      Finset.card_biUnion_le
-    intro F hF
-    obtain ⟨E, hE, hEF⟩ := hGcov F (hHₛE ((hmem𝓢 F).1 hF))
-    exact Finset.mem_biUnion.2 ⟨E, (hmem𝓖 E).2 hE, Finset.mem_filter.2 ⟨hF, hEF⟩⟩
-  have hstep2 : ∀ E ∈ 𝓖, ({F ∈ 𝓢 | E ⊆ F}.card : ℝ)
-      < p ^ (E.ncard - 1) * E(Hₛ).ncard / (f S).ncard := by
-    intro E hE
-    by_cases hle : E.ncard ≤ r
-    · rw [← hdeg E]
-      refine lt_of_le_of_lt (Nat.cast_le.2 (Hypergraph.degree_le_maxDegree hVsfin ?_ rfl))
-        (hbal E.ncard (hG2 E ((hmem𝓖 E).1 hE)) hle)
-      rw [hHₛV, ← hGV]
-      exact Hypergraph.subset_vertexSet_of_mem_edgeSet ((hmem𝓖 E).1 hE)
-    · have hzero : {F ∈ 𝓢 | E ⊆ F} = ∅ := by
-        refine Finset.filter_eq_empty_iff.2 fun F hF hEF ↦ hle ?_
-        have hFH : F ∈ E(H) := (hHₛE ((hmem𝓢 F).1 hF)).1
-        rw [← hH F hFH]
-        exact Set.ncard_le_ncard hEF (hV.subset (Hypergraph.subset_vertexSet_of_mem_edgeSet hFH))
-      rw [hzero, Finset.card_empty, Nat.cast_zero]
-      exact div_pos (mul_pos (pow_pos hp₀ _) hepos) hcpos
-  have hstep3 : ∑ E ∈ 𝓖, p ^ (E.ncard - 1) * E(Hₛ).ncard / (f S).ncard ≤ E(Hₛ).ncard := by
-    have hsum : p * ∑ E ∈ 𝓖, p ^ (E.ncard - 1) = G.weight p := by
-      rw [Hypergraph.weight, ← h𝓖coe, finsum_mem_coe_finset, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun E hE ↦ ?_
-      rw [← pow_succ', Nat.sub_add_cancel]
-      exact le_trans (by norm_num) (hG2 E ((hmem𝓖 E).1 hE))
-    have hle : ∑ E ∈ 𝓖, p ^ (E.ncard - 1) ≤ (f S).ncard := by
-      refine le_of_mul_le_mul_left ?_ hp₀
-      rw [hsum]
-      exact hGwt
-    rw [← Finset.sum_div, ← Finset.sum_mul, div_le_iff₀ hcpos]
-    nlinarith
-  apply (lt_irrefl (E(Hₛ).ncard : ℝ))
-  refine (lt_of_le_of_lt ?_ (Finset.sum_lt_sum_of_nonempty h𝓖ne hstep2)).trans_le hstep3
-  rw [hcard𝓢]
-  exact_mod_cast hstep1
+  exact ⟨hSV, hfV, hcard,
+    no_balanced_subhypergraph_of_cover (hV.subset hfV) hr hH hp₀ hGV hG2 hGcov hGwt⟩
 
 end Hypergraph

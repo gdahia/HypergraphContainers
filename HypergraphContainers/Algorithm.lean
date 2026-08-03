@@ -150,7 +150,8 @@ lemma sum_lwt_singleton (P : Params α) (hs : 1 ≤ s) (h : ∀ E ∈ unif s �
     P.p * ∑ v ∈ P.cont 𝓗, lwt P.p {v} (unif s 𝓗) = s * wt P.p (unif s 𝓗) := by
   simp only [lwt, Finset.card_singleton, Finset.singleton_subset_iff, Finset.sum_filter]
   rw [Finset.sum_comm, Finset.mul_sum, wt, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun E hE ↦ ?_
+  apply Finset.sum_congr rfl
+  intro E hE
   rw [Finset.sum_ite_mem, Finset.inter_eq_right.2 (h E hE), Finset.sum_const, nsmul_eq_mul,
     (mem_unif.1 hE).2, ← mul_assoc, mul_comm P.p (s : ℝ), mul_assoc, ← pow_succ',
     Nat.sub_add_cancel hs]
@@ -173,7 +174,7 @@ lemma exists_good (hp : 0 < P.p) (hr : 1 ≤ P.r) (hI : P.Inv 𝓗) (hstop : ¬ 
       refine sum_lwt_singleton P ?_ ?_
       · omega
       · intro E hE
-        refine hI.subset_cont (unif_subset _ _ hE) ?_
+        apply hI.subset_cont (unif_subset _ _ hE)
         rw [(mem_unif.1 hE).2]
         omega
     nlinarith [wt_nonneg hp.le (unif s 𝓗),
@@ -191,7 +192,7 @@ lemma exists_good (hp : 0 < P.p) (hr : 1 ≤ P.r) (hI : P.Inv 𝓗) (hstop : ¬ 
   have hbound : ∑ s ∈ Finset.Icc 2 P.r, lwt P.p {v} (unif s 𝓗) ≤
       ((P.r + 1 - 2 : ℕ) : ℝ) * (1 / (4 * P.r)) := by
     rw [← Nat.card_Icc 2 P.r, ← nsmul_eq_mul, ← Finset.sum_const]
-    refine Finset.sum_le_sum ?_
+    apply Finset.sum_le_sum
     intro s hs
     apply le_of_not_ge
     intro hge
@@ -259,17 +260,16 @@ def IsNew (𝓗 : Finset (Finset α)) (s : ℕ) (L : Finset α) (𝓕 : Finset (
   𝓕 = link L (unif s 𝓗) ∨ 𝓕 = {L}
 
 lemma Good.exists_superset (hr : 1 ≤ P.r) (hg : P.Good 𝓗 s L) : ∃ E ∈ unif s 𝓗, L ⊆ E := by
-  refine exists_of_lwt_pos (lt_of_lt_of_le (div_pos one_pos ?_) hg.2.2.2)
+  apply exists_of_lwt_pos
+  apply lt_of_lt_of_le (div_pos one_pos ?_) hg.2.2.2
   positivity
 
 lemma Good.card_lt (hr : 1 ≤ P.r) (hg : P.Good 𝓗 s L) : L.card < s := by
   obtain ⟨E, hE, hLE⟩ := hg.exists_superset hr
   rw [← (mem_unif.1 hE).2]
-  refine lt_of_le_of_ne (Finset.card_le_card hLE) ?_
-  intro hcard
-  apply hg.2.2.1
-  rw [Finset.eq_of_subset_of_card_le hLE hcard.ge]
-  exact (mem_unif.1 hE).1
+  apply Finset.card_lt_card
+  rw [Finset.ssubset_iff_subset_ne]
+  exact ⟨hLE, fun hEq ↦ hg.2.2.1 (hEq ▸ (mem_unif.1 hE).1)⟩
 
 /-- The family added at a round is uniform, of some uniformity between `1` and `s - 1`. -/
 lemma IsNew.exists_uniform (hr : 1 ≤ P.r) (hg : P.Good 𝓗 s L) (hnew : IsNew 𝓗 s L 𝓕) :
@@ -283,29 +283,28 @@ lemma IsNew.exists_uniform (hr : 1 ≤ P.r) (hg : P.Good 𝓗 s L) (hnew : IsNew
 
 /-- Every set added at a round is a proper subset of an edge of `𝓗`. -/
 lemma IsNew.exists_ssubset (hr : 1 ≤ P.r) (hg : P.Good 𝓗 s L) (hnew : IsNew 𝓗 s L 𝓕)
-    {F : Finset α} (hF : F ∈ 𝓕) : ∃ G ∈ 𝓗, F ⊆ G ∧ F ≠ G := by
+    {F : Finset α} (hF : F ∈ 𝓕) : ∃ G ∈ 𝓗, F ⊂ G := by
   obtain rfl | rfl := hnew
   · obtain ⟨E, hE, hLE, rfl⟩ := exists_superset_of_mem_link hF
-    refine ⟨E, (mem_unif.1 hE).1, Finset.sdiff_subset, ?_⟩
-    intro hEq
+    refine ⟨E, (mem_unif.1 hE).1, Finset.ssubset_iff_subset_ne.2
+      ⟨Finset.sdiff_subset, ?_⟩⟩
+    rintro hEq
     obtain ⟨x, hx⟩ := hg.1
     rw [Finset.sdiff_eq_self_iff_disjoint] at hEq
     exact Finset.disjoint_right.1 hEq hx (hLE hx)
   · rw [Finset.mem_singleton] at hF
     obtain ⟨E, hE, hLE⟩ := hg.exists_superset hr
     subst hF
-    refine ⟨E, (mem_unif.1 hE).1, hLE, ?_⟩
-    intro hEq
-    exact hg.2.2.1 (hEq ▸ (mem_unif.1 hE).1)
+    exact ⟨E, (mem_unif.1 hE).1, Finset.ssubset_iff_subset_ne.2
+      ⟨hLE, fun hEq ↦ hg.2.2.1 (hEq ▸ (mem_unif.1 hE).1)⟩⟩
 
 /-- No edge of `𝓗` is contained in a set added at a round; that is, `𝓕ᵢ ∩ ⟨𝓗ᵢ⟩ = ∅`. -/
 lemma IsNew.not_subset (hr : 1 ≤ P.r) (hI : P.Inv 𝓗) (hg : P.Good 𝓗 s L)
     (hnew : IsNew 𝓗 s L 𝓕) {F : Finset α} (hF : F ∈ 𝓕) {E : Finset α} (hE : E ∈ 𝓗) : ¬ E ⊆ F := by
   intro hEF
-  obtain ⟨G, hG, hFG, hne⟩ := hnew.exists_ssubset hr hg hF
-  apply hne
-  refine Finset.Subset.antisymm hFG ?_
-  rw [← hI.antichain E hE G hG (hEF.trans hFG)]
+  obtain ⟨G, hG, hFG⟩ := hnew.exists_ssubset hr hg hF
+  apply hFG.2
+  rw [← hI.antichain E hE G hG (hEF.trans hFG.le)]
   exact hEF
 
 lemma IsNew.disjoint (hr : 1 ≤ P.r) (hI : P.Inv 𝓗) (hg : P.Good 𝓗 s L) (hnew : IsNew 𝓗 s L 𝓕) :
@@ -383,7 +382,7 @@ lemma IsNew.lwt_patch (hp : 0 < P.p) (hp1 : P.p ≤ 1 / (8 * P.r ^ 2)) (hr : 1 �
             positivity
         · rw [lwt_singleton]
           split
-          · refine pow_le hp hp1 hr ?_
+          · apply pow_le hp hp1 hr
             rw [hu L (Finset.mem_singleton_self L)]
             omega
           · positivity
@@ -407,8 +406,8 @@ lemma IsNew.inv_patch (hp : 0 < P.p) (hp1 : P.p ≤ 1 / (8 * P.r ^ 2)) (hr : 1 �
   · intro E hE
     rcases mem_patch.1 hE with ⟨hE, -⟩ | hE
     · exact hI.subset_V E hE
-    · obtain ⟨G, hG, hEG, -⟩ := hnew.exists_ssubset hr hpiv.2.2.1 hE
-      exact hEG.trans (hI.subset_V G hG)
+    · obtain ⟨G, hG, hEG⟩ := hnew.exists_ssubset hr hpiv.2.2.1 hE
+      exact hEG.le.trans (hI.subset_V G hG)
   · intro E hE
     rcases mem_patch.1 hE with ⟨hE, -⟩ | hE
     · exact hI.nonempty E hE
@@ -426,7 +425,7 @@ lemma IsNew.inv_patch (hp : 0 < P.p) (hp1 : P.p ≤ 1 / (8 * P.r ^ 2)) (hr : 1 �
       · exact absurd hEF (hnew.not_subset hr hI hg hF1 hE1)
     · rcases mem_patch.1 hF with ⟨-, hF2⟩ | hF1
       · exact absurd ⟨E, hE1, hEF⟩ hF2
-      · refine Finset.eq_of_subset_of_card_le hEF ?_
+      · apply Finset.eq_of_subset_of_card_le hEF
         rw [hu E hE1, hu F hF1]
 
 
@@ -445,11 +444,12 @@ lemma Inv.lwt_smallEdges_le (hr : 1 ≤ P.r) (hI : P.Inv 𝓗) {G : Finset α}
     · rw [lwt_eq_zero]
       · positivity
       · intro E hE hGE
-        refine hG E (mem_unif.1 hE).1 (Finset.eq_of_subset_of_card_le hGE ?_).ge
+        apply hG E (mem_unif.1 hE).1
+        apply (Finset.eq_of_subset_of_card_le hGE ?_).ge
         rw [(mem_unif.1 hE).2]
         exact hge
   rw [← sum_lwt_unif (Finset.range P.r) fun E hE ↦ Finset.mem_range.2 (mem_smallEdges.1 hE).2]
-  refine (Finset.sum_le_sum hterm).trans ?_
+  apply (Finset.sum_le_sum hterm).trans
   rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   have hr0 : (P.r : ℝ) ≠ 0 := by positivity
   field_simp [hr0]
@@ -486,15 +486,15 @@ lemma IsNew.wt_smallEdges (hp : 0 < P.p) (hr : 1 ≤ P.r) (hI : P.Inv 𝓗)
       obtain ⟨hE1, G, hG, hGE⟩ := Finset.mem_filter.1 hE
       exact Finset.mem_biUnion.2 ⟨G, hG, Finset.mem_filter.2 ⟨hE1, hGE⟩⟩
     · rw [wt, Finset.sum_div]
-      refine Finset.sum_le_sum ?_
+      apply Finset.sum_le_sum
       intro G hG
       rw [wt_filter_superset]
-      obtain ⟨K, hK, hGK, -⟩ := hnew.exists_ssubset hr hg hG
+      obtain ⟨K, hK, hGK⟩ := hnew.exists_ssubset hr hg hG
       have hGne : G.Nonempty := by
         rw [← Finset.card_pos, hu G hG]
         omega
       have hlink : lwt P.p G (smallEdges P.r 𝓗) ≤ 1 / 2 :=
-        hI.lwt_smallEdges_le hr hGne (hGK.trans (hI.subset_V K hK))
+        hI.lwt_smallEdges_le hr hGne (hGK.le.trans (hI.subset_V K hK))
           fun E hE ↦ hnew.not_subset hr hI hg hG hE
       nlinarith [hlink, pow_nonneg hp.le G.card,
         lwt_nonneg hp.le G (smallEdges P.r 𝓗)]
@@ -507,13 +507,13 @@ lemma IsNew.wt_smallEdges (hp : 0 < P.p) (hr : 1 ≤ P.r) (hI : P.Inv 𝓗)
 lemma IsNew.upset_ssubset (hr : 1 ≤ P.r) (hI : P.Inv 𝓗) (hpiv : P.IsPivot 𝓗 s L)
     (hnew : IsNew 𝓗 s L 𝓕) : upset P.V 𝓗 ⊂ upset P.V (patch 𝓗 𝓕) := by
   obtain ⟨F₀, hF₀⟩ := hnew.nonempty hr hpiv.2.2.1
-  obtain ⟨K, hK, hFK, -⟩ := hnew.exists_ssubset hr hpiv.2.2.1 hF₀
+  obtain ⟨K, hK, hFK⟩ := hnew.exists_ssubset hr hpiv.2.2.1 hF₀
   refine (Finset.ssubset_iff_of_subset ?_).2 ⟨F₀, ?_, ?_⟩
   · intro F hF
     obtain ⟨hFV, E, hE, hEF⟩ := mem_upset.1 hF
     obtain ⟨E', hE', hE'E⟩ := exists_subset_mem_patch (𝓕 := 𝓕) hE
     exact mem_upset.2 ⟨hFV, E', hE', hE'E.trans hEF⟩
-  · exact mem_upset.2 ⟨hFK.trans (hI.subset_V K hK), F₀, subset_patch 𝓗 𝓕 hF₀,
+  · exact mem_upset.2 ⟨hFK.le.trans (hI.subset_V K hK), F₀, subset_patch 𝓗 𝓕 hF₀,
       Finset.Subset.refl F₀⟩
   · intro hmem
     obtain ⟨-, E, hE, hEF⟩ := mem_upset.1 hmem
@@ -577,6 +577,29 @@ structure RunInv (P : Params α) (𝓗₀ : Finset (Finset α)) (I : Finset α)
   fing_subset : st.2 ⊆ I
   /-- The fingerprint is controlled by the weight of the small edges. -/
   fing_card : (st.2.card : ℝ) ≤ 8 * P.r ^ 2 * wt P.p (smallEdges P.r st.1)
+
+/-- The independent input is contained in the current container. -/
+lemma RunInv.indep_subset_cont {𝓗₀ : Finset (Finset α)} {I : Finset α}
+    {st : Finset (Finset α) × Finset α} (h : P.RunInv 𝓗₀ I st) (hIV : I ⊆ P.V) :
+    I ⊆ P.cont st.1 := by
+  intro v hv
+  apply mem_cont.2
+  constructor
+  · exact hIV hv
+  · intro hloop
+    exact h.indep _ hloop (Finset.singleton_subset_iff.2 hv)
+
+/-- A covered edge contained in the current container is covered by a current edge of size at
+least two. -/
+lemma RunInv.exists_mem_bigEdges {𝓗₀ : Finset (Finset α)} {I : Finset α}
+    {st : Finset (Finset α) × Finset α} (h : P.RunInv 𝓗₀ I st) {F : Finset α}
+    (hF : F ∈ 𝓗₀) (hFC : F ⊆ P.cont st.1) : ∃ E ∈ bigEdges st.1, E ⊆ F := by
+  obtain ⟨E, hE, hEF⟩ := h.covers F hF
+  refine ⟨E, mem_bigEdges.2 ⟨hE, ?_⟩, hEF⟩
+  by_contra hcard
+  obtain ⟨v, rfl⟩ := Finset.card_eq_one.1
+    (le_antisymm (by omega) (Finset.card_pos.2 (h.inv.nonempty E hE)))
+  exact (mem_cont.1 (hFC (hEF (Finset.mem_singleton_self v)))).2 hE
 
 
 section run
@@ -656,7 +679,7 @@ lemma runInv_init (hr : 1 ≤ P.r) (hsub : ∀ E ∈ 𝓗₀, E ⊆ P.V) (hunif 
   · intro E hE
     rw [hunif E hE]
   · intro E hE F hF hEF
-    refine Finset.eq_of_subset_of_card_le hEF ?_
+    apply Finset.eq_of_subset_of_card_le hEF
     rw [hunif E hE, hunif F hF]
   · intro s hs L hLV hLne hL
     have hempty : unif s 𝓗₀ = ∅ := by
@@ -699,7 +722,7 @@ lemma fing_mono (I : Finset α) (𝓗₀ : Finset (Finset α)) {i j : ℕ} (hij 
   | zero => rw [Nat.le_zero.1 hij]
   | succ j ih =>
     rcases Nat.lt_or_ge i (j + 1) with hlt | hge
-    · refine (ih (by omega)).trans ?_
+    · apply (ih (by omega)).trans
       rw [run_succ, Params.step]
       split
       · exact Finset.Subset.refl _
@@ -723,7 +746,8 @@ lemma stopped_run (hp : 0 < P.p) (hp1 : P.p ≤ 1 / (8 * P.r ^ 2)) (hr : 1 ≤ P
     | zero => exact fun _ ↦ Nat.zero_le _
     | succ i ih =>
       intro hi
-      refine Nat.succ_le_of_lt (lt_of_le_of_lt (ih (by omega)) ?_)
+      apply Nat.succ_le_of_lt
+      apply lt_of_le_of_lt (ih (by omega))
       rw [run_succ, Params.step, if_neg (hnot i (by omega))]
       exact Finset.card_lt_card ((isNew_newEdges P I _).upset_ssubset hr
         (runInv_run hp hp1 hr hbase i).inv
@@ -755,13 +779,13 @@ lemma run_congr (hp : 0 < P.p) (hp1 : P.p ≤ 1 / (8 * P.r ^ 2)) (hr : 1 ≤ P.r
         have hmem : (P.pivot (P.run I' 𝓗₀ i).1).2 ⊆ (P.run I 𝓗₀ (i + 1)).2 := by
           rw [run_succ, ih, Params.step, if_neg hstop, if_pos hLI]
           exact Finset.subset_union_right
-        refine ((hmem.trans (fing_mono I 𝓗₀ (by omega : i + 1 ≤ P.V.powerset.card + 1))).trans
+        exact ((hmem.trans (fing_mono I 𝓗₀ (by omega : i + 1 ≤ P.V.powerset.card + 1))).trans
           hS.subset).trans (runInv_run hp hp1 hr hbase' _).fing_subset
       · intro hLI
         have hmem : (P.pivot (P.run I' 𝓗₀ i).1).2 ⊆ (P.run I' 𝓗₀ (i + 1)).2 := by
           rw [run_succ, Params.step, if_neg hstop, if_pos hLI]
           exact Finset.subset_union_right
-        refine ((hmem.trans (fing_mono I' 𝓗₀ (by omega : i + 1 ≤ P.V.powerset.card + 1))).trans
+        exact ((hmem.trans (fing_mono I' 𝓗₀ (by omega : i + 1 ≤ P.V.powerset.card + 1))).trans
           hS.symm.subset).trans (runInv_run hp hp1 hr hbase _).fing_subset
     rw [Params.step, Params.step, if_neg hstop, if_neg hstop, newEdges, newEdges]
     simp only [hiff]
@@ -773,7 +797,7 @@ end run
 lemma Stopped.wt_le (hI : P.Inv 𝓗) (hstop : P.Stopped 𝓗) : wt P.p 𝓗 ≤ P.p * P.V.card := by
   have hbig : wt P.p (bigEdges 𝓗) ≤ P.p * (P.cont 𝓗).card := hstop
   have hdisj : Disjoint (unif 1 𝓗) (bigEdges 𝓗) := by
-    refine Finset.disjoint_left.2 ?_
+    apply Finset.disjoint_left.2
     intro E hE hE'
     rw [mem_unif] at hE
     rw [mem_bigEdges] at hE'
@@ -795,7 +819,7 @@ lemma Stopped.wt_le (hI : P.Inv 𝓗) (hstop : P.Stopped 𝓗) : wt P.p 𝓗 ≤
     constructor
     · intro hE
       rcases Nat.lt_or_ge E.card 2 with hlt | hge
-      · refine Or.inl ⟨hE, le_antisymm (by omega) (Finset.card_pos.2 (hI.nonempty E hE))⟩
+      · exact Or.inl ⟨hE, le_antisymm (by omega) (Finset.card_pos.2 (hI.nonempty E hE))⟩
       · exact Or.inr ⟨hE, hge⟩
     · rintro (⟨hE, -⟩ | ⟨hE, -⟩) <;> exact hE
   have hwt1 : wt P.p (unif 1 𝓗) = ((P.V.card : ℝ) - (P.cont 𝓗).card) * P.p := by
@@ -805,6 +829,15 @@ lemma Stopped.wt_le (hI : P.Inv 𝓗) (hstop : P.Stopped 𝓗) : wt P.p 𝓗 ≤
       Nat.cast_sub (Finset.card_le_card (cont_subset (P := P) (𝓗 := 𝓗)))]
   rw [hsplit, hwt1]
   linarith
+
+/-- At a stopped state, the fingerprint has the required final cardinality bound. -/
+lemma RunInv.fing_card_le {𝓗₀ : Finset (Finset α)} {I : Finset α}
+    {st : Finset (Finset α) × Finset α} (h : P.RunInv 𝓗₀ I st) (hp : 0 < P.p)
+    (hstop : P.Stopped st.1) :
+    (st.2.card : ℝ) ≤ 8 * P.r ^ 2 * P.p * P.V.card := by
+  nlinarith [h.fing_card, sq_nonneg (P.r : ℝ),
+    wt_mono hp.le (smallEdges_subset P.r st.1),
+    hstop.wt_le h.inv]
 
 end Params
 
@@ -844,12 +877,6 @@ theorem exists_containers_finset {V : Finset α} {𝓗₀ : Finset (Finset α)} 
       f S = P.cont (P.run h.choose 𝓗₀ N).1 := fun _ h ↦ dif_pos h
   have hbase : ∀ I ∈ Indep, P.RunInv 𝓗₀ I (𝓗₀, ∅) := fun I hI ↦
     Params.runInv_init hr hsub hunif ((hmemIndep I).1 hI).2
-  have hcont : ∀ I ∈ Indep, I ⊆ P.cont (P.run I 𝓗₀ N).1 := by
-    intro I hI v hv
-    refine Params.mem_cont.2 ⟨((hmemIndep I).1 hI).1 hv, ?_⟩
-    intro hloop
-    exact (Params.runInv_run hp₀ hp hr (hbase I hI) N).indep _ hloop
-      (Finset.singleton_subset_iff.2 hv)
   refine ⟨Indep.image g, g, f, ?_, ?_⟩
   · intro I hIV hIind
     have hI : I ∈ Indep := (hmemIndep I).2 ⟨hIV, hIind⟩
@@ -858,7 +885,8 @@ theorem exists_containers_finset {V : Finset α} {𝓗₀ : Finset (Finset α)} 
       (Params.runInv_run hp₀ hp hr (hbase I hI) N).fing_subset, ?_⟩
     rw [hfval _ hex, ← Params.run_congr hp₀ hp hr (hbase I hI)
       (hbase _ hex.choose_spec.1) hex.choose_spec.2.symm N]
-    exact hcont I hI
+    exact (Params.runInv_run hp₀ hp hr (hbase I hI) N).indep_subset_cont
+      ((hmemIndep I).1 hI).1
   · intro S hS
     obtain ⟨I₀, hI₀, hI₀S⟩ := Finset.mem_image.1 hS
     have hex : ∃ I ∈ Indep, g I = S := ⟨I₀, hI₀, hI₀S⟩
@@ -869,11 +897,8 @@ theorem exists_containers_finset {V : Finset α} {𝓗₀ : Finset (Finset α)} 
     refine ⟨hI'S ▸ hrun.fing_subset.trans ((hmemIndep _).1 hI').1,
       hfS ▸ Params.cont_subset, ?_, ?_⟩
     · change (P.run hex.choose 𝓗₀ N).2 = S at hI'S
-      have hfing := hrun.fing_card
-      rw [hI'S] at hfing
-      nlinarith [sq_nonneg (P.r : ℝ),
-        wt_mono hp₀.le (smallEdges_subset P.r (P.run hex.choose 𝓗₀ N).1),
-        hstop.wt_le hrun.inv]
+      rw [← hI'S]
+      exact hrun.fing_card_le hp₀ hstop
     · refine ⟨bigEdges (P.run hex.choose 𝓗₀ N).1, ?_, ?_, ?_, ?_⟩
       · intro E hE
         rw [hfS]
@@ -881,13 +906,8 @@ theorem exists_containers_finset {V : Finset α} {𝓗₀ : Finset (Finset α)} 
       · intro E hE
         exact (mem_bigEdges.1 hE).2
       · intro F hF hFC
-        obtain ⟨E, hE, hEF⟩ := hrun.covers F hF
-        refine ⟨E, mem_bigEdges.2 ⟨hE, ?_⟩, hEF⟩
-        by_contra hcard
-        obtain ⟨v, rfl⟩ := Finset.card_eq_one.1
-          (le_antisymm (by omega) (Finset.card_pos.2 (hrun.inv.nonempty E hE)))
         rw [hfS] at hFC
-        exact (Params.mem_cont.1 (hFC (hEF (Finset.mem_singleton_self v)))).2 hE
+        exact hrun.exists_mem_bigEdges hF hFC
       · rw [hfS]
         exact hstop
 

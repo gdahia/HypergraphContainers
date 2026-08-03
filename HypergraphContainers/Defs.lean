@@ -96,6 +96,29 @@ def Covers (G H : Hypergraph α) : Prop := ∀ e ∈ E(H), ∃ f ∈ E(G), f ⊆
 
 lemma Covers.refl (H : Hypergraph α) : H.Covers H := fun e he ↦ ⟨e, he, subset_rfl⟩
 
+/-! ### Finite representations -/
+
+/-- A hypergraph presented by finite vertex and edge sets. -/
+noncomputable def ofFinset (V : Finset α) (𝓔 : Finset (Finset α))
+    (h𝓔 : ∀ E ∈ 𝓔, E ⊆ V) : Hypergraph α := by
+  classical
+  exact ⟨V, 𝓔.image (fun E : Finset α ↦ (E : Set α)), fun e he ↦ by
+    obtain ⟨E, hE, rfl⟩ := Finset.mem_image.1 he
+    exact_mod_cast h𝓔 E hE⟩
+
+@[simp]
+lemma vertexSet_ofFinset (V : Finset α) (𝓔 : Finset (Finset α))
+    (h𝓔 : ∀ E ∈ 𝓔, E ⊆ V) : V(ofFinset V 𝓔 h𝓔) = V := rfl
+
+lemma mem_edgeSet_ofFinset {V : Finset α} {𝓔 : Finset (Finset α)}
+    {h𝓔 : ∀ E ∈ 𝓔, E ⊆ V} : e ∈ E(ofFinset V 𝓔 h𝓔) ↔
+      ∃ E ∈ 𝓔, (E : Set α) = e := by
+  simp only [ofFinset, Finset.mem_coe, Finset.mem_image]
+
+/-- A hypergraph on finitely many vertices has finitely many edges. -/
+lemma finite_edgeSet (hV : V(H).Finite) : E(H).Finite :=
+  hV.finite_subsets.subset fun _ he ↦ Hypergraph.subset_vertexSet_of_mem_edgeSet he
+
 /-! ### The `p`-weight of a hypergraph -/
 
 /-- The *`p`-weight* of a hypergraph, `w_p(H) = ∑_{E ∈ H} p ^ |E|`. This is the expected number of
@@ -103,6 +126,20 @@ edges of `H` induced by the `p`-random subset of `V(H)`. -/
 noncomputable def weight (H : Hypergraph α) (p : ℝ) : ℝ := ∑ᶠ e ∈ E(H), p ^ e.ncard
 
 lemma weight_def (p : ℝ) : H.weight p = ∑ᶠ e ∈ E(H), p ^ e.ncard := rfl
+
+lemma weight_ofFinset (V : Finset α) (𝓔 : Finset (Finset α))
+    (h𝓔 : ∀ E ∈ 𝓔, E ⊆ V) (p : ℝ) :
+    (ofFinset V 𝓔 h𝓔).weight p = ∑ E ∈ 𝓔, p ^ E.card := by
+  classical
+  rw [weight, ofFinset, finsum_mem_coe_finset,
+    Finset.sum_image fun x _ y _ hxy ↦ Finset.coe_injective hxy]
+  apply Finset.sum_congr rfl
+  intro E hE
+  rw [Set.ncard_coe_finset]
+
+lemma weight_eq_finset_sum (𝓔 : Finset (Set α)) (h𝓔 : (𝓔 : Set (Set α)) = E(H)) (p : ℝ) :
+    H.weight p = ∑ E ∈ 𝓔, p ^ E.ncard := by
+  rw [weight, ← h𝓔, finsum_mem_coe_finset]
 
 @[simp]
 lemma weight_bot (p : ℝ) : (⊥ : Hypergraph α).weight p = 0 := by

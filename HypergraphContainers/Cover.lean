@@ -114,13 +114,10 @@ theorem exists_containers_cover {α : Type*} {H : Hypergraph α}
       exact_mod_cast hfV
     · rw [Set.ncard_coe_finset, ← hVcoe, Set.ncard_coe_finset]
       exact hcard
-    · refine ⟨⟨((ff Sf : Finset α) : Set α), ((𝓖.image (fun E : Finset α ↦ (E : Set α))) :
-        Set (Set α)), ?_⟩, rfl, ?_, ?_, ?_⟩
+    · let G := Hypergraph.ofFinset (ff Sf) 𝓖 h𝓖sub
+      refine ⟨G, rfl, ?_, ?_, ?_⟩
       · intro e he
-        obtain ⟨E, hE, rfl⟩ := Finset.mem_image.1 he
-        exact_mod_cast h𝓖sub E hE
-      · intro e he
-        obtain ⟨E, hE, rfl⟩ := Finset.mem_image.1 he
+        obtain ⟨E, hE, rfl⟩ := Hypergraph.mem_edgeSet_ofFinset.1 he
         rw [Set.ncard_coe_finset]
         exact h𝓖two E hE
       · intro e he
@@ -128,12 +125,10 @@ theorem exists_containers_cover {α : Type*} {H : Hypergraph α}
         rw [← htoF e heV] at he ⊢
         obtain ⟨E, hE, hEe⟩ :=
           h𝓖cov (toF e) ((hmem𝓗₀ _).2 he.1) (Finset.coe_subset.1 he.2)
-        refine ⟨(E : Set α), Finset.mem_coe.2 (Finset.mem_image_of_mem _ hE), ?_⟩
+        refine ⟨(E : Set α), Hypergraph.mem_edgeSet_ofFinset.2 ⟨E, hE, rfl⟩, ?_⟩
         exact_mod_cast hEe
-      · rw [Hypergraph.weight, Set.ncard_coe_finset]
-        refine le_trans (le_of_eq ?_) h𝓖wt
-        rw [finsum_mem_coe_finset, Finset.sum_image fun x _ y _ hxy ↦ Finset.coe_injective hxy,
-          HypergraphContainers.wt]
-        exact Finset.sum_congr rfl fun E _ ↦ by rw [Set.ncard_coe_finset]
+      · change (Hypergraph.ofFinset (ff Sf) 𝓖 h𝓖sub).weight p ≤ p * ((ff Sf : Set α).ncard)
+        rw [Hypergraph.weight_ofFinset, Set.ncard_coe_finset]
+        exact h𝓖wt
 
 end Hypergraph
