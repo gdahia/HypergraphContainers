@@ -1,62 +1,92 @@
-version: 1
+# formalization.yaml (v0.3): repo-root metadata for formalization projects.
+version: "v0.3"
 
 project:
   name: HypergraphContainers
-  proof_assistant: Lean 4
-  library: mathlib
-  challenge_file: HypergraphContainers/Challenge.lean
+  authors:
+    - Gabriel Dahia
+  license: Apache-2.0
 
-formalizations:
-  - declaration: Combinatorics.Hypergraph.exists_containers_cover'
-    description: >-
-      For every r-uniform hypergraph and every sufficiently small p, the independent sets admit
-      fingerprints of size at most 8r²p|V| whose containers are covered, with p-weight at most
-      p|C|, by a hypergraph all of whose edges have size at least two.
-    status: proved
-    proof: complete
-    implementation:
-      - author: Opus 5
-        role: planner
-      - author: Sonnet 5
-        role: implementer
-      - author: Opus 5
-        role: primary implementer
-    review:
-      - reviewer: Gabriel Dahia
-        scope:
-          - mathematical correctness
-          - mathlib style
+sources:
+  - title: Towards an optimal hypergraph container lemma
+    authors:
+      - Marcelo Campos
+      - Wojciech Samotij
+    id: arXiv:2408.06617v2
+    type: preprint
 
-  - declaration: Combinatorics.Hypergraph.exists_containers_packaged'
-    description: >-
-      For every r-uniform hypergraph and every sufficiently small p, the independent sets admit
-      fingerprints of size at most 8r²p|V| whose containers C carry no subhypergraph Hₛ with
-      Δ_ℓ(Hₛ) < p^(ℓ-1)·e(Hₛ)/|C| for all ℓ ∈ {2,…,r}, i.e. balanced supersaturation fails in
-      every container. Requires r ≥ 2.
-    status: proved
-    proof: complete
-    implementation:
-      - author: Opus 5
-        role: planner
-      - author: Sonnet 5
-        role: implementer
-      - author: Opus 5
-        role: primary implementer
-    review:
-      - reviewer: Gabriel Dahia
-        scope:
-          - mathematical correctness
-          - mathlib style
+status:
+  scope: >-
+    Formalizes the cover hypergraph container lemma (Theorem A) and derives the traditional
+    packaged container theorem (Theorem D). Both results are also restated using only Mathlib's
+    hypergraph API, with the auxiliary notions expanded inline.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  main_results:
+    - declaration: Combinatorics.Hypergraph.exists_containers_cover'
+      file: HypergraphContainers/Challenge.lean
+      description: >-
+        Theorem A: independent sets of an r-uniform hypergraph admit small fingerprints whose
+        containers have a small-p-weight cover by edges of size at least two.
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+    - declaration: Combinatorics.Hypergraph.exists_containers_packaged'
+      file: HypergraphContainers/Challenge.lean
+      description: >-
+        Theorem D: independent sets of an r-uniform hypergraph admit small fingerprints whose
+        containers carry no subhypergraph satisfying the balanced supersaturation condition.
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
 
-notes:
-  - >-
-    The challenge file states both theorems using only the `Mathlib.Combinatorics.Hypergraph`
-    API, spelling out independence, uniformity, induced subhypergraphs, covers, `p`-weight and
-    maximum degrees inline. The proofs are the results of `HypergraphContainers.Cover` and
-    `HypergraphContainers.Packaged`, which state the same theorems in the `Hypergraph` namespace
-    using the named notions of `HypergraphContainers.Defs`.
-  - >-
-    `Combinatorics.Hypergraph.exists_containers_packaged'` was given the extra hypothesis `2 ≤ r`.
-    Without it the statement is false: for r ≤ 1 the condition `∀ ℓ, 2 ≤ ℓ → ℓ ≤ r → ...` is
-    vacuous, so the edgeless subhypergraph of `H[f S]` witnesses the existential that the
-    statement negates. The paper assumes r ≥ 2 implicitly.
+automation:
+  methods:
+    - method: agent
+      models:
+        - Opus 5
+        - Sonnet 5
+      roles:
+        Opus 5:
+          - planner
+          - primary implementer
+        Sonnet 5:
+          - implementer
+  notes: >-
+    Opus 5 planned the formalization and served as the primary implementation agent; Sonnet 5
+    also contributed implementation work.
+
+fidelity:
+  divergences: >-
+    The packaged theorem makes the hypothesis 2 ≤ r explicit. The paper leaves this condition
+    implicit, but without it the balanced-supersaturation condition is vacuous and the statement
+    is false. The challenge-file statements expand the project's named auxiliary notions inline
+    but are otherwise equivalent to the corresponding project theorems.
+
+review:
+  status: self-assessed
+  reviewers:
+    - Gabriel Dahia
+  notes: Reviewed for mathematical correctness and Mathlib style.
+
+alignment:
+  namespace: Combinatorics.Hypergraph
+  statements:
+    - source: Theorem A
+      lean: Combinatorics.Hypergraph.exists_containers_cover'
+      module: HypergraphContainers.Challenge
+      status: proved
+    - source: Theorem D
+      lean: Combinatorics.Hypergraph.exists_containers_packaged'
+      module: HypergraphContainers.Challenge
+      status: proved
+
+acknowledgements: Built with Lean 4 and Mathlib.
