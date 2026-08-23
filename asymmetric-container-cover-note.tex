@@ -1,0 +1,706 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage{microtype}
+\usepackage[margin=30mm]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[shortlabels]{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{claim}[theorem]{Claim}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cC}{\mathcal C}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\cG}{\mathcal G}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\cI}{\mathcal I}
+\newcommand{\cS}{\mathcal S}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\cU}{\mathcal U}
+\newcommand{\cV}{\mathcal V}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\prof}{\operatorname{prof}}
+\newcommand{\link}{\partial}
+\newcommand{\up}[1]{\langle #1\rangle}
+\newcommand{\NN}{\mathbb N}
+
+\title[Asymmetric containers from covers]{Asymmetric multipartite containers from covers}
+\author{}
+\date{}
+
+\begin{document}
+
+\begin{abstract}
+We give a cover-based proof of the multipartite asymmetric container lemma
+used by Campos, Coulson, Serra and W\"otzel in their study of pairs of sets
+with small product set.  The proof is an ordered, inhomogeneous version of
+the cover analysis of Campos and Samotij: an antichain of partial forbidden
+patterns is enlarged by querying links, and a single potential pays for the
+whole fingerprint.  The last vertex class is charged against the complement
+of the independent set, rather than against the size of the class.  We also
+derive the two-colour asymmetric lemma in the form used by Morris, Samotij
+and Saxton for sparse induced-$C_4$-free graphs.  Thus the same descent
+argument gives the container input in both applications.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+There are two kinds of asymmetry in the applications considered here.  In
+the small-product-set application, the forbidden configuration has one
+vertex in each of several input classes and one vertex in an output class.
+The independent set is unrestricted in the input classes but contains all
+but at most $m$ vertices of the output class.  In the induced-subgraph
+application, a forbidden configuration prescribes zeros and ones, while the
+functions being counted take the value one at most $m$ times.  After the
+obvious change of language, the sparse colour class in the second problem
+plays the same role as the complement of the output class in the first.
+
+The usual proof deals with this by lowering the profile of an auxiliary
+hypergraph one coordinate at a time.  The proof below packages these
+lowerings as a cover descent and analyses all profiles with the same
+charging argument.  In particular, it works equally well for disjoint
+vertex classes and for prescribed zero--one patterns.
+
+Our constants are deliberately generous.  Put
+\begin{equation}\label{eq:gamma}
+  k:=r+r_0-1,
+  \qquad
+  \gamma_k:=2^{-12k^2}.
+\end{equation}
+Replacing $12$ by a smaller absolute constant is possible by retaining the
+level-dependent constants in the descent.  Nothing in either application
+depends on this optimisation.
+
+There are two minor conventions worth recording.  Hypergraphs may have
+parallel edges and degrees count multiplicity.  Moreover, a maximum
+codegree hypothesis is always imposed only for a \emph{nonzero} profile.
+Including the zero profile would assert $e(\cH)\le Rb^{-1}e(\cH)$ and is not
+the convention used when the theorem is applied.
+
+\section{The multipartite statement}
+
+Let $V=V_1\sqcup\cdots\sqcup V_r$.  If $L\subseteq V$, write
+\[
+  \prof(L):=(|L\cap V_1|,\ldots,|L\cap V_r|).
+\]
+For $x\in\NN^r$, a hypergraph $\cH$ on $V$ is \emph{$x$-bounded} if
+$\prof(E)\le x$ coordinatewise for every $E\in\cH$.  For $0\ne y\le x$,
+let
+\[
+  \Delta_y(\cH):=
+  \max\{d_{\cH}(L):\prof(L)=y\}.
+\]
+We use the vector notation
+$\binom{x}{y}:=\prod_i\binom{x_i}{y_i}$.
+As usual, $\cI(\cH)$ denotes the independent sets of $\cH$, and
+\[
+  \cI_m(\cH):=
+  \{I\in\cI(\cH): |V_r\setminus I|\le m\}.
+\]
+
+\begin{theorem}[Multipartite asymmetric container lemma]\label{thm:main}
+Let $r,r_0\ge1$ and $R>0$.  Let $\cH$ be a nonempty
+$(1,\ldots,1,r_0)$-bounded $r$-partite hypergraph on
+$V_1\sqcup\cdots\sqcup V_r$.  Suppose that the positive integers
+$b,q,m$ satisfy
+\[
+  1\le b\le \min\{|V_1|,\ldots,|V_{r-1}|,m\},
+  \qquad q\le m,
+\]
+and that, for every nonzero
+$y\in\{0,1\}^{r-1}\times\{0,\ldots,r_0\}$,
+\begin{equation}\label{eq:degree-condition}
+ \Delta_y(\cH)
+ \le
+ R\,e(\cH)\,
+ \frac{b^{|y|-1}}
+      {m^{y_r}\prod_{i<r}|V_i|^{y_i}}
+ \left(\frac mq\right)^{\ind[y_r>0]}.
+\end{equation}
+Set $\delta:=\min\{1/2,\gamma_k/R\}$, with $k$ as in
+\eqref{eq:gamma}.  There are
+\[
+ \cS\subseteq
+ \left(\prod_{i<r}\binom{V_i}{\le b}\right)
+ \times\binom{V_r}{\le r_0b},
+ \qquad
+ g:\cI_m(\cH)\longrightarrow\cS,
+ \qquad
+ f:\cS\longrightarrow\prod_{i=1}^r2^{V_i},
+\]
+such that the following hold.  If
+$g(I)=(S_1,\ldots,S_r)$ and
+$f(g(I))=(A_1,\ldots,A_r)$, then
+\begin{enumerate}[(i)]
+  \item $S_i\subseteq I\cap V_i\subseteq A_i$ for every $i$;
+  \item either $|A_i|\le(1-\delta)|V_i|$ for some $i<r$, or
+  $|A_r|\le |V_r|-\delta q$;
+  \item if $S_i\ne\varnothing$, then either
+  $|A_j|\le(1-\delta)|V_j|$ for some $i\le j<r$, or
+  $|A_r|\le |V_r|-\delta q$.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[The form used for small product sets]\label{cor:rzero-one}
+If $r_0=1$, the family in Theorem~\ref{thm:main} satisfies
+\[
+ \cS\subseteq\prod_{i=1}^r\binom{V_i}{\le b}.
+\]
+Thus, apart from an inessential change in the absolute constant in
+$\delta$, this is the multipartite asymmetric theorem used by Campos,
+Coulson, Serra and W\"otzel.
+\end{corollary}
+
+\begin{proof}
+When $r_0=1$, the last coordinate is lowered only once, so the last
+fingerprint also has size at most $b$.
+\end{proof}
+
+The next section proves Theorem~\ref{thm:main}.  The proof is self-contained,
+but it is useful first to isolate the only idea imported from the cover
+form of the container lemma.
+
+\section{The ordered cover descent}
+
+For a hypergraph $\cG$ on $V$, write
+\[
+ \up{\cG}:=\{F\subseteq V:E\subseteq F\text{ for some }E\in\cG\}.
+\]
+We say that $\cG$ \emph{covers} $\cH$ if
+$\cH\subseteq\up{\cG}$.  We always replace a cover by its inclusion-minimal
+members, so covers below are antichains.
+
+Given an antichain $\cG$, a nonempty $L\notin\up{\cG}$ that is properly
+contained in some member of $\cG$, and an independent set $I$, make the
+following query:
+\[
+ \text{``is }L\subseteq I\text{?''}
+\]
+If the answer is positive, replace the members of $\cG$ containing $L$ by
+their links through $L$ and put the previously unrecorded vertices of $L$
+into the fingerprint.  If the answer is negative, replace these members by
+$L$.  Finally retain only the inclusion-minimal members.  In symbols, with
+\[
+ \link_L\cG:=\{E\setminus L:E\in\cG,\ L\subseteq E\},
+\]
+the two replacements are generated respectively by
+\begin{align}
+ \cG^+(L)&:=(\cG\setminus\up{\{L\}})\cup\link_L\cG,
+ \label{eq:positive-replacement}\\
+ \cG^-(L)&:=(\cG\setminus\up{\{L\}})\cup\{L\}.
+ \label{eq:negative-replacement}
+\end{align}
+This is the cover query of Campos--Samotij.  The following elementary facts
+are its reason for being useful.
+
+\begin{lemma}[Cover invariants]\label{lem:invariants}
+Suppose that $\cG$ is an antichain covering $\cH$ and that
+$I\in\cI(\cG)$.  After either replacement
+\eqref{eq:positive-replacement} or \eqref{eq:negative-replacement}, chosen
+according as $L\subseteq I$ or $L\nsubseteq I$, the inclusion-minimal
+members form an antichain $\cG'$ satisfying
+\[
+ \up{\cG}\subsetneq\up{\cG'},
+ \qquad \cH\subseteq\up{\cG'},
+ \qquad I\in\cI(\cG').
+\]
+If the process ends with a $1$-uniform cover $W$, then
+$W\subseteq V\setminus I$ and $W$ is a vertex cover of $\cH$.
+\end{lemma}
+
+\begin{proof}
+In the negative case $L\nsubseteq I$, so adding $L$ cannot destroy the
+independence of $I$.  In the positive case, if
+$E\setminus L\subseteq I$ for an $E\supseteq L$, then $E\subseteq I$,
+contrary to $I\in\cI(\cG)$.  Every removed member contains either $L$ or a
+member of its link, and hence the generated up-set can only grow.  It grows
+strictly because $L\notin\up{\cG}$ in the negative case, while every member
+of $\link_L\cG$ is a proper subset of a member of the antichain $\cG$ in
+the positive case.  Passing to minimal members changes no up-set.  The last
+assertion follows because a singleton in a hypergraph for which $I$ is
+independent cannot belong to $I$.
+\end{proof}
+
+
+We next give the bookkeeping statement.  It is an inhomogeneous, ordered
+version of the analysis of the preceding query.  We first treat a
+hypergraph whose edges all have one fixed profile.  A bounded-profile
+hypergraph will be reduced to this case in the proof of the theorem.
+
+\begin{lemma}[Ordered cover descent]\label{lem:descent}
+Let $0\ne x^0\le(1,\ldots,1,r_0)$, and let $\cH$ be a nonempty
+$x^0$-uniform hypergraph, meaning that $\prof(E)=x^0$ for every edge $E$.
+Suppose that \eqref{eq:degree-condition} holds for $\cH$ with constant
+$R$ and every $0\ne y\le x^0$.  Fix linear orders on the vertex classes.
+For every $I\in\cI_m(\cH)$ there are sets
+\[
+ S_i\subseteq I\cap V_i,
+ \qquad W_i\subseteq V_i\setminus I
+\]
+such that:
+\begin{enumerate}[(a)]
+ \item $|S_i|\le x_i^0b$ for every $i$;
+ \item either $|W_i|\ge2^{-10k^2}R^{-1}|V_i|$ for some $i<r$, or
+ $|W_r|\ge2^{-10k^2}R^{-1}q$;
+ \item exactly one $W_j$ is nonempty, only classes of index at most $j$
+ have been queried, and $W_j$ satisfies (b);
+ \item the stopped class $j$ and $W_j$ are determined by
+ $(S_1,\ldots,S_r)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We describe one round of the descent, then give the charging estimate that
+is iterated.  Starting with an $x$-uniform multihypergraph $\cG$, let $i$
+be the first nonzero coordinate of $x$ and put $x'=x-e_i$.  Initialise an
+active family $\cA^0:=\cG$, an empty $x'$-uniform family $\cG_*^0$, and
+$S=W=\varnothing$.  At step $t$, stop if $|S|=b$ or $\cA^t$ is empty.
+Otherwise choose the first maximum-degree vertex $u_t\in V_i$ of
+$\cA^t$.  If $u_t\in I$, put $u_t$ in $S$ and add every link
+$E\setminus\{u_t\}$, with $E\in\cA^t$ and $u_t\in E$, to
+$\cG_*^{t+1}$.  If $u_t\notin I$, put $u_t$ in $W$ and leave $\cG_*^t$
+unchanged.
+
+After this query, delete from $\cA^t$ all members containing $u_t$.  Also
+delete every member containing a nonempty set $T$ whose degree in the new
+$\cG_*^{t+1}$ has reached half of its prescribed ceiling, and record $T$
+as an auxiliary cover certificate.  This is a singleton implementation of
+the cover replacement
+\eqref{eq:positive-replacement}--\eqref{eq:negative-replacement}: deleted
+members are covered respectively by an output link, by the negative
+singleton $\{u_t\}$, or by a saturated partial link.  Thus no constraint
+disappears from the generated up-set, although only the uniform output
+links are passed to the next round.  The fixed orders make the round
+canonical.
+
+We define the ceilings along the profile path.  Set
+$D_{x^0}(y):=\Delta_y(\cH)$ for $0\ne y\le x^0$.  If the path lowers
+$x$ in coordinate $i$, define, for $0\ne z\le x-e_i$,
+\begin{equation}\label{eq:inherited-degree}
+ D_{x-e_i}(z):=
+ \max\left\{2D_x(z+e_i),\frac b{w_i}D_x(z)\right\},
+ \qquad
+ w_i:=\begin{cases}|V_i|,&i<r,\\m,&i=r.
+ \end{cases}
+\end{equation}
+Ceilings equal to zero may simply be omitted from the saturation test, since
+the corresponding links are empty.
+The degree of a fixed $z$-set rises in a single positive step by at most
+$D_x(z+e_i)$.  Once it reaches $D_{x-e_i}(z)/2$, saturation deletes every
+active edge that could raise it later.  Thus
+\begin{equation}\label{eq:degree-invariant}
+ \Delta_z(\cG_*)\le D_{x-e_i}(z)
+\end{equation}
+at the end of the round.  This proves the degree invariant by induction
+down the profile path.
+
+We now count the active edges removed in the round.  Positive singleton
+queries account, with multiplicity, for exactly $e(\cG_*)$ removals.
+Negative queries account for at most $|W|D_x(e_i)$.  Finally, if
+\[
+ M_z:=\{T:\prof(T)=z,\ d_{\cG_*}(T)\ge D_{x-e_i}(z)/2\},
+\]
+then double counting pairs $(T,E)$ with $T\subseteq E\in\cG_*$ gives
+\[
+ |M_z|\frac{D_{x-e_i}(z)}2
+ \le \binom{x-e_i}{z}e(\cG_*).
+\]
+Because \eqref{eq:inherited-degree} implies
+$D_x(z)/D_{x-e_i}(z)\le w_i/b$, summing over nonzero
+$z\le x-e_i$ yields
+\begin{equation}\label{eq:saturation-charge}
+ \sum_{0\ne z\le x-e_i}|M_z|D_x(z)
+ \le 2^{k+1}\frac{w_i}{b}e(\cG_*).
+\end{equation}
+If the active remainder $\cA$ at the end of the round is nonempty, then
+$|S|=b$ and maximal-degree choice gives
+\begin{equation}\label{eq:active-absorption}
+ \frac{e(\cG_*)}{b}\ge\Delta_{e_i}(\cA).
+\end{equation}
+For $i<r$, every active edge has exactly one vertex in $V_i$, and hence
+$\Delta_{e_i}(\cA)\ge e(\cA)/|V_i|$.  For $i=r$, this round occurs only
+after all earlier coordinates have vanished.  Every active edge is then
+contained in $V_r$ and, since $I$ is independent, is met by
+$V_r\setminus I$.  Therefore
+$\Delta_{e_r}(\cA)\ge e(\cA)/m$.  The same conclusions hold trivially
+when $\cA$ is empty.  Combining this observation with
+\eqref{eq:saturation-charge} gives the master inequality
+\begin{equation}\label{eq:master-charge}
+ e(\cG)
+ \le 2^{2k+2}\frac{w_i}{b}e(\cG_*)+|W|D_x(e_i).
+\end{equation}
+
+It remains to iterate this inequality.  Let $s=|x^0|-|x|$ and put
+\begin{equation}\label{eq:beta}
+ \beta_x:=2^{-(3k+4)s}
+ \prod_{\substack{h<r\\x_h^0-x_h=1}}\frac b{|V_h|}
+ \left(\frac bm\right)^{x_r^0-x_r}.
+\end{equation}
+Inductively retain $\cG_*$ as the next hypergraph when
+$e(\cG_*)\ge\beta_{x-e_i}e(\cH)$; otherwise stop and use its set $W$.
+The retained hypergraph always has at least $\beta_xe(\cH)$ edges and
+satisfies \eqref{eq:degree-invariant}.
+
+Expanding \eqref{eq:inherited-degree} and then applying
+\eqref{eq:degree-condition} shows, for the currently lowered coordinate,
+\begin{align}
+ D_x(e_i)&\le 2^{4k^2}R\,
+  \beta_x\frac{e(\cH)}{|V_i|}, &&i<r,
+ \label{eq:first-degree-early}\\
+ D_x(e_r)&\le 2^{4k^2}R\,
+  \beta_x\frac{e(\cH)}q. &&i=r
+ \label{eq:first-degree-last}
+\end{align}
+Indeed, each first term in the maximum in
+\eqref{eq:inherited-degree} contributes a factor $2$ and raises the
+codegree profile used in \eqref{eq:degree-condition}; each second term
+contributes the scale factor already present in \eqref{eq:beta}.  There are
+at most $k$ recursions and at most $2^k$ resulting terms, all absorbed by
+$2^{4k^2}$.
+
+At a stopping round, the first term on the right of
+\eqref{eq:master-charge} is, by the definition of
+$\beta_{x-e_i}$, at most $e(\cG)/2$.  Hence
+$|W|D_x(e_i)\ge e(\cG)/2\ge\beta_xe(\cH)/2$.
+Equations \eqref{eq:first-degree-early} and
+\eqref{eq:first-degree-last} give
+\[
+ |W|\ge2^{-5k^2}R^{-1}|V_i|\quad(i<r),
+ \qquad
+ |W|\ge2^{-5k^2}R^{-1}q\quad(i=r),
+\]
+which is stronger than (b).
+
+The process must stop before all $|x^0|$ coordinates have been lowered:
+otherwise the retained $0$-uniform hypergraph contains the empty edge,
+contradicting the maintained independence of $I$.  Each early coordinate
+is lowered at most once and the last coordinate at most $x_r^0$ times, so
+the union of the fingerprints from its rounds has size at most $x_i^0b$.
+Only classes up to the stopped class have been queried.  Define $W_j$ to be
+the negative-query set in the stopping round and discard the auxiliary
+negative-query sets from retained rounds; set $W_i=\varnothing$ for
+$i\ne j$.
+
+Finally, the output of a round is determined by its positive singleton
+answers.  If two inputs with the same accumulated fingerprints had a first
+different answer, the queried vertex that is positive for one belongs to
+the common fingerprint and is therefore positive for the other as well, a
+contradiction.  Induction over the rounds proves (d).
+\end{proof}
+
+\begin{remark}\label{rem:last-budget}
+For $r_0>1$, a one-coordinate-at-a-time cover descent gives the honest bound
+$|S_r|\le r_0b$.  In both applications below this is exactly what is
+needed: the product-set hypergraph has $r_0=1$, while the signed application
+allows $k_0b$ fingerprint vertices of the exceptional colour.  A statement
+with $|S_r|\le b$ for arbitrary $r_0$ requires an additional batched-query
+lemma and does not follow merely by restarting the one-vertex scan at each
+last-coordinate level.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Partition the edge multiset according to exact profile and choose a largest
+nonempty class $\cH_z$.  There are at most
+\[
+ P:=2^{r-1}(r_0+1)
+\]
+profiles, so $e(\cH_z)\ge e(\cH)/P$.  If $z=0$, then $\cH$ contains the
+empty edge and $\cI_m(\cH)=\varnothing$, in which case the assertion is
+vacuous.  We may therefore assume $z\ne0$.
+
+Every $I\in\cI_m(\cH)$ is independent in $\cH_z$, and
+\[
+ \Delta_y(\cH_z)\le\Delta_y(\cH)
+ \le PR\,e(\cH_z)
+ \frac{b^{|y|-1}}{m^{y_r}\prod_{i<r}|V_i|^{y_i}}
+ \left(\frac mq\right)^{\ind[y_r>0]}.
+\]
+Run Lemma~\ref{lem:descent} with $R$ there replaced by $PR$.  Since
+$P\le2^{2k}$, its shrink is at least
+$2^{-12k^2}R^{-1}$, as required.  If the descent stops at class $j$, define
+\[
+ A_j:=V_j\setminus W_j,
+ \qquad A_i:=V_i\quad(i\ne j).
+\]
+Since $W_j\cap I=\varnothing$, the tuple $A=(A_1,\ldots,A_r)$ contains
+$I$ part by part.  Lemma~\ref{lem:descent}(b) gives the required shrink,
+with $\delta\le\gamma_k/R$.
+
+Let $g(I)=(S_1,\ldots,S_r)$ and let $\cS$ be the image of $g$.  Part (a) of
+the lemma gives $|S_i|\le b$ for $i<r$, $|S_r|\le r_0b$, and
+$S_i\subseteq I\cap V_i$.  Part (d) makes $f(g(I)):=A$ well-defined.  By
+part (c), $S_i$ can be nonempty only when the stopped class $j$ satisfies
+$j\ge i$, which is precisely assertion (iii).
+\end{proof}
+
+\section{The small-product-set application}
+
+We record explicitly that the preceding proof supplies the exact input
+used in the additive application.  Let $G$ be a group, let
+$F_1,F_2\subseteq G$ have cardinality $n$, and put $F=F_1F_2$.  For
+$A_i\subseteq F_i$ and $C\subseteq F$, let $\cH(A_1,A_2,C)$ be the
+$3$-partite hypergraph whose edges are the triples $(a_1,a_2,c)$ satisfying
+$a_1a_2=c$.
+
+\begin{proposition}[Product-set container family]\label{prop:product}
+Suppose that
+\[
+ \log n\le s_2\le m\le s_1^2\log n,
+ \qquad s_1\le s_2,
+\]
+and let $0<\eps<1$.  There is a family
+$\cA\subseteq2^{F_1}\times2^{F_2}\times2^F$ of cardinality
+\[
+ |\cA|\le
+ \exp\!\left(O\!\left(\eps^{-2}\sqrt m(\log n)^{3/2}\right)\right)
+\]
+such that:
+\begin{enumerate}[(i)]
+ \item if $|X_i|=s_i$ and $|X_1X_2|\le m$, some
+ $(A_1,A_2,B)\in\cA$ satisfies
+ $X_i\subseteq A_i$ and $B\subseteq X_1X_2$;
+ \item for every $(A_1,A_2,B)\in\cA$, either
+ $\max_i|A_i|\le m/\log n$, or at most
+ $\eps^2|A_1||A_2|$ pairs $(a_1,a_2)\in A_1\times A_2$ satisfy
+ $a_1a_2\notin B$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+This is the standard container tree, so we include the parameter check and
+the two estimates that matter.  At a nonterminal node
+$\cH(V_1,V_2,V_3)$ use
+\[
+ R=\eps^{-2},
+ \qquad q=\frac m{\log n},
+ \qquad b=\sqrt q.
+\]
+Here $r=3$, $r_0=1$, and $b\le q$ once $q\ge1$.  A pair of fixed entries
+determines the third, so every codegree of order at least two is at most
+one.  The first degrees satisfy
+\[
+ \Delta_{(1,0,0)}\le |V_2|,
+ \quad
+ \Delta_{(0,1,0)}\le |V_1|,
+ \quad
+ \Delta_{(0,0,1)}\le\min\{|V_1|,|V_2|\}.
+\]
+At a node with
+$e(\cH)\ge\eps^2|V_1||V_2|$,
+$|V_i|\ge s_i$, and
+$\max_i|V_i|\ge q$, these estimates verify
+\eqref{eq:degree-condition}; the identities $b^2=q$ and
+$R\eps^2=1$ handle the order-two and order-three profiles.
+
+Theorem~\ref{thm:main} therefore gives at most
+\[
+ \prod_{i=1}^3\binom{|V_i|}{\le b}
+ \le \exp(O(\sqrt{m\log n}))
+\]
+children.  Every step decreases $V_1$ or $V_2$ by a fixed
+$\Omega(\eps^2)$ proportion, or decreases $V_3$ by
+$\Omega(\eps^2m/\log n)$.  Hence the tree has depth
+$O(\eps^{-2}\log n)$.  Its number of leaves is consequently bounded as
+claimed.
+
+For given $X_1,X_2$, the set
+\[
+ X_1\sqcup X_2\sqcup(F\setminus X_1X_2)
+\]
+belongs to $\cI_m(\cH(F_1,F_2,F))$, so it follows down a root-to-leaf path.
+Writing the last class of the leaf as $F\setminus B$ gives (i).  The
+stopping rule for the tree says that a surviving leaf has either both first
+classes at most $m/\log n$, or fewer than
+$\eps^2|A_1||A_2|$ edges in
+$\cH(A_1,A_2,F\setminus B)$, which is (ii).
+\end{proof}
+
+Thus the cover descent proves the precise container-family statement used
+before the additive supersaturation and stability arguments; no later part
+of that application changes.
+
+\section{Prescribed zero--one patterns}
+
+We now put the same proof in the language of Morris, Samotij and Saxton.
+Let $V$ be a set of size $N$.  A $(k_0,k_1)$-constraint is a pair
+$(E_0,E_1)$ of disjoint subsets of $V$ with $|E_i|=k_i$.  A function
+$h:V\to\{0,1\}$ violates this constraint when it is zero on $E_0$ and one
+on $E_1$.  Let $\cF(\cH)$ be the functions violating no member of a family
+$\cH$ of constraints, and let
+\[
+ \cF_{\le m}(\cH):=
+ \{h\in\cF(\cH):|h^{-1}(1)|\le m\}.
+\]
+For $0\le \ell_i\le k_i$, define
+$\Delta_{(\ell_0,\ell_1)}(\cH)$ in the evident way.
+
+\begin{corollary}[Two-colour asymmetric containers]\label{cor:signed}
+Let $k_0,k_1\ge0$, not both zero, and set $K=k_0+k_1$.  Suppose
+$1\le b\le\min\{m,N\}$, $q\le m\le N$, and
+\begin{equation}\label{eq:signed-degree}
+ \Delta_{(\ell_0,\ell_1)}(\cH)
+ \le R e(\cH)
+ \frac{b^{\ell_0+\ell_1-1}}
+      {m^{\ell_0}N^{\ell_1}}
+ \left(\frac mq\right)^{\ind[\ell_0>0]}
+\end{equation}
+for every nonzero $(\ell_0,\ell_1)\le(k_0,k_1)$.  There are a family
+\[
+ \cS\subseteq\binom V{\le k_0b}\times\binom V{\le k_1b}
+\]
+and maps $g:\cF_{\le m}(\cH)\to\cS$ and
+$f:\cS\to\{0,1,*\}^V$ such that, with
+$\delta=\min\{1/2,2^{-12K^2}/R\}$:
+\begin{enumerate}[(i)]
+ \item every $h$ belongs to the cylinder $f(g(h))$;
+ \item every cylinder forces zero on at least $\delta N$ vertices or
+ forces one on at least $\delta q$ vertices;
+ \item if $g(h)=(S_0,S_1)$, then
+ $S_i\subseteq h^{-1}(i)$ for $i=0,1$.
+\end{enumerate}
+The first alternative in (ii) occurs only if $k_1>0$, and the second only
+if $k_0>0$.
+\end{corollary}
+
+\begin{proof}
+Repeat the proof of Lemma~\ref{lem:descent} for partial assignments.  A
+state now has profile $(i_0,i_1)$.  While $i_1>0$, query vertices on which
+the current constraint prescribes the value one, with scale $w=N$; after
+$i_1$ reaches zero, query prescribed zeros, with scale $w=m$.  A positive
+query records a vertex on which $h$ has the prescribed value, and a
+negative query records the opposite value in the cylinder.  Thus a
+negative one-query forces zero, whereas a negative zero-query forces one.
+
+The degree ceilings obey the same recursion
+\[
+ D_{(i_0,i_1)-e_c}(z)
+ =\max\{2D_{(i_0,i_1)}(z+e_c),(b/w)D_{(i_0,i_1)}(z)\}.
+\]
+The saturation count \eqref{eq:saturation-charge} is unchanged.  In a
+one-round the active remainder has maximum degree at least its edge count
+divided by $N$.  In a zero-round every active constraint must be met by
+$h^{-1}(1)$, which has size at most $m$, so its maximum zero-degree is at
+least its edge count divided by $m$.  These are exactly the two absorption
+estimates used in \eqref{eq:master-charge}.
+
+Expanding the ceiling recursion gives the normalising factor
+\[
+ \frac{b^{\ell_0+\ell_1}}
+      {m^{\ell_0}N^{\ell_1}}
+ \left(\frac mq\right)^{\ind[\ell_0>0]}.
+\]
+The factor $m/q$ is paid once, at the first nonzero zero-coordinate, because
+all later zero-rounds use the same hitting set $h^{-1}(1)$.  Consequently
+\eqref{eq:signed-degree} gives the first-degree bounds corresponding to
+\eqref{eq:first-degree-early}--\eqref{eq:first-degree-last}.  The master
+inequality then forces either at least $\delta N$ negative one-queries or
+at least $\delta q$ negative zero-queries.
+
+There are $k_i$ rounds of colour $i$, each recording at most $b$ positive
+answers, so $|S_i|\le k_ib$.  Cover invariance gives (i), consistency of
+positive queries gives (iii), and the same earliest-difference argument as
+in Lemma~\ref{lem:descent} makes the cylinder a function of $(S_0,S_1)$.
+\end{proof}
+
+Corollary~\ref{cor:signed} has the same parameter dependence as the
+asymmetric lemma of Morris--Samotij--Saxton: their parameter denoted $r$ is
+our $q$, and their constant $K$ in the degree condition is our $R$.  The
+numerical value of $\delta$ is immaterial in their application.
+
+\begin{proposition}[Compatibility with the induced-$C_4$ application]
+The recursive container construction for sparse induced-$C_4$-free graphs
+in Morris--Samotij--Saxton is valid with Corollary~\ref{cor:signed} in place
+of their asymmetric container lemma.
+\end{proposition}
+
+\begin{proof}
+At a nonleaf pregraph their balanced supersaturation statement supplies an
+$(i,4)$-uniform constraint hypergraph, where $i\in\{0,1,2\}$, with
+\[
+ e(\cH)\ge\beta\ell^4,
+ \qquad N=v(\cH)\le5\ell n,
+\]
+and with the degree estimates used there.  They choose
+\[
+ R=5/\beta,
+ \qquad
+ b=\xi(n)\frac{m}{(\log n)^2},
+\]
+and a parameter $q$ (denoted $r$ in that paper) satisfying
+$b\le q\le m$.  Their verification is precisely
+\eqref{eq:signed-degree}: high codegrees are at most one,
+$\Delta_{(0,1)}\le\ell^3/n$,
+$\Delta_{(1,0)}\le\ell^2$, and
+$\Delta_{(0,2)},\Delta_{(1,1)},\Delta_{(1,2)}\le\ell$.
+
+Corollary~\ref{cor:signed} gives at most
+\[
+ \binom N{\le ib}\binom N{\le4b}
+ \le \exp(O(b\log n))
+ =\exp(o(m/\log n))
+\]
+children.  Each child either removes a fixed proportion of the mixed edge
+set of the pregraph (the forced-zero alternative) or adds
+$\Omega(q)$ forced edges (the forced-one alternative).  These are exactly
+the two progress alternatives used to bound the height of their container
+tree by $O(\log n)$.  The rest of that proof uses only balanced
+supersaturation, stability, and counting inside the leaf pregraphs, and is
+unchanged.
+\end{proof}
+
+\section{Concluding remarks}
+
+The common mechanism can be summarised in one sentence.  Positive answers
+to cover queries are paid for by the codegree hierarchy and recorded in a
+small fingerprint; negative answers become singleton partial patterns and
+therefore force progress in a container.  The only special feature of the
+last class is the inequality
+\[
+ e(\cG)\le |V_r\setminus I|\,\Delta_{e_r}(\cG)
+ \le m\Delta_{e_r}(\cG)
+\]
+when all remaining constraints lie in that class.  This is the source of
+both the factor $m/q$ in the degree hypothesis and the additive deletion
+$\delta q$ in the conclusion.
+
+For the product-set application $r_0=1$, so Theorem~\ref{thm:main} is
+literally the multipartite statement used there.  For prescribed
+zero--one patterns, polarisation records one budget for each occurrence of
+a colour, giving the $k_0b$ and $k_1b$ fingerprints required by the
+Morris--Samotij--Saxton enumeration.  In this sense the two applications
+are not separate variants of the method: they are two readings of the same
+ordered cover descent.
+
+\begin{thebibliography}{9}
+
+\bibitem{CCSW}
+M.~Campos, M.~Coulson, O.~Serra and M.~W\"otzel,
+\emph{The typical approximate structure of sets with bounded sumset},
+preprint.
+
+\bibitem{CS}
+M.~Campos and W.~Samotij,
+\emph{Towards an optimal hypergraph container lemma},
+preprint.
+
+\bibitem{MSS}
+R.~Morris, W.~Samotij and D.~Saxton,
+\emph{An asymmetric container lemma and the structure of graphs with no
+induced $4$-cycle}, preprint.
+
+\end{thebibliography}
+
+\end{document}
