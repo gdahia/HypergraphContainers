@@ -29,8 +29,11 @@ independence that they use.
 ## Implementation notes
 
 The statements below are phrased using only the `Mathlib.Combinatorics.Hypergraph.Basic` API, so
-that they are self-contained: the auxiliary notions of the development are spelled out inline.
-Explicitly, for a hypergraph `H`, a container `C` and a real `p`:
+that they are self-contained: the auxiliary notions of the development are spelled out inline, and
+in particular the container family that `Hypergraph.exists_containers_cover` and
+`Hypergraph.exists_containers_packaged` produce is unbundled into the data `𝒮`, `g`, `f` and the
+sandwich property `g I ⊆ I ⊆ f (g I)`. Explicitly, for a hypergraph `H`, a container `C` and a
+real `p`:
 
 * a set `I` is *independent* iff `I ⊆ V(H)` and `¬ e ⊆ I` for every `e ∈ E(H)`;
 * `H` is *`r`-uniform* iff `e.ncard = r` for every `e ∈ E(H)`;
@@ -41,7 +44,8 @@ Explicitly, for a hypergraph `H`, a container `C` and a real `p`:
   the sets `L ⊆ V(Hₛ)` with `L.ncard = ℓ`.
 
 The proofs are the corresponding results of `HypergraphContainers.Cover` and
-`HypergraphContainers.Packaged`, where these notions carry names.
+`HypergraphContainers.Packaged`, where these notions carry names and the fingerprints and
+containers are bundled as a `HypergraphContainers.ContainerFamily`.
 
 ## References
 
@@ -74,15 +78,13 @@ theorem Combinatorics.Hypergraph.exists_containers_cover' {α : Type*} {H : Hype
         ∃ G : Hypergraph α, V(G) = f S ∧ (∀ e ∈ E(G), 2 ≤ e.ncard) ∧
           (∀ e ∈ E(H), e ⊆ f S → ∃ e' ∈ E(G), e' ⊆ e) ∧
           ∑ᶠ e ∈ E(G), p ^ e.ncard ≤ p * (f S).ncard := by
-  obtain ⟨𝒮, g, f, hmain, hrest⟩ := Hypergraph.exists_containers_cover hV hH hp₀ hp
-  refine ⟨𝒮, g, f, ?_, ?_⟩
-  · intro I hIV hIind
-    exact hmain I ⟨hIV, hIind⟩
-  · intro S hS
-    obtain ⟨hSV, hfV, hcard, G, hGV, hG2, hGcov, hGwt⟩ := hrest S hS
-    refine ⟨hSV, hfV, hcard, G, hGV, hG2, ?_, hGwt⟩
-    intro e he hsub
-    exact hGcov e ⟨he, hsub⟩
+  obtain ⟨𝒞, hfing, hcont⟩ := Hypergraph.exists_containers_cover hV hH hp₀ hp
+  refine ⟨𝒞.fingerprints, 𝒞.fingerprint, 𝒞.container, fun I hIV hIind ↦
+    ⟨𝒞.fingerprint_mem ⟨hIV, hIind⟩, 𝒞.fingerprint_le ⟨hIV, hIind⟩,
+      𝒞.le_container ⟨hIV, hIind⟩⟩, fun S hS ↦ ?_⟩
+  obtain ⟨hSV, hScard⟩ := hfing S hS
+  obtain ⟨hCV, G, hGV, hG2, hGcov, hGwt⟩ := hcont.forall_fingerprints S hS
+  exact ⟨hSV, hCV, hScard, G, hGV, hG2, fun e he hsub ↦ hGcov e ⟨he, hsub⟩, hGwt⟩
 
 /-- **The traditional (packaged) hypergraph container theorem** (Theorem D).
 
@@ -119,5 +121,12 @@ theorem Combinatorics.Hypergraph.exists_containers_packaged' {α : Type*} {H : H
           ∀ ℓ, 2 ≤ ℓ → ℓ ≤ r →
             (sSup ((fun L ↦ {e ∈ E(Hₛ) | L ⊆ e}.ncard) '' {L | L ⊆ V(Hₛ) ∧ L.ncard = ℓ}) : ℕ)
               < p ^ (ℓ - 1) * E(Hₛ).ncard / (f S).ncard := by
-  obtain ⟨𝒮, g, f, hmain, hrest⟩ := Hypergraph.exists_containers_packaged hV hr hH hp₀ hp
-  exact ⟨𝒮, g, f, fun I hIV hIind ↦ hmain I ⟨hIV, hIind⟩, hrest⟩
+  obtain ⟨𝒞, hfing, hcont⟩ := Hypergraph.exists_containers_packaged hV hr hH hp₀ hp
+  refine ⟨𝒞.fingerprints, 𝒞.fingerprint, 𝒞.container, fun I hIV hIind ↦
+    ⟨𝒞.fingerprint_mem ⟨hIV, hIind⟩, 𝒞.fingerprint_le ⟨hIV, hIind⟩,
+      𝒞.le_container ⟨hIV, hIind⟩⟩, fun S hS ↦ ?_⟩
+  obtain ⟨hSV, hScard⟩ := hfing S hS
+  obtain ⟨hCV, hno⟩ := hcont.forall_fingerprints S hS
+  refine ⟨hSV, hCV, hScard, ?_⟩
+  rintro ⟨Hₛ, hHₛV, hHₛE, hbal⟩
+  exact hno hHₛV hHₛE fun ℓ h2 hℓ ↦ by rw [hHₛV]; exact hbal ℓ h2 hℓ

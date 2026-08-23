@@ -3,6 +3,7 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
+import HypergraphContainers.Container
 import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Combinatorics.Hypergraph.Basic
 import Mathlib.Data.Real.Basic
@@ -33,6 +34,19 @@ For `H : Hypergraph α`:
 * `H.degree L` : the degree `deg_H L` of a set `L` of vertices, i.e. the number of edges of `H`
   containing `L`; `H.maxDegree ℓ` is the maximum degree `Δ_ℓ(H)` of an `ℓ`-element set of
   vertices.
+* `H.ContainerFamily` : a family of containers for the independent sets of `H`, in the sense of
+  `HypergraphContainers.ContainerFamily`.
+
+The two notions of *almost independence* that the container theorems establish for their
+containers are properties of the induced subhypergraph `H[C]`:
+
+* `H.HasSmallCover p` : `H` is covered by a hypergraph on the same vertex set of `p`-weight at
+  most `p|V(H)|`, all of whose edges have at least two vertices. This is the conclusion of the
+  cover container lemma (Theorem A).
+* `H.IsBalanced p r` : `H` satisfies the balanced supersaturation condition
+  `Δ_ℓ(H) < p^(ℓ-1) e(H)/|V(H)|` for every `2 ≤ ℓ ≤ r`; `H.HasNoBalancedSubhypergraph p r` says
+  that no spanning subhypergraph of `H` does. The latter is the conclusion of the packaged
+  container theorem (Theorem D).
 
 ## Implementation notes
 
@@ -77,6 +91,12 @@ lemma IsIndep.mono {J : Set α} (hI : H.IsIndep I) (hJI : J ⊆ I) : H.IsIndep J
 /-- A hypergraph is *`r`-uniform* if each of its edges has exactly `r` vertices. -/
 def IsUniform (H : Hypergraph α) (r : ℕ) : Prop := ∀ e ∈ E(H), e.ncard = r
 
+lemma IsUniform.ncard_eq {r : ℕ} (hH : H.IsUniform r) (he : e ∈ E(H)) : e.ncard = r := hH e he
+
+/-- Uniformity is inherited by any hypergraph whose edges are edges of `H`. -/
+lemma IsUniform.mono {r : ℕ} (hH : H.IsUniform r) (hGH : E(G) ⊆ E(H)) : G.IsUniform r :=
+  fun _ he ↦ hH _ (hGH he)
+
 /-! ### Induced subhypergraphs -/
 
 /-- The subhypergraph of `H` *induced* by a set `C` of vertices, written `H[C]` in the paper: its
@@ -88,6 +108,12 @@ def induce (H : Hypergraph α) (C : Set α) : Hypergraph α where
   subset_vertexSet_of_mem_edgeSet' _ he := he.2
 
 lemma mem_edgeSet_induce {C : Set α} : e ∈ E(H.induce C) ↔ e ∈ E(H) ∧ e ⊆ C := .rfl
+
+lemma edgeSet_induce_subset {C : Set α} : E(H.induce C) ⊆ E(H) := fun _ he ↦ he.1
+
+/-- An induced subhypergraph of an `r`-uniform hypergraph is `r`-uniform. -/
+lemma IsUniform.induce {r : ℕ} (hH : H.IsUniform r) (C : Set α) : (H.induce C).IsUniform r :=
+  hH.mono edgeSet_induce_subset
 
 /-! ### Covers -/
 
@@ -164,5 +190,54 @@ noncomputable def maxDegree (H : Hypergraph α) (ℓ : ℕ) : ℕ :=
 lemma degree_le_maxDegree {ℓ : ℕ} {L : Set α} (hV : V(H).Finite) (hLV : L ⊆ V(H))
     (hL : L.ncard = ℓ) : H.degree L ≤ H.maxDegree ℓ :=
   le_csSup (((hV.finite_subsets.subset fun _ hM ↦ hM.1).image _).bddAbove) ⟨L, ⟨hLV, hL⟩, rfl⟩
+
+/-! ### Almost independence
+
+The container theorems all have the shape "the independent sets of `H` admit a container family
+whose fingerprints are small and whose containers `C` are almost independent". They differ only in
+the meaning given to *almost independent*, which is always a property of the induced subhypergraph
+`H[C]`; the two used here are the following.
+-/
+
+/-- `H` *has a small `p`-cover*: it is covered by a hypergraph `G` on the same vertex set, all of
+whose edges have at least two vertices, of `p`-weight at most `p|V(H)|`.
+
+Requiring the edges of `G` to have at least two vertices is what gives the notion content: every
+hypergraph is covered by the hypergraph of the singletons of its vertices, whose `p`-weight is
+exactly `p|V(H)|`. -/
+def HasSmallCover (H : Hypergraph α) (p : ℝ) : Prop :=
+  ∃ G : Hypergraph α, V(G) = V(H) ∧ (∀ e ∈ E(G), 2 ≤ e.ncard) ∧ G.Covers H ∧
+    G.weight p ≤ p * V(H).ncard
+
+/-- `H` is *`(p, r)`-balanced* if it satisfies the balanced supersaturation condition
+`Δ_ℓ(H) < p^(ℓ-1) e(H)/|V(H)|` for every `ℓ` with `2 ≤ ℓ ≤ r`.
+
+This is the hypothesis under which a basic container lemma produces a nontrivial family of
+containers for the independent sets of `H`; a hypergraph carrying no such subhypergraph is
+therefore one for which recursing would gain nothing. -/
+def IsBalanced (H : Hypergraph α) (p : ℝ) (r : ℕ) : Prop :=
+  ∀ ℓ, 2 ≤ ℓ → ℓ ≤ r → (H.maxDegree ℓ : ℝ) < p ^ (ℓ - 1) * E(H).ncard / V(H).ncard
+
+/-- `H` *has no balanced subhypergraph*: no spanning subhypergraph of `H` is `(p, r)`-balanced. -/
+def HasNoBalancedSubhypergraph (H : Hypergraph α) (p : ℝ) (r : ℕ) : Prop :=
+  ∀ ⦃G : Hypergraph α⦄, V(G) = V(H) → E(G) ⊆ E(H) → ¬ G.IsBalanced p r
+
+lemma hasNoBalancedSubhypergraph_iff {p : ℝ} {r : ℕ} :
+    H.HasNoBalancedSubhypergraph p r ↔
+      ¬ ∃ G : Hypergraph α, V(G) = V(H) ∧ E(G) ⊆ E(H) ∧ G.IsBalanced p r := by
+  simp [HasNoBalancedSubhypergraph]
+
+/-! ### Container families -/
+
+/-- A *container family* for `H`: a family of fingerprints, a map sending each independent set of
+`H` to its fingerprint, and a map sending each fingerprint to a container, such that every
+independent set lies between its fingerprint and the container of that fingerprint.
+
+The container theorems produce such a family whose fingerprints are additionally small
+(`HypergraphContainers.FingerprintFamily.FingerprintsSatisfy`) and whose containers are
+additionally almost independent
+(`HypergraphContainers.ContainerFamily.ContainersSatisfy`). -/
+abbrev ContainerFamily (H : Hypergraph α) : Type _ :=
+  HypergraphContainers.ContainerFamily H.indepSets
 
 end Hypergraph

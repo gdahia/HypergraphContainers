@@ -1,4 +1,7 @@
 import HypergraphContainers.Algorithm
 import HypergraphContainers.Challenge
+import HypergraphContainers.Container
+import HypergraphContainers.Cover
 import HypergraphContainers.Defs
+import HypergraphContainers.Packaged
 import HypergraphContainers.Weight

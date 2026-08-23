@@ -3,6 +3,7 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
+import HypergraphContainers.Container
 import HypergraphContainers.Weight
 
 /-!
@@ -847,16 +848,14 @@ open Params in
 omit [DecidableEq α] in
 /-- **The cover container lemma**, in the language of finite families of finite sets: for an
 `r`-uniform family `𝓗₀` on a finite vertex set `V` and `p ∈ (0, 1/(8r²)]`, the sets containing no
-member of `𝓗₀` admit fingerprints of size at most `8r²p|V|` whose containers are covered by a
-family of `p`-weight at most `p|C|` all of whose members have at least two elements. -/
+member of `𝓗₀` admit a container family whose fingerprints have at most `8r²p|V|` elements and
+whose containers have a small `p`-cover. -/
 theorem exists_containers_finset {V : Finset α} {𝓗₀ : Finset (Finset α)} {r : ℕ} {p : ℝ}
     (hsub : ∀ E ∈ 𝓗₀, E ⊆ V) (hunif : ∀ E ∈ 𝓗₀, E.card = r)
     (hp₀ : 0 < p) (hp : p ≤ 1 / (8 * r ^ 2)) :
-    ∃ (𝒮 : Finset (Finset α)) (g f : Finset α → Finset α),
-      (∀ I ⊆ V, (∀ E ∈ 𝓗₀, ¬ E ⊆ I) → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
-      ∀ S ∈ 𝒮, S ⊆ V ∧ f S ⊆ V ∧ (S.card : ℝ) ≤ 8 * r ^ 2 * p * V.card ∧
-        ∃ 𝓖 : Finset (Finset α), (∀ E ∈ 𝓖, E ⊆ f S) ∧ (∀ E ∈ 𝓖, 2 ≤ E.card) ∧
-          (∀ F ∈ 𝓗₀, F ⊆ f S → ∃ E ∈ 𝓖, E ⊆ F) ∧ wt p 𝓖 ≤ p * (f S).card := by
+    ∃ 𝒞 : ContainerFamily (indepFinsets V 𝓗₀),
+      𝒞.FingerprintsSatisfy (fun S ↦ S ⊆ V ∧ (S.card : ℝ) ≤ 8 * r ^ 2 * p * V.card) ∧
+      𝒞.ContainersSatisfy (fun C ↦ C ⊆ V ∧ HasSmallCover p 𝓗₀ C) := by
   classical
   have hr : 1 ≤ r := by
     rcases Nat.eq_zero_or_pos r with rfl | h
@@ -865,51 +864,43 @@ theorem exists_containers_finset {V : Finset α} {𝓗₀ : Finset (Finset α)} 
     · exact h
   obtain ⟨P, rfl, rfl, rfl⟩ : ∃ P : Params α, P.V = V ∧ P.r = r ∧ P.p = p :=
     ⟨⟨V, r, p⟩, rfl, rfl, rfl⟩
+  set 𝓘 : Set (Finset α) := indepFinsets P.V 𝓗₀ with h𝓘
   set N := P.V.powerset.card + 1 with hN
-  set Indep : Finset (Finset α) := {I ∈ P.V.powerset | ∀ E ∈ 𝓗₀, ¬ E ⊆ I} with hIndep
   set g : Finset α → Finset α := fun I ↦ (P.run I 𝓗₀ N).2 with hg
   set f : Finset α → Finset α :=
-    fun S ↦ if h : ∃ I ∈ Indep, g I = S then P.cont (P.run h.choose 𝓗₀ N).1 else ∅ with hf
-  have hmemIndep : ∀ I, I ∈ Indep ↔ I ⊆ P.V ∧ ∀ E ∈ 𝓗₀, ¬ E ⊆ I := by
-    intro I
-    rw [hIndep, Finset.mem_filter, Finset.mem_powerset]
-  have hfval : ∀ (S : Finset α) (h : ∃ I ∈ Indep, g I = S),
+    fun S ↦ if h : ∃ I ∈ 𝓘, g I = S then P.cont (P.run h.choose 𝓗₀ N).1 else ∅ with hf
+  have hfval : ∀ (S : Finset α) (h : ∃ I ∈ 𝓘, g I = S),
       f S = P.cont (P.run h.choose 𝓗₀ N).1 := fun _ h ↦ dif_pos h
-  have hbase : ∀ I ∈ Indep, P.RunInv 𝓗₀ I (𝓗₀, ∅) := fun I hI ↦
-    Params.runInv_init hr hsub hunif ((hmemIndep I).1 hI).2
-  refine ⟨Indep.image g, g, f, ?_, ?_⟩
-  · intro I hIV hIind
-    have hI : I ∈ Indep := (hmemIndep I).2 ⟨hIV, hIind⟩
-    have hex : ∃ I' ∈ Indep, g I' = g I := ⟨I, hI, rfl⟩
-    refine ⟨Finset.mem_image_of_mem g hI,
-      (Params.runInv_run hp₀ hp hr (hbase I hI) N).fing_subset, ?_⟩
+  have hbase : ∀ I ∈ 𝓘, P.RunInv 𝓗₀ I (𝓗₀, ∅) := fun I hI ↦
+    Params.runInv_init hr hsub hunif hI.2
+  refine ⟨{ fingerprints := g '' 𝓘
+            fingerprint := g
+            fingerprint_mem := fun I hI ↦ Set.mem_image_of_mem g hI
+            fingerprint_le := fun I hI ↦
+              (Params.runInv_run hp₀ hp hr (hbase I hI) N).fing_subset
+            container := f
+            le_container := ?_ }, ?_, ?_⟩
+  · intro I hI
+    have hex : ∃ I' ∈ 𝓘, g I' = g I := ⟨I, hI, rfl⟩
+    change I ⊆ f (g I)
     rw [hfval _ hex, ← Params.run_congr hp₀ hp hr (hbase I hI)
       (hbase _ hex.choose_spec.1) hex.choose_spec.2.symm N]
-    exact (Params.runInv_run hp₀ hp hr (hbase I hI) N).indep_subset_cont
-      ((hmemIndep I).1 hI).1
-  · intro S hS
-    obtain ⟨I₀, hI₀, hI₀S⟩ := Finset.mem_image.1 hS
-    have hex : ∃ I ∈ Indep, g I = S := ⟨I₀, hI₀, hI₀S⟩
-    obtain ⟨hI', hI'S⟩ := hex.choose_spec
-    have hrun := Params.runInv_run hp₀ hp hr (hbase _ hI') N
-    have hstop := Params.stopped_run hp₀ hp hr (hbase _ hI')
-    have hfS : f S = P.cont (P.run hex.choose 𝓗₀ N).1 := hfval _ hex
-    refine ⟨hI'S ▸ hrun.fing_subset.trans ((hmemIndep _).1 hI').1,
-      hfS ▸ Params.cont_subset, ?_, ?_⟩
-    · change (P.run hex.choose 𝓗₀ N).2 = S at hI'S
-      rw [← hI'S]
-      exact hrun.fing_card_le hp₀ hstop
-    · refine ⟨bigEdges (P.run hex.choose 𝓗₀ N).1, ?_, ?_, ?_, ?_⟩
-      · intro E hE
-        rw [hfS]
-        exact hrun.inv.subset_cont (mem_bigEdges.1 hE).1 (mem_bigEdges.1 hE).2
-      · intro E hE
-        exact (mem_bigEdges.1 hE).2
-      · intro F hF hFC
-        rw [hfS] at hFC
-        exact hrun.exists_mem_bigEdges hF hFC
-      · rw [hfS]
-        exact hstop
-
+    exact (Params.runInv_run hp₀ hp hr (hbase I hI) N).indep_subset_cont hI.1
+  · rintro _ ⟨I, hI, rfl⟩
+    have hrun := Params.runInv_run hp₀ hp hr (hbase I hI) N
+    exact ⟨hrun.fing_subset.trans hI.1,
+      hrun.fing_card_le hp₀ (Params.stopped_run hp₀ hp hr (hbase I hI))⟩
+  · refine ContainerFamily.ContainersSatisfy.of_forall_fingerprints ?_
+    rintro _ ⟨I, hI, rfl⟩
+    have hex : ∃ I' ∈ 𝓘, g I' = g I := ⟨I, hI, rfl⟩
+    have hrun := Params.runInv_run hp₀ hp hr (hbase _ hex.choose_spec.1) N
+    have hstop := Params.stopped_run hp₀ hp hr (hbase _ hex.choose_spec.1)
+    change f (g I) ⊆ P.V ∧ HasSmallCover P.p 𝓗₀ (f (g I))
+    rw [hfval _ hex]
+    refine ⟨Params.cont_subset, bigEdges (P.run hex.choose 𝓗₀ N).1, ?_, ?_, ?_, ?_⟩
+    · exact fun E hE ↦ hrun.inv.subset_cont (mem_bigEdges.1 hE).1 (mem_bigEdges.1 hE).2
+    · exact fun E hE ↦ (mem_bigEdges.1 hE).2
+    · exact fun F hF hFC ↦ hrun.exists_mem_bigEdges hF hFC
+    · exact hstop
 
 end HypergraphContainers
