@@ -224,7 +224,7 @@ theorem tree_bound {F₁ F₂ : Finset G} {R ε : ℝ} {b q m s₁ s₂ N : ℕ}
             linarith
         · intro X₁ hX1 X₂ hX2 _ _ _ hFV
           exact ⟨_, mem_singleton_self _, hX1, hX2, hFV⟩
-      push_neg at hleaf
+      push Not at hleaf
       obtain ⟨hqle, hEle⟩ := hleaf
       have hbV1 : b ≤ V₁.card := le_trans hbs1 hs1V
       have hbV2 : b ≤ V₂.card := le_trans (le_trans hbs1 hs12) hs2V

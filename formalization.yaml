@@ -8,6 +8,11 @@ project:
   license: Apache-2.0
 
 sources:
+  - title: Asymmetric multipartite containers from covers
+    type: note
+    year: 2026
+    notes: >-
+      Included in this repository as asymmetric-container-cover-note.tex.
   - title: Towards an optimal hypergraph container lemma
     authors:
       - Marcelo Campos
@@ -22,7 +27,11 @@ status:
   scope: >-
     Formalizes the cover hypergraph container lemma (Theorem A) and derives the traditional
     packaged container theorem (Theorem D). Both results are also restated using only Mathlib's
-    hypergraph API, with the auxiliary notions expanded inline.
+    hypergraph API, with the auxiliary notions expanded inline. Additionally formalizes the
+    accompanying note "Asymmetric multipartite containers from covers": the multipartite
+    asymmetric container lemma (Theorem 2.1), its r0 = 1 form (Corollary 3.2), and the
+    product-set container family of the additive application (Proposition 4.2). The
+    induced-4-cycle application of that note is not formalized.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -45,6 +54,40 @@ status:
       description: >-
         Theorem D: independent sets of an r-uniform hypergraph admit small fingerprints whose
         containers carry no subhypergraph satisfying the balanced supersaturation condition.
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+    - declaration: AsymmetricContainers.exists_asymmetric_containers
+      file: HypergraphContainers/Asymmetric/Main.lean
+      description: >-
+        Theorem 2.1 of the note: the multipartite asymmetric container lemma. Independent sets of
+        a (1, ..., 1, r0)-bounded r-partite hypergraph that miss at most m vertices of the last
+        class admit fingerprints of size at most b in each early class and at most r0*b in the
+        last one, whose containers shrink one class by a proportion delta or the last class by
+        delta*q vertices.
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+    - declaration: AsymmetricContainers.exists_asymmetric_containers_one
+      file: HypergraphContainers/Asymmetric/Main.lean
+      description: >-
+        Corollary 3.2 of the note: for r0 = 1 the fingerprint in the last class also has at most b
+        vertices, which is the form used for sets with small product set.
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+    - declaration: AsymmetricContainers.exists_productSet_containers
+      file: HypergraphContainers/Asymmetric/SumsetCount.lean
+      description: >-
+        Proposition 4.2 of the note: the product-set container family, of cardinality
+        exp(O(eps^-2 sqrt(m) (log n)^{3/2})), capturing every pair of sets of sizes s1, s2 with
+        product set of size at most m.
       sorry_count: 0
       axioms:
         - propext
@@ -73,6 +116,14 @@ fidelity:
     implicit, but without it the balanced-supersaturation condition is vacuous and the statement
     is false. The challenge-file statements expand the project's named auxiliary notions inline
     but are otherwise equivalent to the corresponding project theorems.
+    For the asymmetric note: the r vertex classes are encoded as n = r - 1 "early" classes
+    together with a distinguished last class, so a profile is an element of
+    Finset (Fin n) × ℕ; hypergraphs are simple (the note also allows parallel edges, which are
+    never needed for the applications and which the proof handles internally by indexing the
+    intermediate families by their original edges); the note's implicit positivity of q is made
+    explicit; and Proposition 4.2, whose statement is asymptotic, is proved with the explicit
+    hypothesis 3 ≤ n and an explicit absolute constant in the exponent. The induced-4-cycle
+    application (Section 5 of the note) is out of scope.
 
 review:
   status: self-assessed
@@ -83,6 +134,18 @@ review:
 alignment:
   namespace: Combinatorics.Hypergraph
   statements:
+    - source: Theorem 2.1 (note)
+      lean: AsymmetricContainers.exists_asymmetric_containers
+      module: HypergraphContainers.Asymmetric.Main
+      status: proved
+    - source: Corollary 3.2 (note)
+      lean: AsymmetricContainers.exists_asymmetric_containers_one
+      module: HypergraphContainers.Asymmetric.Main
+      status: proved
+    - source: Proposition 4.2 (note)
+      lean: AsymmetricContainers.exists_productSet_containers
+      module: HypergraphContainers.Asymmetric.SumsetCount
+      status: proved
     - source: Theorem A
       lean: Combinatorics.Hypergraph.exists_containers_cover'
       module: HypergraphContainers.Challenge
