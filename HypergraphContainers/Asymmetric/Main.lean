@@ -411,4 +411,38 @@ theorem exists_asymmetric_containers {r₀ : ℕ} (C : Classes α n) (hr₀ : 1 
       exact hple2
     · rw [container_snd, if_pos hjn]; exact hn
 
+/-- **The form used for small product sets.**  When `r₀ = 1` the fingerprint in the last class
+also has at most `b` vertices, so the family of fingerprints is contained in
+`∏ᵢ binom(Vᵢ, ≤ b)`.  This is the multipartite asymmetric container lemma in the shape used for
+sets with small product set. -/
+theorem exists_asymmetric_containers_one (C : Classes α n)
+    {𝓗 : Finset (Finset α)} (h𝓗 : 𝓗.Nonempty)
+    (hsub : ∀ E ∈ 𝓗, E ⊆ C.all) (hthin : ∀ E ∈ 𝓗, C.Thin E)
+    (hlast : ∀ E ∈ 𝓗, (E ∩ C.Vl).card ≤ 1)
+    {R : ℝ} (hR : 0 < R) {b q m : ℕ} (hb : 1 ≤ b) (hbV : ∀ i, b ≤ (C.V i).card) (hbm : b ≤ m)
+    (hq : 1 ≤ q) (hqm : q ≤ m)
+    (hdeg : ∀ y : Prof n, y ≠ (∅, 0) → y.2 ≤ 1 → ∀ T ⊆ C.all, C.Thin T → C.pf T = y →
+      ((𝓗.filter fun E => T ⊆ E).card : ℝ) ≤
+        R * 𝓗.card * (b : ℝ) ^ sz y /
+          ((b : ℝ) * ((m : ℝ) ^ y.2 * ∏ i ∈ y.1, ((C.V i).card : ℝ))) *
+          (if 0 < y.2 then (m : ℝ) / q else 1)) :
+    ∃ (𝓢 : Finset ((Fin n → Finset α) × Finset α))
+      (g : Finset α → (Fin n → Finset α) × Finset α)
+      (f : ((Fin n → Finset α) × Finset α) → (Fin n → Finset α) × Finset α),
+      (∀ S ∈ 𝓢, (∀ i, S.1 i ⊆ C.V i ∧ (S.1 i).card ≤ b) ∧ S.2 ⊆ C.Vl ∧ S.2.card ≤ b) ∧
+      (∀ I ∈ indepSets C 𝓗 m, g I ∈ 𝓢) ∧
+      (∀ S ∈ 𝓢, (∀ i, (f S).1 i ⊆ C.V i) ∧ (f S).2 ⊆ C.Vl) ∧
+      (∀ I ∈ indepSets C 𝓗 m, (∀ i, (g I).1 i ⊆ I ∩ C.V i ∧ I ∩ C.V i ⊆ (f (g I)).1 i) ∧
+        (g I).2 ⊆ I ∩ C.Vl ∧ I ∩ C.Vl ⊆ (f (g I)).2) ∧
+      (∀ S ∈ 𝓢, (∃ i, (((f S).1 i).card : ℝ) ≤ (1 - shrinkConst n 1 R) * (C.V i).card) ∨
+        (((f S).2.card : ℝ) ≤ C.Vl.card - shrinkConst n 1 R * q)) ∧
+      (∀ S ∈ 𝓢, ∀ i, (S.1 i).Nonempty →
+        (∃ j, i ≤ j ∧ (((f S).1 j).card : ℝ) ≤ (1 - shrinkConst n 1 R) * (C.V j).card) ∨
+          (((f S).2.card : ℝ) ≤ C.Vl.card - shrinkConst n 1 R * q)) ∧
+      (∀ S ∈ 𝓢, S.2.Nonempty → (((f S).2.card : ℝ) ≤ C.Vl.card - shrinkConst n 1 R * q)) := by
+  obtain ⟨𝓢, g, f, h1, h2, h3, h4, h5, h6, h7⟩ :=
+    exists_asymmetric_containers C le_rfl h𝓗 hsub hthin hlast hR hb hbV hbm hq hqm hdeg
+  refine ⟨𝓢, g, f, fun S hS => ⟨(h1 S hS).1, (h1 S hS).2.1, ?_⟩, h2, h3, h4, h5, h6, h7⟩
+  simpa using (h1 S hS).2.2
+
 end AsymmetricContainers
