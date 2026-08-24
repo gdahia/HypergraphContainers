@@ -1,3 +1,4 @@
+import HypergraphContainers.Asymmetric.SumsetTree
 import HypergraphContainers.Asymmetric.Sumset
 import HypergraphContainers.Asymmetric.Main
 import HypergraphContainers.Asymmetric.Descent
