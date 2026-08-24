@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
 import HypergraphContainers.Asymmetric.Basic
+import HypergraphContainers.Interrogation
 
 /-!
 # One round of the ordered cover descent
@@ -21,12 +22,17 @@ well; this is what keeps the degrees of the output family below the new ceilings
 
 ## Main definitions
 
-* `AsymmetricContainers.Round` bundles the data and hypotheses of a round.
-* `Round.step` is one query, `Round.run` iterates it.
-* `Round.Inv` collects the invariants maintained by the iteration.
+* `AsymmetricContainers.Round` bundles the data of a round.  It never mentions the independent
+  set: that is an argument to `Round.step`, `Round.run` and `Round.final`, which is what makes a
+  round's queries a function of the answers it has recorded.
+* `Round.interrogation` presents a round as a `HypergraphContainers.Interrogation`, which is
+  where its determinacy, `Round.final_congr`, comes from.
+* `Round.step` is one query, `Round.run` iterates it and `Round.final` runs it to the end.
+* `Round.Ok Hit` collects the hypotheses of a round and `Round.Inv I` the invariants its
+  iteration maintains against the independent set `I`.
 -/
 
-open Finset
+open Finset HypergraphContainers
 
 namespace AsymmetricContainers
 
@@ -66,7 +72,9 @@ omit [DecidableEq α] in
 lemma pickOne_nonempty {s : Finset α} (h : s.Nonempty) : (pickOne s).Nonempty := by
   unfold pickOne; rw [dif_pos h]; exact singleton_nonempty _
 
-/-- The data of one round of the descent. -/
+/-- The data of one round of the descent.  It does not mention the independent set answering the
+queries: that is supplied when the round is run, which is what makes the queries a function of
+the recorded answers alone. -/
 structure Round (α : Type*) [DecidableEq α] (n : ℕ) where
   /-- The vertex classes. -/
   C : Classes α n
@@ -74,8 +82,6 @@ structure Round (α : Type*) [DecidableEq α] (n : ℕ) where
   c : Coord n
   /-- The fingerprint accumulated before this round. -/
   P : Finset α
-  /-- The independent set that answers the queries. -/
-  I : Finset α
   /-- The fingerprint budget of a round. -/
   b : ℕ
   /-- The parameter `m`. -/
@@ -88,11 +94,10 @@ structure Round (α : Type*) [DecidableEq α] (n : ℕ) where
   Dnew : Prof n → ℝ
   /-- The incoming family of edges. -/
   G0 : Finset (Finset α)
-  /-- The set that every incoming remainder is required to meet. -/
-  Hit : Finset α
 
-/-- The hypotheses under which a round behaves as intended. -/
-structure Round.Ok [DecidableEq α] (Ω : Round α n) : Prop where
+/-- The hypotheses under which a round behaves as intended, `Hit` being a set that every
+incoming remainder is required to meet. -/
+structure Round.Ok [DecidableEq α] (Ω : Round α n) (Hit : Finset α) : Prop where
   /-- The lowered coordinate is exhausted at the new level. -/
   c_notMem : ∀ i, Ω.c = some i → i ∉ Ω.xnew.1
   /-- Ceilings are nonnegative. -/
@@ -108,11 +113,11 @@ structure Round.Ok [DecidableEq α] (Ω : Round α n) : Prop where
   /-- Remainders have profile at most the current level. -/
   G0_prof : ∀ E ∈ Ω.G0, Ω.C.pf (E \ Ω.P) ≤ addC Ω.c Ω.xnew
   /-- The hitting set lies in the queried class. -/
-  Hit_subset : Ω.Hit ⊆ Ω.C.cls Ω.c
+  Hit_subset : Hit ⊆ Ω.C.cls Ω.c
   /-- The hitting set is not larger than the scale of the queried coordinate. -/
-  Hit_card : Ω.Hit.card ≤ Ω.C.wc Ω.m Ω.c
+  Hit_card : Hit.card ≤ Ω.C.wc Ω.m Ω.c
   /-- Every incoming remainder meets the hitting set. -/
-  G0_meets : ∀ E ∈ Ω.G0, ((E \ Ω.P) ∩ Ω.Hit).Nonempty
+  G0_meets : ∀ E ∈ Ω.G0, ((E \ Ω.P) ∩ Hit).Nonempty
   /-- The degrees of the incoming family are below the current ceilings. -/
   G0_deg : ∀ T ⊆ Ω.C.all, Ω.C.Thin T → T.Nonempty → Ω.C.pf T ≤ addC Ω.c Ω.xnew →
     (deg Ω.G0 Ω.P T : ℝ) ≤ Ω.Dold (Ω.C.pf T)
@@ -143,6 +148,9 @@ def SaturatedAt (G : Finset (Finset α)) (S T : Finset α) : Prop :=
 /-- A test set is *saturated* in a state. -/
 def Saturated (st : RState α) (T : Finset α) : Prop := Ω.SaturatedAt st.G st.S T
 
+lemma saturated_def (st : RState α) (T : Finset α) :
+    Ω.Saturated st T ↔ Ω.SaturatedAt st.G st.S T := Iff.rfl
+
 /-- The vertices of the queried class of maximum degree in the active family. -/
 def argmaxSet (st : RState α) : Finset α :=
   (Ω.C.cls Ω.c).filter fun v => ∀ u ∈ Ω.C.cls Ω.c, Ω.degA st u ≤ Ω.degA st v
@@ -156,53 +164,57 @@ noncomputable def hitEdges (st : RState α) : Finset (Finset α) :=
   st.A.filter fun E => ∃ u ∈ Ω.pick st, u ∈ E \ Ω.P
 
 open scoped Classical in
-/-- The positive answers after the current step. -/
-noncomputable def stepS (st : RState α) : Finset α :=
-  if Ω.pick st ⊆ Ω.I then st.S ∪ Ω.pick st else st.S
+/-- The saturated test sets after a query that leaves the linked family `G` and the positive
+answers `S`. -/
+noncomputable def stepM' (st : RState α) (G : Finset (Finset α)) (S : Finset α) :
+    Finset (Finset α) :=
+  st.M ∪ Ω.cands.filter fun T => Ω.SaturatedAt G S T
 
 open scoped Classical in
-/-- The negative answers after the current step. -/
-noncomputable def stepW (st : RState α) : Finset α :=
-  if Ω.pick st ⊆ Ω.I then st.W else st.W ∪ Ω.pick st
+/-- The state after a query that leaves the answers `S` and `W` and the linked family `G`: the
+edges met by the query leave the active family, as does every active edge whose remainder
+contains a newly saturated test set. -/
+noncomputable def next (st : RState α) (S W : Finset α) (G : Finset (Finset α)) : RState α where
+  S := S
+  W := W
+  A := (st.A \ Ω.hitEdges st).filter fun E => ∀ T ∈ Ω.stepM' st G S, ¬ T ⊆ E \ Ω.P
+  G := G
+  M := Ω.stepM' st G S
 
-open scoped Classical in
-/-- The linked family after the current step. -/
-noncomputable def stepG (st : RState α) : Finset (Finset α) :=
-  if Ω.pick st ⊆ Ω.I then st.G ∪ Ω.hitEdges st else st.G
+/-- The state after a positive answer: the queried vertex joins the fingerprint and the active
+edges through it are linked. -/
+noncomputable def yes (st : RState α) : RState α :=
+  Ω.next st (st.S ∪ Ω.pick st) st.W (st.G ∪ Ω.hitEdges st)
 
-open scoped Classical in
-/-- The saturated test sets after the current step. -/
-noncomputable def stepM (st : RState α) : Finset (Finset α) :=
-  st.M ∪ Ω.cands.filter fun T => Ω.SaturatedAt (Ω.stepG st) (Ω.stepS st) T
+/-- The state after a negative answer: the queried vertex is recorded and the active edges
+through it are discarded. -/
+noncomputable def no (st : RState α) : RState α := Ω.next st st.S (st.W ∪ Ω.pick st) st.G
 
-open scoped Classical in
-/-- One query of the round: query the current maximum-degree vertex of the class `cls c`, link or
-discard the active edges through it, and discard every active edge whose remainder contains a
-saturated test set. -/
-noncomputable def step (st : RState α) : RState α where
-  S := Ω.stepS st
-  W := Ω.stepW st
-  A := (st.A \ Ω.hitEdges st).filter fun E => ∀ T ∈ Ω.stepM st, ¬ T ⊆ E \ Ω.P
-  G := Ω.stepG st
-  M := Ω.stepM st
-
-@[simp] lemma step_S (st : RState α) : (Ω.step st).S = Ω.stepS st := rfl
-@[simp] lemma step_W (st : RState α) : (Ω.step st).W = Ω.stepW st := rfl
-@[simp] lemma step_G (st : RState α) : (Ω.step st).G = Ω.stepG st := rfl
-@[simp] lemma step_M (st : RState α) : (Ω.step st).M = Ω.stepM st := rfl
-
-open scoped Classical in
-lemma step_A (st : RState α) :
-    (Ω.step st).A = (st.A \ Ω.hitEdges st).filter fun E => ∀ T ∈ Ω.stepM st, ¬ T ⊆ E \ Ω.P := rfl
+lemma yes_S (st : RState α) : (Ω.yes st).S = st.S ∪ Ω.pick st := rfl
+lemma yes_W (st : RState α) : (Ω.yes st).W = st.W := rfl
+lemma yes_G (st : RState α) : (Ω.yes st).G = st.G ∪ Ω.hitEdges st := rfl
+lemma no_S (st : RState α) : (Ω.no st).S = st.S := rfl
+lemma no_W (st : RState α) : (Ω.no st).W = st.W ∪ Ω.pick st := rfl
+lemma no_G (st : RState α) : (Ω.no st).G = st.G := rfl
 
 /-- The round stops when no edge is active or the fingerprint budget is exhausted. -/
 def Stop (st : RState α) : Prop := st.A = ∅ ∨ Ω.b ≤ st.S.card
 
-open scoped Classical in
-/-- The round: iterate `step` until `Stop` holds, using `k` as a fuel bound. -/
-noncomputable def run (Ω : Round α n) : ℕ → RState α → RState α
-  | 0, st => st
-  | k + 1, st => if Ω.Stop st then st else run Ω k (Ω.step st)
+/-- One round of the descent, as an interrogation: it probes the current maximum-degree vertex of
+the class `cls c`, links or discards the active edges through it, and discards every active edge
+whose remainder contains a saturated test set. -/
+noncomputable def interrogation : Interrogation (RState α) α where
+  probe := Ω.pick
+  Stop := Ω.Stop
+  yes := Ω.yes
+  no := Ω.no
+  ans := RState.S
+  probe_subset _ := subset_union_right
+  ans_mono_yes _ := subset_union_left
+  ans_mono_no _ := subset_rfl
+
+lemma interrogation_yes : Ω.interrogation.yes = Ω.yes := rfl
+lemma interrogation_no : Ω.interrogation.no = Ω.no := rfl
 
 /-- The state at the beginning of a round. -/
 def init : RState α := ⟨∅, ∅, Ω.G0, ∅, ∅⟩
@@ -213,7 +225,7 @@ def init : RState α := ⟨∅, ∅, Ω.G0, ∅, ∅⟩
 @[simp] lemma init_G : Ω.init.G = ∅ := rfl
 @[simp] lemma init_M : Ω.init.M = ∅ := rfl
 
-/-! ### Elementary properties of a step -/
+/-! ### Elementary properties of a query -/
 
 lemma mem_cands {T : Finset α} :
     T ∈ Ω.cands ↔ T ⊆ Ω.C.all ∧ T.Nonempty ∧ Ω.C.Thin T ∧ Ω.C.pf T ≤ Ω.xnew := by
@@ -243,88 +255,11 @@ open scoped Classical in
 lemma mem_hitEdges {st : RState α} {E : Finset α} :
     E ∈ Ω.hitEdges st ↔ E ∈ st.A ∧ ∃ u ∈ Ω.pick st, u ∈ E \ Ω.P := mem_filter
 
-lemma step_A_subset (st : RState α) : (Ω.step st).A ⊆ st.A := by
-  rw [step_A]
-  exact (filter_subset _ _).trans sdiff_subset
-
-open scoped Classical in
-lemma stepS_pos {Ω : Round α n} {st : RState α} (hI : Ω.pick st ⊆ Ω.I) :
-    Ω.stepS st = st.S ∪ Ω.pick st := by
-  unfold stepS; exact if_pos hI
-
-open scoped Classical in
-lemma stepS_neg {Ω : Round α n} {st : RState α} (hI : ¬ Ω.pick st ⊆ Ω.I) : Ω.stepS st = st.S := by
-  unfold stepS; exact if_neg hI
-
-open scoped Classical in
-lemma stepW_pos {Ω : Round α n} {st : RState α} (hI : Ω.pick st ⊆ Ω.I) : Ω.stepW st = st.W := by
-  unfold stepW; exact if_pos hI
-
-open scoped Classical in
-lemma stepW_neg {Ω : Round α n} {st : RState α} (hI : ¬ Ω.pick st ⊆ Ω.I) :
-    Ω.stepW st = st.W ∪ Ω.pick st := by
-  unfold stepW; exact if_neg hI
-
-open scoped Classical in
-lemma stepG_pos {Ω : Round α n} {st : RState α} (hI : Ω.pick st ⊆ Ω.I) :
-    Ω.stepG st = st.G ∪ Ω.hitEdges st := by
-  unfold stepG; exact if_pos hI
-
-open scoped Classical in
-lemma stepG_neg {Ω : Round α n} {st : RState α} (hI : ¬ Ω.pick st ⊆ Ω.I) : Ω.stepG st = st.G := by
-  unfold stepG; exact if_neg hI
-
-lemma subset_stepS (st : RState α) : st.S ⊆ Ω.stepS st := by
-  by_cases hI : Ω.pick st ⊆ Ω.I
-  · rw [stepS_pos hI]; exact subset_union_left
-  · rw [stepS_neg hI]
-
-lemma subset_stepW (st : RState α) : st.W ⊆ Ω.stepW st := by
-  by_cases hI : Ω.pick st ⊆ Ω.I
-  · rw [stepW_pos hI]
-  · rw [stepW_neg hI]; exact subset_union_left
-
-lemma subset_stepG (st : RState α) : st.G ⊆ Ω.stepG st := by
-  by_cases hI : Ω.pick st ⊆ Ω.I
-  · rw [stepG_pos hI]; exact subset_union_left
-  · rw [stepG_neg hI]
-
-lemma subset_stepM (st : RState α) : st.M ⊆ Ω.stepM st := subset_union_left
-
-lemma stepG_subset (st : RState α) : Ω.stepG st ⊆ st.G ∪ Ω.hitEdges st := by
-  by_cases hI : Ω.pick st ⊆ Ω.I
-  · rw [stepG_pos hI]
-  · rw [stepG_neg hI]; exact subset_union_left
-
-open scoped Classical in
-lemma stepM_subset_cands {st : RState α} (h : st.M ⊆ Ω.cands) : Ω.stepM st ⊆ Ω.cands :=
-  union_subset h (filter_subset _ _)
-
 lemma degA_def (st : RState α) (v : α) : Ω.degA st v = deg st.A Ω.P {v} := rfl
 
 lemma dcur_def (st : RState α) (T : Finset α) : Ω.dcur st T = deg st.G (Ω.P ∪ st.S) T := rfl
 
 lemma chk_def (st : RState α) (T : Finset α) : Ω.chk st T = deg st.G Ω.P T := rfl
-
-lemma dcur_step (st : RState α) (T : Finset α) :
-    Ω.dcur (Ω.step st) T = deg (Ω.stepG st) (Ω.P ∪ Ω.stepS st) T := rfl
-
-lemma chk_step (st : RState α) (T : Finset α) :
-    Ω.chk (Ω.step st) T = deg (Ω.stepG st) Ω.P T := rfl
-
-lemma saturated_step (st : RState α) (T : Finset α) :
-    Ω.Saturated (Ω.step st) T ↔ Ω.SaturatedAt (Ω.stepG st) (Ω.stepS st) T := Iff.rfl
-
-open scoped Classical in
-lemma mem_stepM {st : RState α} {T : Finset α} :
-    T ∈ Ω.stepM st ↔ T ∈ st.M ∨ (T ∈ Ω.cands ∧ Ω.SaturatedAt (Ω.stepG st) (Ω.stepS st) T) := by
-  rw [stepM, mem_union, mem_filter]
-
-open scoped Classical in
-lemma mem_step_A {st : RState α} {E : Finset α} :
-    E ∈ (Ω.step st).A ↔
-      (E ∈ st.A ∧ E ∉ Ω.hitEdges st) ∧ ∀ T ∈ Ω.stepM st, ¬ T ⊆ E \ Ω.P := by
-  rw [step_A, mem_filter, mem_sdiff]
 
 lemma degA_eq_card {st : RState α} {u : α} :
     Ω.degA st u = (st.A.filter fun E => u ∈ E \ Ω.P).card := by
@@ -341,107 +276,183 @@ lemma hitEdges_eq' {Ω : Round α n} {st : RState α} {u : α} (hu : Ω.pick st 
     Ω.hitEdges st = st.A.filter fun E => u ∈ E \ Ω.P := by
   simp [hitEdges, hu]
 
-/-! ### Two rounds with the same data -/
+/-! ### One query against an independent set -/
 
-/-- Two rounds have the same data apart from the independent set answering the queries and the
-hitting set.  Their queries then agree as soon as the answers do. -/
-structure SameData (Ω Ω' : Round α n) : Prop where
-  /-- Same vertex classes. -/
-  C : Ω.C = Ω'.C
-  /-- Same lowered coordinate. -/
-  c : Ω.c = Ω'.c
-  /-- Same incoming fingerprint. -/
-  P : Ω.P = Ω'.P
-  /-- Same budget. -/
-  b : Ω.b = Ω'.b
-  /-- Same parameter `m`. -/
-  m : Ω.m = Ω'.m
-  /-- Same new level. -/
-  xnew : Ω.xnew = Ω'.xnew
-  /-- Same current ceilings. -/
-  Dold : Ω.Dold = Ω'.Dold
-  /-- Same new ceilings. -/
-  Dnew : Ω.Dnew = Ω'.Dnew
-  /-- Same incoming family. -/
-  G0 : Ω.G0 = Ω'.G0
+open scoped Classical in
+/-- The positive answers after the current step, when `I` answers the queries. -/
+noncomputable def stepS (I : Finset α) (st : RState α) : Finset α :=
+  if Ω.pick st ⊆ I then st.S ∪ Ω.pick st else st.S
 
-variable {Ω Ω' : Round α n}
+open scoped Classical in
+/-- The negative answers after the current step, when `I` answers the queries. -/
+noncomputable def stepW (I : Finset α) (st : RState α) : Finset α :=
+  if Ω.pick st ⊆ I then st.W else st.W ∪ Ω.pick st
 
-lemma degA_congr (h : SameData Ω Ω') (st : RState α) (v : α) : Ω.degA st v = Ω'.degA st v := by
-  rw [degA_def, degA_def, h.P]
+open scoped Classical in
+/-- The linked family after the current step, when `I` answers the queries. -/
+noncomputable def stepG (I : Finset α) (st : RState α) : Finset (Finset α) :=
+  if Ω.pick st ⊆ I then st.G ∪ Ω.hitEdges st else st.G
 
-lemma argmaxSet_congr (h : SameData Ω Ω') (st : RState α) :
-    Ω.argmaxSet st = Ω'.argmaxSet st := by
-  unfold argmaxSet
-  rw [h.C, h.c]
-  refine filter_congr fun v _ => ?_
-  simp only [degA_congr h]
+/-- The saturated test sets after the current step, when `I` answers the queries. -/
+noncomputable def stepM (I : Finset α) (st : RState α) : Finset (Finset α) :=
+  Ω.stepM' st (Ω.stepG I st) (Ω.stepS I st)
 
-lemma pick_congr (h : SameData Ω Ω') (st : RState α) : Ω.pick st = Ω'.pick st := by
-  unfold pick
-  rw [argmaxSet_congr h]
+open scoped Classical in
+/-- One query of the round, answered by `I`: query the current maximum-degree vertex of the class
+`cls c`, link or discard the active edges through it, and discard every active edge whose
+remainder contains a saturated test set. -/
+noncomputable def step (I : Finset α) (st : RState α) : RState α :=
+  if Ω.pick st ⊆ I then Ω.yes st else Ω.no st
 
-lemma hitEdges_congr (h : SameData Ω Ω') (st : RState α) :
-    Ω.hitEdges st = Ω'.hitEdges st := by
-  unfold hitEdges
-  rw [pick_congr h, h.P]
+open scoped Classical in
+/-- The round: iterate `step` until `Stop` holds, using `k` as a fuel bound. -/
+noncomputable def run (Ω : Round α n) (I : Finset α) : ℕ → RState α → RState α
+  | 0, st => st
+  | k + 1, st => if Ω.Stop st then st else run Ω I k (Ω.step I st)
 
-lemma cands_congr (h : SameData Ω Ω') : Ω.cands = Ω'.cands := by
-  ext T
-  rw [mem_cands, mem_cands, h.C, h.xnew]
+/-- The state at the end of a round answered by the independent set `I`. -/
+noncomputable def final (I : Finset α) : RState α := Ω.run I Ω.G0.card Ω.init
 
-lemma saturatedAt_congr (h : SameData Ω Ω') (G : Finset (Finset α)) (S T : Finset α) :
-    Ω.SaturatedAt G S T ↔ Ω'.SaturatedAt G S T := by
-  unfold SaturatedAt
-  rw [h.C, h.Dnew, h.Dold, h.c, h.P]
+open scoped Classical in
+lemma stepS_pos {Ω : Round α n} {I : Finset α} {st : RState α} (hI : Ω.pick st ⊆ I) :
+    Ω.stepS I st = st.S ∪ Ω.pick st := by
+  unfold stepS; exact if_pos hI
 
-lemma stepS_congr (h : SameData Ω Ω') {st : RState α}
-    (hans : Ω.pick st ⊆ Ω.I ↔ Ω'.pick st ⊆ Ω'.I) : Ω.stepS st = Ω'.stepS st := by
-  by_cases hI : Ω.pick st ⊆ Ω.I
-  · rw [stepS_pos hI, stepS_pos (hans.1 hI), pick_congr h]
-  · rw [stepS_neg hI, stepS_neg fun hc => hI (hans.2 hc)]
+open scoped Classical in
+lemma stepS_neg {Ω : Round α n} {I : Finset α} {st : RState α} (hI : ¬ Ω.pick st ⊆ I) :
+    Ω.stepS I st = st.S := by
+  unfold stepS; exact if_neg hI
 
-lemma stepW_congr (h : SameData Ω Ω') {st : RState α}
-    (hans : Ω.pick st ⊆ Ω.I ↔ Ω'.pick st ⊆ Ω'.I) : Ω.stepW st = Ω'.stepW st := by
-  by_cases hI : Ω.pick st ⊆ Ω.I
-  · rw [stepW_pos hI, stepW_pos (hans.1 hI)]
-  · rw [stepW_neg hI, stepW_neg (fun hc => hI (hans.2 hc)), pick_congr h]
+open scoped Classical in
+lemma stepW_pos {Ω : Round α n} {I : Finset α} {st : RState α} (hI : Ω.pick st ⊆ I) :
+    Ω.stepW I st = st.W := by
+  unfold stepW; exact if_pos hI
 
-lemma stepG_congr (h : SameData Ω Ω') {st : RState α}
-    (hans : Ω.pick st ⊆ Ω.I ↔ Ω'.pick st ⊆ Ω'.I) : Ω.stepG st = Ω'.stepG st := by
-  by_cases hI : Ω.pick st ⊆ Ω.I
-  · rw [stepG_pos hI, stepG_pos (hans.1 hI), hitEdges_congr h]
-  · rw [stepG_neg hI, stepG_neg fun hc => hI (hans.2 hc)]
+open scoped Classical in
+lemma stepW_neg {Ω : Round α n} {I : Finset α} {st : RState α} (hI : ¬ Ω.pick st ⊆ I) :
+    Ω.stepW I st = st.W ∪ Ω.pick st := by
+  unfold stepW; exact if_neg hI
 
-lemma stepM_congr (h : SameData Ω Ω') {st : RState α}
-    (hans : Ω.pick st ⊆ Ω.I ↔ Ω'.pick st ⊆ Ω'.I) : Ω.stepM st = Ω'.stepM st := by
-  ext T
-  rw [mem_stepM, mem_stepM, cands_congr h, stepG_congr h hans, stepS_congr h hans,
-    saturatedAt_congr h]
+open scoped Classical in
+lemma stepG_pos {Ω : Round α n} {I : Finset α} {st : RState α} (hI : Ω.pick st ⊆ I) :
+    Ω.stepG I st = st.G ∪ Ω.hitEdges st := by
+  unfold stepG; exact if_pos hI
 
-lemma step_congr (h : SameData Ω Ω') {st : RState α}
-    (hans : Ω.pick st ⊆ Ω.I ↔ Ω'.pick st ⊆ Ω'.I) : Ω.step st = Ω'.step st := by
-  unfold step
-  simp only [stepS_congr h hans, stepW_congr h hans, stepG_congr h hans, stepM_congr h hans,
-    hitEdges_congr h, h.P]
+open scoped Classical in
+lemma stepG_neg {Ω : Round α n} {I : Finset α} {st : RState α} (hI : ¬ Ω.pick st ⊆ I) :
+    Ω.stepG I st = st.G := by
+  unfold stepG; exact if_neg hI
 
-lemma stop_congr (h : SameData Ω Ω') (st : RState α) : Ω.Stop st ↔ Ω'.Stop st := by
-  unfold Stop
-  rw [h.b]
+open scoped Classical in
+lemma step_pos {Ω : Round α n} {I : Finset α} {st : RState α} (hI : Ω.pick st ⊆ I) :
+    Ω.step I st = Ω.yes st := by
+  unfold step; exact if_pos hI
 
-lemma init_congr (h : SameData Ω Ω') : Ω.init = Ω'.init := by
-  unfold init
-  rw [h.G0]
+open scoped Classical in
+lemma step_neg {Ω : Round α n} {I : Finset α} {st : RState α} (hI : ¬ Ω.pick st ⊆ I) :
+    Ω.step I st = Ω.no st := by
+  unfold step; exact if_neg hI
+
+@[simp] lemma step_S (I : Finset α) (st : RState α) : (Ω.step I st).S = Ω.stepS I st := by
+  by_cases hI : Ω.pick st ⊆ I
+  · rw [step_pos hI, stepS_pos hI, yes_S]
+  · rw [step_neg hI, stepS_neg hI, no_S]
+
+@[simp] lemma step_W (I : Finset α) (st : RState α) : (Ω.step I st).W = Ω.stepW I st := by
+  by_cases hI : Ω.pick st ⊆ I
+  · rw [step_pos hI, stepW_pos hI, yes_W]
+  · rw [step_neg hI, stepW_neg hI, no_W]
+
+@[simp] lemma step_G (I : Finset α) (st : RState α) : (Ω.step I st).G = Ω.stepG I st := by
+  by_cases hI : Ω.pick st ⊆ I
+  · rw [step_pos hI, stepG_pos hI, yes_G]
+  · rw [step_neg hI, stepG_neg hI, no_G]
+
+@[simp] lemma step_M (I : Finset α) (st : RState α) : (Ω.step I st).M = Ω.stepM I st := by
+  rw [stepM]
+  by_cases hI : Ω.pick st ⊆ I
+  · rw [step_pos hI, stepG_pos hI, stepS_pos hI]; rfl
+  · rw [step_neg hI, stepG_neg hI, stepS_neg hI]; rfl
+
+open scoped Classical in
+lemma step_A (I : Finset α) (st : RState α) :
+    (Ω.step I st).A =
+      (st.A \ Ω.hitEdges st).filter fun E => ∀ T ∈ Ω.stepM I st, ¬ T ⊆ E \ Ω.P := by
+  rw [stepM]
+  by_cases hI : Ω.pick st ⊆ I
+  · rw [step_pos hI, stepG_pos hI, stepS_pos hI]; rfl
+  · rw [step_neg hI, stepG_neg hI, stepS_neg hI]; rfl
+
+/-! ### Elementary properties of a step -/
+
+lemma step_A_subset (I : Finset α) (st : RState α) : (Ω.step I st).A ⊆ st.A := by
+  rw [step_A]
+  exact (filter_subset _ _).trans sdiff_subset
+
+lemma subset_stepS (I : Finset α) (st : RState α) : st.S ⊆ Ω.stepS I st := by
+  by_cases hI : Ω.pick st ⊆ I
+  · rw [stepS_pos hI]; exact subset_union_left
+  · rw [stepS_neg hI]
+
+lemma subset_stepW (I : Finset α) (st : RState α) : st.W ⊆ Ω.stepW I st := by
+  by_cases hI : Ω.pick st ⊆ I
+  · rw [stepW_pos hI]
+  · rw [stepW_neg hI]; exact subset_union_left
+
+lemma subset_stepG (I : Finset α) (st : RState α) : st.G ⊆ Ω.stepG I st := by
+  by_cases hI : Ω.pick st ⊆ I
+  · rw [stepG_pos hI]; exact subset_union_left
+  · rw [stepG_neg hI]
+
+open scoped Classical in
+lemma subset_stepM (I : Finset α) (st : RState α) : st.M ⊆ Ω.stepM I st := by
+  rw [stepM, stepM']; exact subset_union_left
+
+lemma stepG_subset (I : Finset α) (st : RState α) : Ω.stepG I st ⊆ st.G ∪ Ω.hitEdges st := by
+  by_cases hI : Ω.pick st ⊆ I
+  · rw [stepG_pos hI]
+  · rw [stepG_neg hI]; exact subset_union_left
+
+open scoped Classical in
+lemma stepM_subset_cands {I : Finset α} {st : RState α} (h : st.M ⊆ Ω.cands) :
+    Ω.stepM I st ⊆ Ω.cands := by
+  rw [stepM, stepM']; exact union_subset h (filter_subset _ _)
+
+lemma dcur_step (I : Finset α) (st : RState α) (T : Finset α) :
+    Ω.dcur (Ω.step I st) T = deg (Ω.stepG I st) (Ω.P ∪ Ω.stepS I st) T := by
+  rw [dcur_def, step_G, step_S]
+
+lemma chk_step (I : Finset α) (st : RState α) (T : Finset α) :
+    Ω.chk (Ω.step I st) T = deg (Ω.stepG I st) Ω.P T := by
+  rw [chk_def, step_G]
+
+lemma saturated_step (I : Finset α) (st : RState α) (T : Finset α) :
+    Ω.Saturated (Ω.step I st) T ↔ Ω.SaturatedAt (Ω.stepG I st) (Ω.stepS I st) T := by
+  rw [saturated_def, step_G, step_S]
+
+open scoped Classical in
+lemma mem_stepM {I : Finset α} {st : RState α} {T : Finset α} :
+    T ∈ Ω.stepM I st ↔
+      T ∈ st.M ∨ (T ∈ Ω.cands ∧ Ω.SaturatedAt (Ω.stepG I st) (Ω.stepS I st) T) := by
+  rw [stepM, stepM', mem_union, mem_filter]
+
+open scoped Classical in
+lemma mem_step_A {I : Finset α} {st : RState α} {E : Finset α} :
+    E ∈ (Ω.step I st).A ↔
+      (E ∈ st.A ∧ E ∉ Ω.hitEdges st) ∧ ∀ T ∈ Ω.stepM I st, ¬ T ⊆ E \ Ω.P := by
+  rw [step_A, mem_filter, mem_sdiff]
 
 attribute [irreducible] cands pick hitEdges stepS stepW stepG stepM step
 
-lemma Dnew_nonneg (hΩ : Ω.Ok) (z : Prof n) : 0 ≤ Ω.Dnew z := by
+variable {Ω : Round α n} {I Hit : Finset α}
+
+lemma Dnew_nonneg (hΩ : Ω.Ok Hit) (z : Prof n) : 0 ≤ Ω.Dnew z := by
   have h1 := hΩ.Dnew_lower z
   have h2 := hΩ.Dold_nonneg (addC Ω.c z)
   linarith
 
 /-- The profile of the queried vertex added to a test set. -/
-lemma pf_insert_pick (hΩ : Ω.Ok) {u : α} {T : Finset α} (hu : u ∈ Ω.C.cls Ω.c) (huT : u ∉ T)
+lemma pf_insert_pick (hΩ : Ω.Ok Hit) {u : α} {T : Finset α} (hu : u ∈ Ω.C.cls Ω.c) (huT : u ∉ T)
     (hthin : Ω.C.Thin T) (hprof : Ω.C.pf T ≤ Ω.xnew) :
     Ω.C.pf (insert u T) = addC Ω.c (Ω.C.pf T) ∧ Ω.C.Thin (insert u T) := by
   cases hc : Ω.c with
@@ -459,7 +470,7 @@ lemma pf_insert_pick (hΩ : Ω.Ok) {u : α} {T : Finset α} (hu : u ∈ Ω.C.cls
 /-! ### The invariants of a round -/
 
 /-- The invariants maintained by the iteration of `step`. -/
-structure Inv (st : RState α) : Prop where
+structure Inv (I : Finset α) (st : RState α) : Prop where
   /-- Active edges come from the incoming family. -/
   A_sub : st.A ⊆ Ω.G0
   /-- Linked edges come from the incoming family. -/
@@ -467,7 +478,7 @@ structure Inv (st : RState α) : Prop where
   /-- No edge is both active and linked. -/
   AG_disj : Disjoint st.A st.G
   /-- Positive answers are vertices of the independent set. -/
-  S_sub_I : st.S ⊆ Ω.I
+  S_sub_I : st.S ⊆ I
   /-- Positive answers are vertices of the queried class. -/
   S_sub_cls : st.S ⊆ Ω.C.cls Ω.c
   /-- Positive answers were not already recorded. -/
@@ -477,7 +488,7 @@ structure Inv (st : RState α) : Prop where
   /-- Negative answers are vertices of the queried class. -/
   W_sub_cls : st.W ⊆ Ω.C.cls Ω.c
   /-- Negative answers are outside the independent set. -/
-  W_disj_I : Disjoint st.W Ω.I
+  W_disj_I : Disjoint st.W I
   /-- A linked edge has lost a vertex to the fingerprint. -/
   G_meets : ∀ E ∈ st.G, ((E \ Ω.P) ∩ st.S).Nonempty
   /-- Saturated sets are test sets. -/
@@ -498,7 +509,7 @@ structure Inv (st : RState α) : Prop where
   cover : ∀ E ∈ Ω.G0, E ∈ st.A ∨ E ∈ st.G ∨ (∃ u ∈ st.W, u ∈ E \ Ω.P) ∨
     ∃ T ∈ st.M, T ⊆ E \ Ω.P
 
-lemma inv_init (hΩ : Ω.Ok) : Ω.Inv Ω.init := by
+lemma inv_init (hΩ : Ω.Ok Hit) : Ω.Inv I Ω.init := by
   refine ⟨subset_rfl, empty_subset _, disjoint_empty_right _, empty_subset _, empty_subset _,
     disjoint_empty_left _, Nat.zero_le _, empty_subset _, disjoint_empty_left _, ?_,
     empty_subset _, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -520,7 +531,7 @@ lemma inv_init (hΩ : Ω.Ok) : Ω.Inv Ω.init := by
 
 /-! ### One step preserves the invariants -/
 
-lemma exists_pick_pos {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) (hstop : ¬ Ω.Stop st) :
+lemma exists_pick_pos {st : RState α} (hΩ : Ω.Ok Hit) (h : Ω.Inv I st) (hstop : ¬ Ω.Stop st) :
     ∃ u, Ω.pick st = {u} ∧ u ∈ Ω.C.cls Ω.c ∧ 1 ≤ Ω.degA st u ∧ u ∉ Ω.P := by
   obtain ⟨hA, _⟩ := not_or.1 hstop
   obtain ⟨E, hE⟩ := nonempty_of_ne_empty hA
@@ -541,37 +552,37 @@ lemma exists_pick_pos {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) (hstop : ¬
     obtain ⟨E', hE'⟩ := h1
     exact (mem_sdiff.1 (mem_filter.1 hE').2).2
 
-lemma dcur_step_le {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) {u : α} (hpick : Ω.pick st = {u})
-    (hucls : u ∈ Ω.C.cls Ω.c) {T : Finset α} (hT : T ∈ Ω.cands) :
-    (Ω.dcur (Ω.step st) T : ℝ) ≤ Ω.Dnew (Ω.C.pf T) := by
-  by_cases hI : Ω.pick st ⊆ Ω.I
-  · have hG : Ω.stepG st = st.G ∪ Ω.hitEdges st := stepG_pos hI
-    have hS : Ω.stepS st = st.S ∪ Ω.pick st := stepS_pos hI
-    have hPS : Ω.P ∪ st.S ⊆ Ω.P ∪ Ω.stepS st :=
-      union_subset_union subset_rfl (Ω.subset_stepS st)
-    have key : Ω.dcur (Ω.step st) T ≤
-        Ω.dcur st T + deg (Ω.hitEdges st) (Ω.P ∪ Ω.stepS st) T := by
+lemma dcur_step_le {st : RState α} (hΩ : Ω.Ok Hit) (h : Ω.Inv I st) {u : α}
+    (hpick : Ω.pick st = {u}) (hucls : u ∈ Ω.C.cls Ω.c) {T : Finset α} (hT : T ∈ Ω.cands) :
+    (Ω.dcur (Ω.step I st) T : ℝ) ≤ Ω.Dnew (Ω.C.pf T) := by
+  by_cases hI : Ω.pick st ⊆ I
+  · have hG : Ω.stepG I st = st.G ∪ Ω.hitEdges st := stepG_pos hI
+    have hS : Ω.stepS I st = st.S ∪ Ω.pick st := stepS_pos hI
+    have hPS : Ω.P ∪ st.S ⊆ Ω.P ∪ Ω.stepS I st :=
+      union_subset_union subset_rfl (Ω.subset_stepS I st)
+    have key : Ω.dcur (Ω.step I st) T ≤
+        Ω.dcur st T + deg (Ω.hitEdges st) (Ω.P ∪ Ω.stepS I st) T := by
       rw [dcur_step, hG]
       exact le_trans (deg_union_le _ _ _ _)
         (Nat.add_le_add_right (deg_mono_removed hPS) _)
-    have hsub : ∀ E ∈ Ω.hitEdges st, T ⊆ E \ (Ω.P ∪ Ω.stepS st) → u ∈ E \ Ω.P ∧ E ∈ Ω.G0 := by
+    have hsub : ∀ E ∈ Ω.hitEdges st, T ⊆ E \ (Ω.P ∪ Ω.stepS I st) → u ∈ E \ Ω.P ∧ E ∈ Ω.G0 := by
       intro E hE _
       rw [hitEdges_eq' hpick, mem_filter] at hE
       exact ⟨hE.2, h.A_sub hE.1⟩
-    have hbound : (deg (Ω.hitEdges st) (Ω.P ∪ Ω.stepS st) T : ℝ) ≤
+    have hbound : (deg (Ω.hitEdges st) (Ω.P ∪ Ω.stepS I st) T : ℝ) ≤
         Ω.Dold (addC Ω.c (Ω.C.pf T)) := by
       by_cases huT : u ∈ T
-      · have hz : deg (Ω.hitEdges st) (Ω.P ∪ Ω.stepS st) T = 0 := by
+      · have hz : deg (Ω.hitEdges st) (Ω.P ∪ Ω.stepS I st) T = 0 := by
           rw [deg, card_eq_zero, filter_eq_empty_iff]
           intro E _ hcon
-          have : u ∈ E \ (Ω.P ∪ Ω.stepS st) := hcon huT
+          have : u ∈ E \ (Ω.P ∪ Ω.stepS I st) := hcon huT
           rw [mem_sdiff, mem_union] at this
           exact this.2 (Or.inr (hS ▸ mem_union_right _ (hpick ▸ mem_singleton_self u)))
         rw [hz]
         exact_mod_cast hΩ.Dold_nonneg _
       · obtain ⟨hTall, hTne, hTthin, hTprof⟩ := Ω.mem_cands.1 hT
         obtain ⟨hpfeq, hthin'⟩ := Ω.pf_insert_pick hΩ hucls huT hTthin hTprof
-        have h1 : deg (Ω.hitEdges st) (Ω.P ∪ Ω.stepS st) T ≤ deg Ω.G0 Ω.P (insert u T) := by
+        have h1 : deg (Ω.hitEdges st) (Ω.P ∪ Ω.stepS I st) T ≤ deg Ω.G0 Ω.P (insert u T) := by
           refine card_le_card fun E hE => ?_
           rw [mem_filter] at hE
           obtain ⟨huE, hEG⟩ := hsub E hE.1 hE.2
@@ -591,73 +602,73 @@ lemma dcur_step_le {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) {u : α} (hpic
         by_contra hc
         push Not at hc
         exact hnotM (h.M_sat T hT hc)
-      have hk : (Ω.dcur (Ω.step st) T : ℝ) ≤
-          (Ω.dcur st T : ℝ) + (deg (Ω.hitEdges st) (Ω.P ∪ Ω.stepS st) T : ℝ) := by
+      have hk : (Ω.dcur (Ω.step I st) T : ℝ) ≤
+          (Ω.dcur st T : ℝ) + (deg (Ω.hitEdges st) (Ω.P ∪ Ω.stepS I st) T : ℝ) := by
         exact_mod_cast key
       exact le_trans hk (by linarith [hnsat, hbound])
-    · have hz : deg (Ω.hitEdges st) (Ω.P ∪ Ω.stepS st) T = 0 := by
+    · have hz : deg (Ω.hitEdges st) (Ω.P ∪ Ω.stepS I st) T = 0 := by
         rw [deg, card_eq_zero, filter_eq_empty_iff]
         intro E hE hcon
         exact hex ⟨E, Ω.hitEdges_subset st hE,
           hcon.trans (sdiff_subset_sdiff subset_rfl subset_union_left)⟩
-      have hk : (Ω.dcur (Ω.step st) T : ℝ) ≤ (Ω.dcur st T : ℝ) := by
+      have hk : (Ω.dcur (Ω.step I st) T : ℝ) ≤ (Ω.dcur st T : ℝ) := by
         rw [hz] at key; exact_mod_cast key
       exact le_trans hk (h.degInv T hT)
-  · have hG : Ω.stepG st = st.G := stepG_neg hI
-    have hS : Ω.stepS st = st.S := stepS_neg hI
-    have : Ω.dcur (Ω.step st) T = Ω.dcur st T := by
+  · have hG : Ω.stepG I st = st.G := stepG_neg hI
+    have hS : Ω.stepS I st = st.S := stepS_neg hI
+    have : Ω.dcur (Ω.step I st) T = Ω.dcur st T := by
       rw [dcur_step, hG, hS, dcur_def]
     rw [this]
     exact h.degInv T hT
 
 lemma chk_mono_step {Ω : Round α n} {st : RState α} (T : Finset α) :
-    Ω.chk st T ≤ Ω.chk (Ω.step st) T := by
+    Ω.chk st T ≤ Ω.chk (Ω.step I st) T := by
   rw [chk_def, chk_step]
-  exact deg_mono_family (Ω.subset_stepG st) _ _
+  exact deg_mono_family (Ω.subset_stepG I st) _ _
 
 open scoped Classical in
-lemma M_big_step {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) :
-    ∀ T ∈ (Ω.step st).M, Ω.Dnew (Ω.C.pf T) ≤ 2 * (Ω.chk (Ω.step st) T : ℝ) := by
+lemma M_big_step {st : RState α} (hΩ : Ω.Ok Hit) (h : Ω.Inv I st) :
+    ∀ T ∈ (Ω.step I st).M, Ω.Dnew (Ω.C.pf T) ≤ 2 * (Ω.chk (Ω.step I st) T : ℝ) := by
   intro T hT
   rw [step_M, mem_stepM] at hT
   rcases hT with hT | hT
   · refine le_trans (h.M_big T hT) ?_
-    have h2 : (Ω.chk st T : ℝ) ≤ (Ω.chk (Ω.step st) T : ℝ) := by
+    have h2 : (Ω.chk st T : ℝ) ≤ (Ω.chk (Ω.step I st) T : ℝ) := by
       exact_mod_cast chk_mono_step (Ω := Ω) (st := st) T
     linarith
   · have hsat : Ω.Dnew (Ω.C.pf T) <
-        (deg (Ω.stepG st) (Ω.P ∪ Ω.stepS st) T : ℝ) + Ω.Dold (addC Ω.c (Ω.C.pf T)) := hT.2
+        (deg (Ω.stepG I st) (Ω.P ∪ Ω.stepS I st) T : ℝ) + Ω.Dold (addC Ω.c (Ω.C.pf T)) := hT.2
     have hhalf := hΩ.Dnew_lower (Ω.C.pf T)
-    have hle : (deg (Ω.stepG st) (Ω.P ∪ Ω.stepS st) T : ℝ) ≤ (Ω.chk (Ω.step st) T : ℝ) := by
+    have hle : (deg (Ω.stepG I st) (Ω.P ∪ Ω.stepS I st) T : ℝ) ≤ (Ω.chk (Ω.step I st) T : ℝ) := by
       rw [chk_step]
-      exact_mod_cast deg_mono_removed (𝓕 := Ω.stepG st) (subset_union_left (s₂ := Ω.stepS st))
+      exact_mod_cast deg_mono_removed (𝓕 := Ω.stepG I st) (subset_union_left (s₂ := Ω.stepS I st))
     linarith
 
 /-- One query preserves the invariants. -/
-theorem Inv.step {st : RState α} (h : Ω.Inv st) (hΩ : Ω.Ok) (hstop : ¬ Ω.Stop st) :
-    Ω.Inv (Ω.step st) := by
+theorem Inv.step {st : RState α} (h : Ω.Inv I st) (hΩ : Ω.Ok Hit) (hstop : ¬ Ω.Stop st) :
+    Ω.Inv I (Ω.step I st) := by
   obtain ⟨u, hpick, hucls, hdeg1, hunotP⟩ := exists_pick_pos hΩ h hstop
   have hbcard : st.S.card < Ω.b := lt_of_not_ge (not_or.1 hstop).2
   have hpicksub : Ω.pick st ⊆ Ω.C.cls Ω.c := Ω.pick_subset_cls st
   have hpickcard : (Ω.pick st).card = 1 := by rw [hpick]; simp
   have hupick : u ∈ Ω.pick st := by rw [hpick]; exact mem_singleton_self u
-  have hAsub : (Ω.step st).A ⊆ st.A \ Ω.hitEdges st := by
+  have hAsub : (Ω.step I st).A ⊆ st.A \ Ω.hitEdges st := by
     intro E hE
     rw [mem_step_A] at hE
     exact mem_sdiff.2 hE.1
-  have hGsub : Ω.stepG st ⊆ st.G ∪ Ω.hitEdges st := Ω.stepG_subset st
+  have hGsub : Ω.stepG I st ⊆ st.G ∪ Ω.hitEdges st := Ω.stepG_subset I st
   have hBG0 : Ω.hitEdges st ⊆ Ω.G0 := (Ω.hitEdges_subset st).trans h.A_sub
-  have hSsub : Ω.stepS st ⊆ st.S ∪ Ω.pick st := by
-    by_cases hI : Ω.pick st ⊆ Ω.I
+  have hSsub : Ω.stepS I st ⊆ st.S ∪ Ω.pick st := by
+    by_cases hI : Ω.pick st ⊆ I
     · rw [stepS_pos hI]
     · rw [stepS_neg hI]; exact subset_union_left
-  have hWsub : Ω.stepW st ⊆ st.W ∪ Ω.pick st := by
-    by_cases hI : Ω.pick st ⊆ Ω.I
+  have hWsub : Ω.stepW I st ⊆ st.W ∪ Ω.pick st := by
+    by_cases hI : Ω.pick st ⊆ I
     · rw [stepW_pos hI]; exact subset_union_left
     · rw [stepW_neg hI]
-  have hSS := Ω.subset_stepS st
+  have hSS := Ω.subset_stepS I st
   constructor
-  case A_sub => exact (Ω.step_A_subset st).trans h.A_sub
+  case A_sub => exact (Ω.step_A_subset I st).trans h.A_sub
   case G_sub => rw [step_G]; exact hGsub.trans (union_subset h.G_sub hBG0)
   case AG_disj =>
     rw [step_G]
@@ -669,7 +680,7 @@ theorem Inv.step {st : RState α} (h : Ω.Inv st) (hΩ : Ω.Ok) (hstop : ¬ Ω.S
     · exact h1.2 h2
   case S_sub_I =>
     rw [step_S]
-    by_cases hI : Ω.pick st ⊆ Ω.I
+    by_cases hI : Ω.pick st ⊆ I
     · rw [stepS_pos hI]; exact union_subset h.S_sub_I hI
     · rw [stepS_neg hI]; exact h.S_sub_I
   case S_sub_cls =>
@@ -690,7 +701,7 @@ theorem Inv.step {st : RState α} (h : Ω.Inv st) (hΩ : Ω.Ok) (hstop : ¬ Ω.S
   case W_disj_I =>
     rw [step_W]
     refine Finset.disjoint_left.2 fun v hv hv' => ?_
-    by_cases hI : Ω.pick st ⊆ Ω.I
+    by_cases hI : Ω.pick st ⊆ I
     · rw [stepW_pos hI] at hv
       exact (Finset.disjoint_left.1 h.W_disj_I hv) hv'
     · rw [stepW_neg hI] at hv
@@ -703,7 +714,7 @@ theorem Inv.step {st : RState α} (h : Ω.Inv st) (hΩ : Ω.Ok) (hstop : ¬ Ω.S
   case G_meets =>
     rw [step_G, step_S]
     intro E hE
-    by_cases hI : Ω.pick st ⊆ Ω.I
+    by_cases hI : Ω.pick st ⊆ I
     · rw [stepG_pos hI] at hE
       rcases mem_union.1 hE with h1 | h1
       · obtain ⟨v, hv⟩ := h.G_meets E h1
@@ -724,45 +735,45 @@ theorem Inv.step {st : RState α} (h : Ω.Inv st) (hΩ : Ω.Ok) (hstop : ¬ Ω.S
   case M_sat =>
     intro T hT hsat
     rw [step_M, mem_stepM]
-    exact Or.inr ⟨hT, (Ω.saturated_step st T).1 hsat⟩
+    exact Or.inr ⟨hT, (Ω.saturated_step I st T).1 hsat⟩
   case M_big => exact M_big_step hΩ h
   case degInv => intro T hT; exact dcur_step_le hΩ h hpick hucls hT
   case count =>
     intro v hv
-    have hdegle : Ω.degA (Ω.step st) v ≤ Ω.degA st v := by
+    have hdegle : Ω.degA (Ω.step I st) v ≤ Ω.degA st v := by
       rw [degA_def, degA_def]
-      exact deg_mono_family (Ω.step_A_subset st) _ _
-    by_cases hI : Ω.pick st ⊆ Ω.I
+      exact deg_mono_family (Ω.step_A_subset I st) _ _
+    by_cases hI : Ω.pick st ⊆ I
     · have hdisj : Disjoint st.G (Ω.hitEdges st) :=
         h.AG_disj.symm.mono_right (Ω.hitEdges_subset st)
-      have hcard : (Ω.step st).G.card = st.G.card + Ω.degA st u := by
+      have hcard : (Ω.step I st).G.card = st.G.card + Ω.degA st u := by
         rw [step_G, stepG_pos hI, card_union_of_disjoint hdisj, Ω.card_hitEdges hpick]
-      have hScard : (Ω.step st).S.card ≤ st.S.card + 1 := by
+      have hScard : (Ω.step I st).S.card ≤ st.S.card + 1 := by
         rw [step_S]
         refine le_trans (le_trans (card_le_card hSsub) (card_union_le _ _)) ?_
         rw [hpickcard]
-      have h1 : st.S.card * Ω.degA (Ω.step st) v ≤ st.G.card :=
+      have h1 : st.S.card * Ω.degA (Ω.step I st) v ≤ st.G.card :=
         le_trans (Nat.mul_le_mul_left _ hdegle) (h.count v hv)
-      have h2 : Ω.degA (Ω.step st) v ≤ Ω.degA st u :=
+      have h2 : Ω.degA (Ω.step I st) v ≤ Ω.degA st u :=
         le_trans hdegle (Ω.pick_max hupick hv)
-      calc (Ω.step st).S.card * Ω.degA (Ω.step st) v
-          ≤ (st.S.card + 1) * Ω.degA (Ω.step st) v := Nat.mul_le_mul_right _ hScard
-        _ = st.S.card * Ω.degA (Ω.step st) v + Ω.degA (Ω.step st) v := by ring
+      calc (Ω.step I st).S.card * Ω.degA (Ω.step I st) v
+          ≤ (st.S.card + 1) * Ω.degA (Ω.step I st) v := Nat.mul_le_mul_right _ hScard
+        _ = st.S.card * Ω.degA (Ω.step I st) v + Ω.degA (Ω.step I st) v := by ring
         _ ≤ st.G.card + Ω.degA st u := Nat.add_le_add h1 h2
-        _ = (Ω.step st).G.card := hcard.symm
+        _ = (Ω.step I st).G.card := hcard.symm
     · rw [step_S, step_G, stepG_neg hI, stepS_neg hI]
       exact le_trans (Nat.mul_le_mul_left _ hdegle) (h.count v hv)
   case cover =>
     intro E hE
-    have hM : st.M ⊆ (Ω.step st).M := by rw [step_M]; exact Ω.subset_stepM st
-    have hW : st.W ⊆ (Ω.step st).W := by rw [step_W]; exact Ω.subset_stepW st
-    have hGG : st.G ⊆ (Ω.step st).G := by rw [step_G]; exact Ω.subset_stepG st
+    have hM : st.M ⊆ (Ω.step I st).M := by rw [step_M]; exact Ω.subset_stepM I st
+    have hW : st.W ⊆ (Ω.step I st).W := by rw [step_W]; exact Ω.subset_stepW I st
+    have hGG : st.G ⊆ (Ω.step I st).G := by rw [step_G]; exact Ω.subset_stepG I st
     rcases h.cover E hE with h1 | h1 | ⟨v, hv, hv'⟩ | ⟨T, hT, hT'⟩
-    · by_cases hkill : ∃ T ∈ (Ω.step st).M, T ⊆ E \ Ω.P
+    · by_cases hkill : ∃ T ∈ (Ω.step I st).M, T ⊆ E \ Ω.P
       · exact Or.inr (Or.inr (Or.inr hkill))
       · push Not at hkill
         by_cases hhit : E ∈ Ω.hitEdges st
-        · by_cases hI : Ω.pick st ⊆ Ω.I
+        · by_cases hI : Ω.pick st ⊆ I
           · refine Or.inr (Or.inl ?_)
             rw [step_G, stepG_pos hI]
             exact mem_union_right _ hhit
@@ -779,21 +790,22 @@ theorem Inv.step {st : RState α} (h : Ω.Inv st) (hΩ : Ω.Ok) (hstop : ¬ Ω.S
 
 /-! ### Running the round -/
 
-lemma card_step_A_lt {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) (hstop : ¬ Ω.Stop st) :
-    (Ω.step st).A.card < st.A.card := by
+lemma card_step_A_lt {st : RState α} (hΩ : Ω.Ok Hit) (h : Ω.Inv I st) (hstop : ¬ Ω.Stop st) :
+    (Ω.step I st).A.card < st.A.card := by
   obtain ⟨u, hpick, hucls, hdeg1, _⟩ := exists_pick_pos hΩ h hstop
   have hBpos : 0 < (Ω.hitEdges st).card := by rw [Ω.card_hitEdges hpick]; exact hdeg1
-  have hAsub : (Ω.step st).A ⊆ st.A \ Ω.hitEdges st := by
+  have hAsub : (Ω.step I st).A ⊆ st.A \ Ω.hitEdges st := by
     intro E hE
     rw [Ω.mem_step_A] at hE
     exact mem_sdiff.2 hE.1
   have hBA : Ω.hitEdges st ⊆ st.A := Ω.hitEdges_subset st
   obtain ⟨E₀, hE₀⟩ := card_pos.1 hBpos
-  refine card_lt_card ((Finset.ssubset_iff_of_subset (Ω.step_A_subset st)).2 ⟨E₀, hBA hE₀, ?_⟩)
+  refine card_lt_card ((Finset.ssubset_iff_of_subset (Ω.step_A_subset I st)).2 ⟨E₀, hBA hE₀, ?_⟩)
   intro hcon
   exact (mem_sdiff.1 (hAsub hcon)).2 hE₀
 
-lemma inv_run {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) : ∀ k, Ω.Inv (Ω.run k st) := by
+lemma inv_run {st : RState α} (hΩ : Ω.Ok Hit) (h : Ω.Inv I st) :
+    ∀ k, Ω.Inv I (Ω.run I k st) := by
   intro k
   induction k generalizing st with
   | zero => rw [run]; exact h
@@ -803,8 +815,8 @@ lemma inv_run {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) : ∀ k, Ω.Inv (Ω
       · exact h
       · exact ih (h.step hΩ hs)
 
-lemma stop_run {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) :
-    ∀ k, st.A.card ≤ k → Ω.Stop (Ω.run k st) := by
+lemma stop_run {st : RState α} (hΩ : Ω.Ok Hit) (h : Ω.Inv I st) :
+    ∀ k, st.A.card ≤ k → Ω.Stop (Ω.run I k st) := by
   intro k
   induction k generalizing st with
   | zero =>
@@ -823,20 +835,20 @@ lemma stop_run {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) :
 variable (Ω)
 
 /-- The order of a remainder of an incoming edge. -/
-lemma card_rem_le (hΩ : Ω.Ok) {E : Finset α} (hE : E ∈ Ω.G0) :
+lemma card_rem_le (hΩ : Ω.Ok Hit) {E : Finset α} (hE : E ∈ Ω.G0) :
     (E \ Ω.P).card ≤ sz (addC Ω.c Ω.xnew) :=
   Ω.C.card_le_sz ((sdiff_subset).trans (hΩ.G0_subset E hE))
     ((hΩ.G0_thin E hE).mono sdiff_subset) (hΩ.G0_prof E hE)
 
 /-- The profile of a singleton of the queried class. -/
-lemma pf_singleton (hΩ : Ω.Ok) {u : α} (hu : u ∈ Ω.C.cls Ω.c) :
+lemma pf_singleton (hΩ : Ω.Ok Hit) {u : α} (hu : u ∈ Ω.C.cls Ω.c) :
     Ω.C.pf {u} = addC Ω.c (∅, 0) ∧ Ω.C.Thin {u} := by
   have h := Ω.pf_insert_pick hΩ (T := ∅) hu (notMem_empty u) (by simp [Classes.Thin])
     (by rw [Ω.C.pf_empty]; exact ⟨empty_subset _, Nat.zero_le _⟩)
   rw [Ω.C.pf_empty] at h
   simpa using h
 
-lemma deg_singleton_le (hΩ : Ω.Ok) {u : α} (hu : u ∈ Ω.C.cls Ω.c) :
+lemma deg_singleton_le (hΩ : Ω.Ok Hit) {u : α} (hu : u ∈ Ω.C.cls Ω.c) :
     (deg Ω.G0 Ω.P {u} : ℝ) ≤ Ω.Dold (addC Ω.c (∅, 0)) := by
   obtain ⟨hpf, hthin⟩ := Ω.pf_singleton hΩ hu
   have := hΩ.G0_deg {u} (singleton_subset_iff.2 (Ω.C.cls_subset_all Ω.c hu)) hthin
@@ -845,30 +857,30 @@ lemma deg_singleton_le (hΩ : Ω.Ok) {u : α} (hu : u ∈ Ω.C.cls Ω.c) :
 
 variable {Ω}
 
-lemma card_A_le {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) (hstop : Ω.Stop st) :
+lemma card_A_le {st : RState α} (hΩ : Ω.Ok Hit) (h : Ω.Inv I st) (hstop : Ω.Stop st) :
     Ω.b * st.A.card ≤ Ω.C.wc Ω.m Ω.c * st.G.card := by
   classical
   rcases hstop with hA | hS
   · rw [hA, card_empty, Nat.mul_zero]; exact Nat.zero_le _
-  · have hcomm : ∑ v ∈ Ω.Hit, Ω.degA st v
-        = ∑ E ∈ st.A, (Ω.Hit.filter fun v => v ∈ E \ Ω.P).card := by
+  · have hcomm : ∑ v ∈ Hit, Ω.degA st v
+        = ∑ E ∈ st.A, (Hit.filter fun v => v ∈ E \ Ω.P).card := by
       simp only [degA_def, deg, card_filter, singleton_subset_iff]
       exact Finset.sum_comm
-    have hpos : ∀ E ∈ st.A, 1 ≤ (Ω.Hit.filter fun v => v ∈ E \ Ω.P).card := by
+    have hpos : ∀ E ∈ st.A, 1 ≤ (Hit.filter fun v => v ∈ E \ Ω.P).card := by
       intro E hE
       obtain ⟨v, hv⟩ := hΩ.G0_meets E (h.A_sub hE)
       rw [mem_inter] at hv
       rw [Nat.one_le_iff_ne_zero, ← Nat.pos_iff_ne_zero, card_pos]
       exact ⟨v, mem_filter.2 ⟨hv.2, hv.1⟩⟩
-    have h1 : st.A.card ≤ ∑ v ∈ Ω.Hit, Ω.degA st v := by
+    have h1 : st.A.card ≤ ∑ v ∈ Hit, Ω.degA st v := by
       rw [hcomm]
       calc st.A.card = ∑ _E ∈ st.A, 1 := by rw [Finset.sum_const, smul_eq_mul, mul_one]
         _ ≤ _ := Finset.sum_le_sum hpos
-    calc Ω.b * st.A.card ≤ Ω.b * ∑ v ∈ Ω.Hit, Ω.degA st v := Nat.mul_le_mul_left _ h1
-      _ = ∑ v ∈ Ω.Hit, Ω.b * Ω.degA st v := by rw [Finset.mul_sum]
-      _ ≤ ∑ v ∈ Ω.Hit, st.G.card := Finset.sum_le_sum fun v hv =>
+    calc Ω.b * st.A.card ≤ Ω.b * ∑ v ∈ Hit, Ω.degA st v := Nat.mul_le_mul_left _ h1
+      _ = ∑ v ∈ Hit, Ω.b * Ω.degA st v := by rw [Finset.mul_sum]
+      _ ≤ ∑ v ∈ Hit, st.G.card := Finset.sum_le_sum fun v hv =>
           le_trans (Nat.mul_le_mul_right _ hS) (h.count v (hΩ.Hit_subset hv))
-      _ = Ω.Hit.card * st.G.card := by rw [Finset.sum_const, smul_eq_mul]
+      _ = Hit.card * st.G.card := by rw [Finset.sum_const, smul_eq_mul]
       _ ≤ Ω.C.wc Ω.m Ω.c * st.G.card := Nat.mul_le_mul_right _ hΩ.Hit_card
 
 lemma card_Wpart_le (st : RState α) :
@@ -893,7 +905,7 @@ lemma card_Mpart_le (st : RState α) :
   obtain ⟨T, hT, hT'⟩ := hE.2
   exact mem_biUnion.2 ⟨T, hT, mem_filter.2 ⟨hE.1, hT'⟩⟩
 
-lemma sum_chk_le {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) :
+lemma sum_chk_le {st : RState α} (hΩ : Ω.Ok Hit) (h : Ω.Inv I st) :
     ∑ T ∈ st.M, Ω.chk st T ≤ 2 ^ sz (addC Ω.c Ω.xnew) * st.G.card := by
   classical
   have hcomm : ∑ T ∈ st.M, Ω.chk st T
@@ -917,7 +929,7 @@ lemma sum_chk_le {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) :
 /-- **The master inequality**: at the end of a round, the incoming family is bounded by the
 outgoing family, up to the scale factor `wᵢ / b`, plus the negative answers times the first
 degree ceiling. -/
-theorem master {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) (hstop : Ω.Stop st) (hb : 1 ≤ Ω.b)
+theorem master {st : RState α} (hΩ : Ω.Ok Hit) (h : Ω.Inv I st) (hstop : Ω.Stop st) (hb : 1 ≤ Ω.b)
     (hbw : Ω.b ≤ Ω.C.wc Ω.m Ω.c) :
     (Ω.G0.card : ℝ) ≤ 2 ^ (sz (addC Ω.c Ω.xnew) + 2) * (Ω.C.wc Ω.m Ω.c / Ω.b) * st.G.card
       + st.W.card * Ω.Dold (addC Ω.c (∅, 0)) := by
@@ -1034,7 +1046,7 @@ theorem master {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) (hstop : Ω.Stop s
 
 /-- After a round, the profile of the remainder of a linked edge has dropped in the coordinate
 that the round lowered. -/
-lemma pf_rem_le {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) {E : Finset α} (hE : E ∈ st.G) :
+lemma pf_rem_le {st : RState α} (hΩ : Ω.Ok Hit) (h : Ω.Inv I st) {E : Finset α} (hE : E ∈ st.G) :
     Ω.C.pf (E \ (Ω.P ∪ st.S)) ≤ Ω.xnew := by
   obtain ⟨v, hv⟩ := h.G_meets E hE
   rw [mem_inter] at hv
@@ -1081,70 +1093,44 @@ lemma pf_rem_le {st : RState α} (hΩ : Ω.Ok) (h : Ω.Inv st) {E : Finset α} (
         change ((E \ (Ω.P ∪ st.S)) ∩ Ω.C.Vl).card ≤ Ω.xnew.2
         omega
 
-variable (Ω)
+lemma inv_final (hΩ : Ω.Ok Hit) : Ω.Inv I (Ω.final I) := inv_run hΩ (Ω.inv_init hΩ) _
 
-/-- The state at the end of a round. -/
-noncomputable def final : RState α := Ω.run Ω.G0.card Ω.init
-
-lemma inv_final (hΩ : Ω.Ok) : Ω.Inv Ω.final := inv_run hΩ (Ω.inv_init hΩ) _
-
-lemma stop_final (hΩ : Ω.Ok) : Ω.Stop Ω.final :=
+lemma stop_final (hΩ : Ω.Ok Hit) : Ω.Stop (Ω.final I) :=
   stop_run hΩ (Ω.inv_init hΩ) _ (le_of_eq (by rw [init_A]))
 
 /-! ### Determinacy: the run is a function of the answers -/
 
-lemma run_S_mono (Ω : Round α n) : ∀ (k : ℕ) (st : RState α), st.S ⊆ (Ω.run k st).S := by
+lemma run_eq (Ω : Round α n) (I : Finset α) : ∀ (k : ℕ) (st : RState α),
+    Ω.run I k st = Ω.interrogation.run I k st := by
   intro k
   induction k with
-  | zero => intro st; rw [run]
+  | zero => intro st; rw [run, Interrogation.run_zero]
   | succ k ih =>
       intro st
-      rw [run]
-      split_ifs with hs
-      · exact subset_rfl
-      · exact (Ω.subset_stepS st).trans (by rw [← step_S]; exact ih (Ω.step st))
-
-/-- Two rounds with the same data and the same recorded answers perform the same run. -/
-lemma run_congr {Ω Ω' : Round α n} (h : SameData Ω Ω') {A : Finset α} (hAI : A ⊆ Ω.I)
-    (hAI' : A ⊆ Ω'.I) : ∀ (k : ℕ) (st : RState α), (Ω.run k st).S ⊆ A → (Ω'.run k st).S ⊆ A →
-      Ω.run k st = Ω'.run k st := by
-  intro k
-  induction k with
-  | zero => intro st _ _; rw [run, run]
-  | succ k ih =>
-      intro st hS hS'
+      rw [run, Interrogation.run_succ]
       by_cases hs : Ω.Stop st
-      · rw [run, run, if_pos hs, if_pos ((stop_congr h st).1 hs)]
-      · have hs' : ¬ Ω'.Stop st := fun hc => hs ((stop_congr h st).2 hc)
-        rw [run, if_neg hs] at hS
-        rw [run, if_neg hs'] at hS'
-        have hans : Ω.pick st ⊆ Ω.I ↔ Ω'.pick st ⊆ Ω'.I := by
-          constructor
-          · intro hI u hu
-            rw [← pick_congr h] at hu
-            have h1 : u ∈ (Ω.step st).S := by
-              rw [step_S, stepS_pos hI]; exact mem_union_right _ hu
-            exact hAI' (hS (Ω.run_S_mono k (Ω.step st) h1))
-          · intro hI' u hu
-            have hu' : u ∈ Ω'.pick st := by rw [← pick_congr h]; exact hu
-            have h1 : u ∈ (Ω'.step st).S := by
-              rw [step_S, stepS_pos hI']; exact mem_union_right _ hu'
-            exact hAI (hS' (Ω'.run_S_mono k (Ω'.step st) h1))
-        have hstep := step_congr h hans
-        rw [run, run, if_neg hs, if_neg hs']
-        rw [hstep] at hS ⊢
-        exact ih (Ω'.step st) hS hS'
+      · rw [if_pos hs, Interrogation.step_of_stop (Q := Ω.interrogation) (I := I) hs,
+          Interrogation.run_of_stop (Q := Ω.interrogation) (I := I) hs]
+      · have hstep : Ω.interrogation.step I st = Ω.step I st := by
+          by_cases hI : Ω.pick st ⊆ I
+          · rw [Interrogation.step_of_yes (Q := Ω.interrogation) hs hI, step_pos hI,
+              interrogation_yes]
+          · rw [Interrogation.step_of_no (Q := Ω.interrogation) hs hI, step_neg hI,
+              interrogation_no]
+        rw [if_neg hs, hstep, ih]
 
-/-- Two rounds with the same data and the same recorded answers end in the same state. -/
-lemma final_congr {Ω Ω' : Round α n} (h : SameData Ω Ω') {A : Finset α} (hAI : A ⊆ Ω.I)
-    (hAI' : A ⊆ Ω'.I) (hS : Ω.final.S ⊆ A) (hS' : Ω'.final.S ⊆ A) : Ω.final = Ω'.final := by
-  have h1 : Ω.final = Ω.run Ω'.G0.card Ω'.init := by
-    rw [final, h.G0, init_congr h]
-  have h2 : Ω'.final = Ω'.run Ω'.G0.card Ω'.init := rfl
-  rw [h1] at hS
-  rw [h2] at hS'
-  rw [h1, h2]
-  exact run_congr h hAI hAI' _ _ hS hS'
+/-- The end state of a round is the end state of its interrogation. -/
+lemma final_eq (Ω : Round α n) (I : Finset α) :
+    Ω.final I = Ω.interrogation.run I Ω.G0.card Ω.init := Ω.run_eq I _ _
+
+/-- **Determinacy**: two independent sets that both contain the answers recorded by their runs,
+and record nothing beyond those answers, end the round in the same state. -/
+lemma final_congr {Ω : Round α n} {I I' A : Finset α} (hAI : A ⊆ I) (hAI' : A ⊆ I')
+    (hS : (Ω.final I).S ⊆ A) (hS' : (Ω.final I').S ⊆ A) : Ω.final I = Ω.final I' := by
+  rw [final_eq] at hS
+  rw [final_eq] at hS'
+  rw [final_eq, final_eq]
+  exact Interrogation.run_congr (Q := Ω.interrogation) hAI hAI' _ _ hS hS'
 
 end Round
 

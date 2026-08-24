@@ -8,6 +8,7 @@ import Mathlib.Data.Real.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Order.Interval.Finset.Nat
+import HypergraphContainers.Weight
 
 /-!
 # The multipartite setting for asymmetric containers
@@ -29,9 +30,17 @@ classes met and `c` is the number of vertices in the last class; this is the typ
 * `Classes.Thin` : a set meeting each early class in at most one vertex.
 * `AsymmetricContainers.deg` : `deg 𝓕 P T` is the number of `E ∈ 𝓕` whose *remainder* `E \ P`
   contains `T`.
+
+## Implementation notes
+
+`deg` is the *guarded* codegree: `AsymmetricContainers.deg_eq` shows that it equals
+`HypergraphContainers.codeg T 𝓕` when `T` is disjoint from the removed set `P`, and vanishes
+otherwise.  The `P` argument therefore contributes nothing but the guard "`T` has not been
+resolved yet", and the five monotonicity lemmas below are the corresponding `codeg` lemmas
+together with the (anti)monotonicity of that guard.
 -/
 
-open Finset
+open Finset HypergraphContainers
 
 namespace AsymmetricContainers
 
@@ -236,26 +245,51 @@ def deg [DecidableEq α] (𝓕 : Finset (Finset α)) (P T : Finset α) : ℕ :=
 
 variable [DecidableEq α]
 
+/-- The removed set `P` influences `deg` only through the guard `Disjoint T P`: away from `P`,
+`deg 𝓕 P T` is the plain codegree `HypergraphContainers.codeg T 𝓕` of `T` in `𝓕`.
+
+This is not a `simp` lemma: it introduces an `if`, and would loop against `deg_empty`. -/
+lemma deg_eq (𝓕 : Finset (Finset α)) (P T : Finset α) :
+    deg 𝓕 P T = if Disjoint T P then codeg T 𝓕 else 0 := by
+  rw [deg]
+  split_ifs with h
+  · exact congrArg card (filter_congr fun E _ => by simp [Finset.subset_sdiff, h])
+  · rw [card_eq_zero, filter_eq_empty_iff]
+    exact fun _ _ hc => h (Finset.subset_sdiff.1 hc).2
+
 lemma deg_mono_family {𝓕 𝓖 : Finset (Finset α)} (h : 𝓕 ⊆ 𝓖) (P T : Finset α) :
-    deg 𝓕 P T ≤ deg 𝓖 P T := card_le_card (filter_subset_filter _ h)
+    deg 𝓕 P T ≤ deg 𝓖 P T := by
+  rw [deg_eq, deg_eq]
+  split_ifs
+  · exact codeg_mono_family h T
+  · exact le_rfl
 
 lemma deg_mono_set {𝓕 : Finset (Finset α)} {P S T : Finset α} (h : S ⊆ T) :
     deg 𝓕 P T ≤ deg 𝓕 P S := by
-  refine card_le_card fun E hE => ?_
-  simp only [mem_filter] at hE ⊢
-  exact ⟨hE.1, h.trans hE.2⟩
+  rw [deg_eq, deg_eq]
+  split_ifs with h₁ h₂ h₂
+  · exact codeg_mono_set h 𝓕
+  · exact absurd (h₁.mono_left h) h₂
+  · exact Nat.zero_le _
+  · exact le_rfl
 
 @[simp] lemma deg_empty (P T : Finset α) : deg ∅ P T = 0 := by simp [deg]
 
 lemma deg_union_le (𝓕 𝓖 : Finset (Finset α)) (P T : Finset α) :
     deg (𝓕 ∪ 𝓖) P T ≤ deg 𝓕 P T + deg 𝓖 P T := by
-  simp only [deg, filter_union]
-  exact card_union_le _ _
+  rw [deg_eq, deg_eq, deg_eq]
+  split_ifs
+  · exact codeg_union_le T 𝓕 𝓖
+  · exact Nat.zero_le _
 
+/-- Enlarging the removed set can only lower the degree: the guard `Disjoint T ·` is antitone. -/
 lemma deg_mono_removed {𝓕 : Finset (Finset α)} {P Q T : Finset α} (h : P ⊆ Q) :
     deg 𝓕 Q T ≤ deg 𝓕 P T := by
-  refine card_le_card fun E hE => ?_
-  simp only [mem_filter] at hE ⊢
-  exact ⟨hE.1, hE.2.trans (sdiff_subset_sdiff subset_rfl h)⟩
+  rw [deg_eq, deg_eq]
+  split_ifs with h₁ h₂ h₂
+  · exact le_rfl
+  · exact absurd (h₁.mono_right h) h₂
+  · exact Nat.zero_le _
+  · exact le_rfl
 
 end AsymmetricContainers

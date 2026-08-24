@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
 import HypergraphContainers.Container
+import HypergraphContainers.Interrogation
 import HypergraphContainers.Weight
 
 /-!
@@ -23,7 +24,9 @@ with fingerprints `Sᵢ ⊆ I`. It stops as soon as the edges of `𝓗ᵢ` with 
 
 * `HypergraphContainers.Params` bundles the vertex set `V`, the uniformity `r` and the
   probability `p`.
-* `P.step I` is one round of the algorithm and `P.run I 𝓗₀ i` is the state after `i` rounds.
+* `P.step I` is one round of the algorithm and `P.run I 𝓗₀ i` is the state after `i` rounds;
+  `P.interrogation` presents them as a `HypergraphContainers.Interrogation`, which is where the
+  determinacy of the run comes from.
 * `P.Inv` collects the structural invariants that each `𝓗ᵢ` satisfies.
 -/
 
@@ -545,6 +548,27 @@ noncomputable def step (I : Finset α) (st : Finset (Finset α) × Finset α) :
 noncomputable def run (I : Finset α) (𝓗₀ : Finset (Finset α)) (i : ℕ) :
     Finset (Finset α) × Finset α := (P.step I)^[i] (𝓗₀, ∅)
 
+/-- The state after a positive answer: the pivot joins the fingerprint and the edges through it
+are replaced by its link. -/
+noncomputable def yes (st : Finset (Finset α) × Finset α) : Finset (Finset α) × Finset α :=
+  (patch st.1 (link (P.pivot st.1).2 (unif (P.pivot st.1).1 st.1)), st.2 ∪ (P.pivot st.1).2)
+
+/-- The state after a negative answer: the pivot itself becomes an edge. -/
+noncomputable def no (st : Finset (Finset α) × Finset α) : Finset (Finset α) × Finset α :=
+  (patch st.1 {(P.pivot st.1).2}, st.2)
+
+/-- The algorithm as an interrogation: it probes the pivot `Lᵢ` and branches on whether it is
+contained in the input. -/
+noncomputable def interrogation : Interrogation (Finset (Finset α) × Finset α) α where
+  probe st := (P.pivot st.1).2
+  Stop st := P.Stopped st.1
+  yes := P.yes
+  no := P.no
+  ans := Prod.snd
+  probe_subset _ := Finset.subset_union_right
+  ans_mono_yes _ := Finset.subset_union_left
+  ans_mono_no _ := Finset.Subset.refl _
+
 variable {P}
 
 @[simp]
@@ -564,6 +588,25 @@ lemma isNew_newEdges (P : Params α) (I : Finset α) (𝓗 : Finset (Finset α))
 
 lemma step_of_stopped {st : Finset (Finset α) × Finset α} (I : Finset α) (h : P.Stopped st.1) :
     P.step I st = st := by rw [step, if_pos h]
+
+/-- One round of the algorithm is one step of its interrogation. -/
+lemma step_eq (I : Finset α) (st : Finset (Finset α) × Finset α) :
+    P.step I st = P.interrogation.step I st := by
+  by_cases hs : P.Stopped st.1
+  · rw [step_of_stopped I hs, Interrogation.step_of_stop (Q := P.interrogation) hs]
+  · by_cases hL : (P.pivot st.1).2 ⊆ I
+    · rw [Interrogation.step_of_yes (Q := P.interrogation) hs hL, step, if_neg hs, newEdges,
+        if_pos hL, if_pos hL]
+      rfl
+    · rw [Interrogation.step_of_no (Q := P.interrogation) hs hL, step, if_neg hs, newEdges,
+        if_neg hL, if_neg hL]
+      rfl
+
+/-- The run of the algorithm is the run of its interrogation. -/
+lemma run_eq (I : Finset α) (𝓗₀ : Finset (Finset α)) (i : ℕ) :
+    P.run I 𝓗₀ i = P.interrogation.run I i (𝓗₀, ∅) := by
+  have h : P.step I = P.interrogation.step I := funext fun st => step_eq I st
+  rw [run, Interrogation.run, h]
 
 /-- The invariants maintained by the state of the algorithm. -/
 structure RunInv (P : Params α) (𝓗₀ : Finset (Finset α)) (I : Finset α)
@@ -719,18 +762,12 @@ lemma run_eq_of_stopped {i : ℕ} (h : P.Stopped (P.run I 𝓗₀ i).1) :
 /-- The fingerprint only grows. -/
 lemma fing_mono (I : Finset α) (𝓗₀ : Finset (Finset α)) {i j : ℕ} (hij : i ≤ j) :
     (P.run I 𝓗₀ i).2 ⊆ (P.run I 𝓗₀ j).2 := by
-  induction j with
-  | zero => rw [Nat.le_zero.1 hij]
-  | succ j ih =>
-    rcases Nat.lt_or_ge i (j + 1) with hlt | hge
-    · apply (ih (by omega)).trans
-      rw [run_succ, Params.step]
-      split
-      · exact Finset.Subset.refl _
-      · split
-        · exact Finset.subset_union_left
-        · exact Finset.Subset.refl _
-    · rw [Nat.le_antisymm hge hij]
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hij
+  have h : P.run I 𝓗₀ (i + k) = P.interrogation.run I k (P.run I 𝓗₀ i) := by
+    rw [run_eq, run_eq, Interrogation.run, Interrogation.run, add_comm i k,
+      Function.iterate_add_apply, Interrogation.run]
+  rw [h]
+  exact Interrogation.ans_mono_run P.interrogation I k _
 
 /-- **Termination** (Lemma 3.2): after `2 ^ |V| + 1` rounds the algorithm has stopped. -/
 lemma stopped_run (hp : 0 < P.p) (hp1 : P.p ≤ 1 / (8 * P.r ^ 2)) (hr : 1 ≤ P.r)
@@ -764,32 +801,20 @@ lemma run_congr (hp : 0 < P.p) (hp1 : P.p ≤ 1 / (8 * P.r ^ 2)) (hr : 1 ≤ P.r
     (hbase : P.RunInv 𝓗₀ I (𝓗₀, ∅)) (hbase' : P.RunInv 𝓗₀ I' (𝓗₀, ∅))
     (hS : (P.run I 𝓗₀ (P.V.powerset.card + 1)).2 = (P.run I' 𝓗₀ (P.V.powerset.card + 1)).2)
     (i : ℕ) : P.run I 𝓗₀ i = P.run I' 𝓗₀ i := by
-  induction i with
-  | zero => rfl
-  | succ i ih =>
-    rw [run_succ, run_succ, ih]
-    by_cases hstop : P.Stopped (P.run I' 𝓗₀ i).1
-    · rw [step_of_stopped I hstop, step_of_stopped I' hstop]
-    have hlt : i < P.V.powerset.card + 1 := by
-      by_contra hge
-      rw [run_eq_of_stopped (stopped_run hp hp1 hr hbase') (by omega)] at hstop
-      exact hstop (stopped_run hp hp1 hr hbase')
-    have hiff : (P.pivot (P.run I' 𝓗₀ i).1).2 ⊆ I ↔ (P.pivot (P.run I' 𝓗₀ i).1).2 ⊆ I' := by
-      constructor
-      · intro hLI
-        have hmem : (P.pivot (P.run I' 𝓗₀ i).1).2 ⊆ (P.run I 𝓗₀ (i + 1)).2 := by
-          rw [run_succ, ih, Params.step, if_neg hstop, if_pos hLI]
-          exact Finset.subset_union_right
-        exact ((hmem.trans (fing_mono I 𝓗₀ (by omega : i + 1 ≤ P.V.powerset.card + 1))).trans
-          hS.subset).trans (runInv_run hp hp1 hr hbase' _).fing_subset
-      · intro hLI
-        have hmem : (P.pivot (P.run I' 𝓗₀ i).1).2 ⊆ (P.run I' 𝓗₀ (i + 1)).2 := by
-          rw [run_succ, Params.step, if_neg hstop, if_pos hLI]
-          exact Finset.subset_union_right
-        exact ((hmem.trans (fing_mono I' 𝓗₀ (by omega : i + 1 ≤ P.V.powerset.card + 1))).trans
-          hS.symm.subset).trans (runInv_run hp hp1 hr hbase _).fing_subset
-    rw [Params.step, Params.step, if_neg hstop, if_neg hstop, newEdges, newEdges]
-    simp only [hiff]
+  have key : ∀ J : Finset α, P.RunInv 𝓗₀ J (𝓗₀, ∅) → ∀ k,
+      (P.run J 𝓗₀ k).2 ⊆ (P.run J 𝓗₀ (P.V.powerset.card + 1)).2 := by
+    intro J hJ k
+    rcases le_or_gt k (P.V.powerset.card + 1) with hk | hk
+    · exact fing_mono J 𝓗₀ hk
+    · rw [run_eq_of_stopped (stopped_run hp hp1 hr hJ) hk.le]
+  have hAI : (P.run I 𝓗₀ (P.V.powerset.card + 1)).2 ⊆ I :=
+    (runInv_run hp hp1 hr hbase _).fing_subset
+  have hAI' : (P.run I 𝓗₀ (P.V.powerset.card + 1)).2 ⊆ I' :=
+    hS.subset.trans (runInv_run hp hp1 hr hbase' _).fing_subset
+  rw [run_eq, run_eq]
+  exact Interrogation.run_congr (Q := P.interrogation) hAI hAI' i (𝓗₀, ∅)
+    (by rw [← run_eq]; exact key I hbase i)
+    (by rw [← run_eq]; exact (key I' hbase' i).trans hS.symm.subset)
 
 end run
 

@@ -27,7 +27,7 @@ its class, so the ambient vertex type is `G × Fin 3`.
   `R = ε⁻²`, `q` and `b` used in the application.
 -/
 
-open Finset
+open Finset HypergraphContainers
 open scoped Pointwise
 
 namespace AsymmetricContainers
@@ -541,8 +541,8 @@ lemma pindep_mem_indepSets {V₁ V₂ V₃ X₁ X₂ : Finset G} {m : ℕ} (hX1 
     (hm : (X₁ * X₂).card ≤ m) :
     pindep X₁ X₂ V₃ ∈ indepSets (pcls V₁ V₂ V₃) (phyp V₁ V₂ V₃) m := by
   classical
-  rw [mem_indepSets]
-  refine ⟨?_, ?_, ?_⟩
+  rw [mem_indepSets']
+  refine ⟨mem_indepFinsets.2 ⟨?_, ?_⟩, ?_⟩
   · intro x hx
     rw [pindep, mem_union, mem_union] at hx
     rw [Classes.all, mem_union]

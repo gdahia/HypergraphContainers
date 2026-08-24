@@ -30,8 +30,9 @@ status:
     hypergraph API, with the auxiliary notions expanded inline. Additionally formalizes the
     accompanying note "Asymmetric multipartite containers from covers": the multipartite
     asymmetric container lemma (Theorem 2.1), its r0 = 1 form (Corollary 3.2), and the
-    product-set container family of the additive application (Proposition 4.2). The
-    induced-4-cycle application of that note is not formalized.
+    product-set container family of the additive application (Proposition 4.2). Theorem 2.1 is
+    also restated through the project's container-family interface. The induced-4-cycle
+    application of that note is not formalized.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -77,6 +78,27 @@ status:
       description: >-
         Corollary 3.2 of the note: for r0 = 1 the fingerprint in the last class also has at most b
         vertices, which is the form used for sets with small product set.
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+    - declaration: AsymmetricContainers.exists_asymmetric_containerFamily
+      file: HypergraphContainers/Asymmetric/Family.lean
+      description: >-
+        Theorem 2.1 of the note, restated through the container-family interface: the traces of
+        the independent sets on the vertex classes, ordered componentwise by inclusion, admit a
+        ContainerFamily whose fingerprints are small and whose containers shrink a class.
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+    - declaration: AsymmetricContainers.exists_asymmetric_containerFamily_finset
+      file: HypergraphContainers/Asymmetric/Family.lean
+      description: >-
+        The same, transported along ContainerFamily.comap to a container family for the
+        independent sets themselves, ordered by inclusion.
       sorry_count: 0
       axioms:
         - propext
@@ -141,6 +163,10 @@ alignment:
     - source: Corollary 3.2 (note)
       lean: AsymmetricContainers.exists_asymmetric_containers_one
       module: HypergraphContainers.Asymmetric.Main
+      status: proved
+    - source: Theorem 2.1 (note)
+      lean: AsymmetricContainers.exists_asymmetric_containerFamily
+      module: HypergraphContainers.Asymmetric.Family
       status: proved
     - source: Proposition 4.2 (note)
       lean: AsymmetricContainers.exists_productSet_containers

@@ -22,13 +22,18 @@ class `C.Vl`; profiles are elements of `Prof n`.
 * `AsymmetricContainers.exists_asymmetric_containers` : the container lemma.
 -/
 
-open Finset
+open Finset HypergraphContainers
 
 namespace AsymmetricContainers
 
 variable {α : Type*} [DecidableEq α] {n : ℕ}
 
-/-- The independent sets of `𝓗` that miss at most `m` vertices of the last class. -/
+/-- The independent sets of `𝓗` that miss at most `m` vertices of the last class.
+
+Unlike `HypergraphContainers.indepFinsets`, this family is **not** downward closed: the slack
+condition `MissesFew` is upward closed in `I`, so shrinking a member can leave the family.  This
+is why the objects described by the container lemma are the *traces* of these sets on the classes
+rather than an order ideal. -/
 def indepSets (C : Classes α n) (𝓗 : Finset (Finset α)) (m : ℕ) : Finset (Finset α) :=
   C.all.powerset.filter fun I => (∀ E ∈ 𝓗, ¬ E ⊆ I) ∧ (C.Vl \ I).card ≤ m
 
@@ -36,6 +41,41 @@ lemma mem_indepSets {C : Classes α n} {𝓗 : Finset (Finset α)} {m : ℕ} {I 
     I ∈ indepSets C 𝓗 m ↔
       I ⊆ C.all ∧ (∀ E ∈ 𝓗, ¬ E ⊆ I) ∧ (C.Vl \ I).card ≤ m := by
   simp only [indepSets, mem_filter, mem_powerset]
+
+/-- The slack condition cutting down the independent sets described by the container lemma: `I`
+misses at most `m` vertices of the last class. -/
+def MissesFew (C : Classes α n) (m : ℕ) (I : Finset α) : Prop := (C.Vl \ I).card ≤ m
+
+lemma missesFew_mono {C : Classes α n} {m m' : ℕ} {I : Finset α} (h : m ≤ m')
+    (hI : MissesFew C m I) : MissesFew C m' I := le_trans hI h
+
+/-- `indepSets` is the `Finset` of independent sets of `𝓗` inside `C.all`, in the sense of
+`HypergraphContainers.indepFinsets`, that additionally satisfy the slack condition
+`MissesFew`. -/
+lemma mem_indepSets' {C : Classes α n} {𝓗 : Finset (Finset α)} {m : ℕ} {I : Finset α} :
+    I ∈ indepSets C 𝓗 m ↔ I ∈ indepFinsets C.all 𝓗 ∧ MissesFew C m I := by
+  simp only [mem_indepSets, mem_indepFinsets, MissesFew, and_assoc]
+
+lemma coe_indepSets (C : Classes α n) (𝓗 : Finset (Finset α)) (m : ℕ) :
+    ↑(indepSets C 𝓗 m) = {I ∈ indepFinsets C.all 𝓗 | MissesFew C m I} := by
+  ext I
+  rw [Finset.mem_coe, Set.mem_sep_iff, mem_indepSets']
+
+lemma indepFinsets_of_mem_indepSets {C : Classes α n} {𝓗 : Finset (Finset α)} {m : ℕ}
+    {I : Finset α} (h : I ∈ indepSets C 𝓗 m) : I ∈ indepFinsets C.all 𝓗 := (mem_indepSets'.1 h).1
+
+lemma missesFew_of_mem_indepSets {C : Classes α n} {𝓗 : Finset (Finset α)} {m : ℕ} {I : Finset α}
+    (h : I ∈ indepSets C 𝓗 m) : MissesFew C m I := (mem_indepSets'.1 h).2
+
+/-- `indepSets` is antitone in the hypergraph. -/
+lemma indepSets_mono {C : Classes α n} {𝓗 𝓖 : Finset (Finset α)} {m : ℕ} (h : 𝓗 ⊆ 𝓖) :
+    indepSets C 𝓖 m ⊆ indepSets C 𝓗 m := fun _ hI ↦
+  mem_indepSets'.2 ⟨indepFinsets_mono h (mem_indepSets'.1 hI).1, (mem_indepSets'.1 hI).2⟩
+
+/-- `indepSets` is monotone in the slack. -/
+lemma indepSets_mono_m {C : Classes α n} {𝓗 : Finset (Finset α)} {m m' : ℕ} (h : m ≤ m') :
+    indepSets C 𝓗 m ⊆ indepSets C 𝓗 m' := fun _ hI ↦
+  mem_indepSets'.2 ⟨(mem_indepSets'.1 hI).1, missesFew_mono h (mem_indepSets'.1 hI).2⟩
 
 /-- The shrink `δ = min {1/2, γ_k / R}` produced by the container lemma, with
 `γ_k = 2 ^ (-12 k²)` and `k = r + r₀ - 1 = n + r₀`. -/
@@ -153,10 +193,8 @@ theorem exists_asymmetric_containers {r₀ : ℕ} (C : Classes α n) (hr₀ : 1 
     rw [hc, Nat.mul_zero, Nat.le_zero] at hzcard
     exact absurd (card_pos.2 h𝓗) (by rw [hzcard]; exact lt_irrefl 0)
   -- the descent attached to an independent set
-  set Dsc : Finset α → Descent α n := fun I => ⟨C, I, b, m, q, (Pn : ℝ) * R, 𝓗z, z⟩ with hDscdef
-  have hsame : ∀ I J : Finset α, Descent.SameDesc (Dsc I) (Dsc J) :=
-    fun I J => ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  have hDok : ∀ I ∈ indepSets C 𝓗 m, (Dsc I).Ok := by
+  set Dsc : Descent α n := ⟨C, b, m, q, (Pn : ℝ) * R, 𝓗z, z⟩ with hDscdef
+  have hDok : ∀ I ∈ indepSets C 𝓗 m, Dsc.Ok I := by
     intro I hI
     obtain ⟨hIall, hIindep, hIm⟩ := mem_indepSets.1 hI
     refine ⟨hb, hbV, hbm, hq, hqm, by positivity, h𝓗zne,
@@ -194,7 +232,7 @@ theorem exists_asymmetric_containers {r₀ : ℕ} (C : Classes α n) (hr₀ : 1 
           ((b : ℝ) * ((m : ℝ) ^ (C.pf T).2 * ∏ i ∈ (C.pf T).1, ((C.V i).card : ℝ))) := by
         positivity
       positivity
-    change _ ≤ (Dsc I).Phi (C.pf T)
+    change _ ≤ Dsc.Phi (C.pf T)
     rw [Descent.Phi, Descent.wt]
     calc R * 𝓗.card * (b : ℝ) ^ sz (C.pf T) /
           ((b : ℝ) * ((m : ℝ) ^ (C.pf T).2 * ∏ i ∈ (C.pf T).1, ((C.V i).card : ℝ))) *
@@ -206,12 +244,12 @@ theorem exists_asymmetric_containers {r₀ : ℕ} (C : Classes α n) (hr₀ : 1 
             ((b : ℝ) * ((m : ℝ) ^ (C.pf T).2 * ∏ i ∈ (C.pf T).1, ((C.V i).card : ℝ))) *
             (if 0 < (C.pf T).2 then (m : ℝ) / q else 1)) :=
           mul_le_mul_of_nonneg_right hbase hrest
-      _ = (Dsc I).R * (Dsc I).Hz.card * (b : ℝ) ^ sz (C.pf T) /
+      _ = Dsc.R * Dsc.Hz.card * (b : ℝ) ^ sz (C.pf T) /
             ((b : ℝ) * ((m : ℝ) ^ (C.pf T).2 * ∏ i ∈ (C.pf T).1, ((C.V i).card : ℝ))) *
             (if 0 < (C.pf T).2 then (m : ℝ) / q else 1) := by
           simp only [hDscdef]; ring
   -- the initial invariants
-  have hDInv : ∀ I ∈ indepSets C 𝓗 m, (Dsc I).DInv [] (coords z) ∅ 𝓗z := by
+  have hDInv : ∀ I ∈ indepSets C 𝓗 m, Dsc.DInv I [] (coords z) ∅ 𝓗z := by
     intro I hI
     refine ⟨Compat.nil _, proper_coords z, sorted_coords z, ?_, ?_, subset_rfl, ?_, ?_, ?_,
       empty_subset _, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -232,8 +270,8 @@ theorem exists_asymmetric_containers {r₀ : ℕ} (C : Classes α n) (hr₀ : 1 
     · intro i hi; rw [empty_inter] at hi; simp at hi
     · intro hi; rw [empty_inter] at hi; simp at hi
   set out : Finset α → Finset α × Coord n × Finset α :=
-    fun I => (Dsc I).descend [] (coords z) ∅ 𝓗z with houtdef
-  have hDOut : ∀ I ∈ indepSets C 𝓗 m, (Dsc I).DOut ∅ (out I) :=
+    fun I => Dsc.descend I [] (coords z) ∅ 𝓗z with houtdef
+  have hDOut : ∀ I ∈ indepSets C 𝓗 m, Dsc.DOut I ∅ (out I) :=
     fun I hI => Descent.descend_spec (hDok I hI) (coords z) [] ∅ 𝓗z (hDInv I hI)
   -- the constant in the shrink
   have hk1 : 1 ≤ n + r₀ := le_trans hr₀ (Nat.le_add_left _ _)
@@ -249,12 +287,12 @@ theorem exists_asymmetric_containers {r₀ : ℕ} (C : Classes α n) (hr₀ : 1 
           Nat.mul_le_mul (le_refl _) hPnle
       _ = 2 ^ (1 + (sz z + 4) * sz z + (n + r₀)) := by rw [← pow_add]
       _ ≤ 2 ^ (12 * (n + r₀) ^ 2) := Nat.pow_le_pow_right (by norm_num) hexp
-  have hLam : ∀ I : Finset α, (2 : ℝ) * (4 * (Dsc I).kap) ^ (Dsc I).kk * (Dsc I).R
+  have hLam : ∀ I : Finset α, (2 : ℝ) * (4 * Dsc.kap) ^ Dsc.kk * Dsc.R
       ≤ 2 ^ (12 * (n + r₀) ^ 2) * R := by
     intro I
-    have hkap : (Dsc I).kap = (2 : ℝ) ^ (sz z + 2) := rfl
-    have hkk : (Dsc I).kk = sz z := rfl
-    have hRR : (Dsc I).R = (Pn : ℝ) * R := rfl
+    have hkap : Dsc.kap = (2 : ℝ) ^ (sz z + 2) := rfl
+    have hkk : Dsc.kk = sz z := rfl
+    have hRR : Dsc.R = (Pn : ℝ) * R := rfl
     have h1 : (4 : ℝ) * (2 : ℝ) ^ (sz z + 2) = 2 ^ (sz z + 4) := by
       rw [pow_add, pow_add]; ring
     have hcast : ((2 : ℝ) ^ (1 + (sz z + 4) * sz z)) * (Pn : ℝ)
@@ -267,30 +305,30 @@ theorem exists_asymmetric_containers {r₀ : ℕ} (C : Classes α n) (hr₀ : 1 
       _ ≤ (2 : ℝ) ^ (12 * (n + r₀) ^ 2) * R := mul_le_mul_of_nonneg_right hcast hR.le
   -- the shrink at the stopped coordinate
   have hshrink : ∀ I ∈ indepSets C 𝓗 m,
-      shrinkConst n r₀ R * ((Dsc I).w' (out I).2.1 : ℝ) ≤ ((out I).2.2.card : ℝ) := by
+      shrinkConst n r₀ R * (Dsc.w' (out I).2.1 : ℝ) ≤ ((out I).2.2.card : ℝ) := by
     intro I hI
     have hsh := (hDOut I hI).shrink
-    have hΛpos : (0 : ℝ) < 2 * (4 * (Dsc I).kap) ^ (Dsc I).kk * (Dsc I).R := by
-      have h1 : (0 : ℝ) < (Dsc I).kap := (Dsc I).kap_pos
-      have h2 : (0 : ℝ) < (Dsc I).R := by
+    have hΛpos : (0 : ℝ) < 2 * (4 * Dsc.kap) ^ Dsc.kk * Dsc.R := by
+      have h1 : (0 : ℝ) < Dsc.kap := Dsc.kap_pos
+      have h2 : (0 : ℝ) < Dsc.R := by
         change (0 : ℝ) < (Pn : ℝ) * R
         have : (0 : ℝ) < (Pn : ℝ) := by exact_mod_cast hPnpos
         positivity
       positivity
     have hbig : (0 : ℝ) < 2 ^ (12 * (n + r₀) ^ 2) * R := by positivity
-    have hδ : shrinkConst n r₀ R ≤ 1 / (2 * (4 * (Dsc I).kap) ^ (Dsc I).kk * (Dsc I).R) :=
+    have hδ : shrinkConst n r₀ R ≤ 1 / (2 * (4 * Dsc.kap) ^ Dsc.kk * Dsc.R) :=
       le_trans (min_le_right _ _) (one_div_le_one_div_of_le hΛpos (hLam I))
-    have hwnn : (0 : ℝ) ≤ ((Dsc I).w' (out I).2.1 : ℝ) := by positivity
-    calc shrinkConst n r₀ R * ((Dsc I).w' (out I).2.1 : ℝ)
-        ≤ (1 / (2 * (4 * (Dsc I).kap) ^ (Dsc I).kk * (Dsc I).R)) *
-            ((Dsc I).w' (out I).2.1 : ℝ) := mul_le_mul_of_nonneg_right hδ hwnn
-      _ = ((Dsc I).w' (out I).2.1 : ℝ) / (2 * (4 * (Dsc I).kap) ^ (Dsc I).kk * (Dsc I).R) := by
+    have hwnn : (0 : ℝ) ≤ (Dsc.w' (out I).2.1 : ℝ) := by positivity
+    calc shrinkConst n r₀ R * (Dsc.w' (out I).2.1 : ℝ)
+        ≤ (1 / (2 * (4 * Dsc.kap) ^ Dsc.kk * Dsc.R)) *
+            (Dsc.w' (out I).2.1 : ℝ) := mul_le_mul_of_nonneg_right hδ hwnn
+      _ = (Dsc.w' (out I).2.1 : ℝ) / (2 * (4 * Dsc.kap) ^ Dsc.kk * Dsc.R) := by
           ring
       _ ≤ ((out I).2.2.card : ℝ) := by
           rw [div_le_iff₀ hΛpos]
-          calc ((Dsc I).w' (out I).2.1 : ℝ)
-              ≤ 2 * (4 * (Dsc I).kap) ^ (Dsc I).kk * (Dsc I).R * ((out I).2.2.card : ℝ) := hsh
-            _ = ((out I).2.2.card : ℝ) * (2 * (4 * (Dsc I).kap) ^ (Dsc I).kk * (Dsc I).R) := by
+          calc (Dsc.w' (out I).2.1 : ℝ)
+              ≤ 2 * (4 * Dsc.kap) ^ Dsc.kk * Dsc.R * ((out I).2.2.card : ℝ) := hsh
+            _ = ((out I).2.2.card : ℝ) * (2 * (4 * Dsc.kap) ^ Dsc.kk * Dsc.R) := by
                 ring
   -- the fingerprint and the containers
   set g : Finset α → (Fin n → Finset α) × Finset α :=
@@ -304,7 +342,7 @@ theorem exists_asymmetric_containers {r₀ : ℕ} (C : Classes α n) (hr₀ : 1 
     have heq : (out I).1 = (out J).1 :=
       eq_of_inter_eq (hPI.trans (mem_indepSets.1 hI).1) (hPJ.trans (mem_indepSets.1 hJ).1)
         (fun i => congrFun (congrArg Prod.fst hgIJ) i) (congrArg Prod.snd hgIJ)
-    exact Descent.descend_congr (hsame I J) hPI (by rw [heq]; exact hPJ) (coords z) [] ∅ 𝓗z
+    exact Descent.descend_congr hPI (by rw [heq]; exact hPJ) (coords z) [] ∅ 𝓗z
       subset_rfl (by rw [← heq])
   set f : ((Fin n → Finset α) × Finset α) → (Fin n → Finset α) × Finset α :=
     fun S => if h : ∃ I ∈ indepSets C 𝓗 m, g I = S then

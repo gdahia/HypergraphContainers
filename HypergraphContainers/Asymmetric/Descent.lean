@@ -18,9 +18,12 @@ produced by the container lemma.
 
 ## Main definitions
 
-* `AsymmetricContainers.Descent` bundles the data of the descent.
-* `Descent.descend` is the descent itself.
-* `Descent.DInv` collects the invariants carried between rounds.
+* `AsymmetricContainers.Descent` bundles the data of a descent.  Like `Round`, it never mentions
+  the independent set: that is an argument to `Descent.descend`, which is what makes the outcome
+  a function of the fingerprint, `Descent.descend_congr`.
+* `Descent.descend` is the descent itself, run against a given independent set.
+* `Descent.Ok I` collects the hypotheses of the descent and `Descent.DInv I` the invariants
+  carried between rounds, both relative to the independent set `I`.
 -/
 
 open Finset
@@ -67,15 +70,15 @@ lemma sz_lev_cons {c : Coord n} {L : List (Coord n)} (h : Proper (c :: L)) :
 lemma sz_mono {y z : Prof n} (h : y ≤ z) : sz y ≤ sz z :=
   Nat.add_le_add (card_le_card h.1) h.2
 
-/-- The data of an ordered cover descent. -/
+/-- The data of an ordered cover descent.  It never mentions the independent set being described:
+that is an argument to `Descent.descend`, and is what makes the descent a function of the
+fingerprint it produces. -/
 structure Descent (α : Type*) [DecidableEq α] (n : ℕ) where
   /-- The vertex classes. -/
   C : Classes α n
-  /-- The independent set being described. -/
-  I : Finset α
   /-- The fingerprint budget of a round. -/
   b : ℕ
-  /-- The bound on the number of vertices of the last class outside `I`. -/
+  /-- The bound on the number of vertices of the last class outside the independent set. -/
   m : ℕ
   /-- The parameter measuring the shrink in the last class. -/
   q : ℕ
@@ -130,8 +133,116 @@ noncomputable def beta (D : Descent α n) : List (Coord n) → ℝ
 @[simp] lemma beta_cons (c : Coord n) (L : List (Coord n)) :
     D.beta (c :: L) = ((D.b : ℝ) / (2 * D.kap * D.w c)) * D.beta L := rfl
 
+/-! ### The descent -/
+
+/-- The set that every remainder is required to meet at a round: the queried class for an early
+coordinate, and the part of the last class outside `I` for the last coordinate. -/
+def hitOf (I : Finset α) : Coord n → Finset α
+  | some i => D.C.V i
+  | none => D.C.Vl \ I
+
+@[simp] lemma hitOf_some (I : Finset α) (i : Fin n) : D.hitOf I (some i) = D.C.V i := rfl
+@[simp] lemma hitOf_none (I : Finset α) : D.hitOf I none = D.C.Vl \ I := rfl
+
+/-- The round performed at one step of the descent. -/
+noncomputable def mkRound (c : Coord n) (consumed rest : List (Coord n)) (P : Finset α)
+    (𝓖 : Finset (Finset α)) : Round α n where
+  C := D.C
+  c := c
+  P := P
+  b := D.b
+  m := D.m
+  xnew := lev rest
+  Dold := D.Dsq consumed
+  Dnew := D.Dsq (c :: consumed)
+  G0 := 𝓖
+
+section
+variable (c : Coord n) (consumed rest : List (Coord n)) (P : Finset α)
+  (𝓖 : Finset (Finset α))
+
+@[simp] lemma mkRound_C : (D.mkRound c consumed rest P 𝓖).C = D.C := rfl
+@[simp] lemma mkRound_c : (D.mkRound c consumed rest P 𝓖).c = c := rfl
+@[simp] lemma mkRound_P : (D.mkRound c consumed rest P 𝓖).P = P := rfl
+@[simp] lemma mkRound_b : (D.mkRound c consumed rest P 𝓖).b = D.b := rfl
+@[simp] lemma mkRound_m : (D.mkRound c consumed rest P 𝓖).m = D.m := rfl
+@[simp] lemma mkRound_xnew : (D.mkRound c consumed rest P 𝓖).xnew = lev rest := rfl
+@[simp] lemma mkRound_Dold : (D.mkRound c consumed rest P 𝓖).Dold = D.Dsq consumed := rfl
+@[simp] lemma mkRound_Dnew : (D.mkRound c consumed rest P 𝓖).Dnew = D.Dsq (c :: consumed) := rfl
+@[simp] lemma mkRound_G0 : (D.mkRound c consumed rest P 𝓖).G0 = 𝓖 := rfl
+
+end
+
+open scoped Classical in
+/-- The descent, answered by the independent set `I`: run rounds along `rest`, retaining the
+outcome as long as it keeps a `β` fraction of the edges, and stopping at the first round where it
+does not.  It returns the accumulated fingerprint, the coordinate at which it stopped, and the
+negative answers there. -/
+noncomputable def descend (I : Finset α) :
+    List (Coord n) → List (Coord n) → Finset α → Finset (Finset α) →
+      Finset α × Coord n × Finset α
+  | _, [], P, _ => (P, none, ∅)
+  | consumed, c :: rest, P, 𝓖 =>
+      if D.beta (c :: consumed) * D.Hz.card ≤
+          (((D.mkRound c consumed rest P 𝓖).final I).G.card : ℝ) then
+        descend I (c :: consumed) rest (P ∪ ((D.mkRound c consumed rest P 𝓖).final I).S)
+          ((D.mkRound c consumed rest P 𝓖).final I).G
+      else (P ∪ ((D.mkRound c consumed rest P 𝓖).final I).S, c,
+        ((D.mkRound c consumed rest P 𝓖).final I).W)
+
+lemma descend_sub (I : Finset α) : ∀ (rest consumed : List (Coord n)) (P : Finset α)
+    (𝓖 : Finset (Finset α)), P ⊆ (D.descend I consumed rest P 𝓖).1 := by
+  intro rest
+  induction rest with
+  | nil => intro consumed P 𝓖; rw [descend]
+  | cons c rest ih =>
+      intro consumed P 𝓖
+      rw [descend]
+      split_ifs
+      · exact subset_union_left.trans (ih _ _ _)
+      · exact subset_union_left
+
+/-! ### Determinacy: the descent is a function of the fingerprint -/
+
+variable {D}
+
+/-- **Determinacy**: the descent depends on the independent set only through the fingerprint it
+produces. -/
+lemma descend_congr {I I' A : Finset α} (hAI : A ⊆ I) (hAI' : A ⊆ I') :
+    ∀ (rest consumed : List (Coord n)) (P : Finset α) (𝓖 : Finset (Finset α)),
+      (D.descend I consumed rest P 𝓖).1 ⊆ A → (D.descend I' consumed rest P 𝓖).1 ⊆ A →
+      D.descend I consumed rest P 𝓖 = D.descend I' consumed rest P 𝓖 := by
+  intro rest
+  induction rest with
+  | nil => intro consumed P 𝓖 _ _; rw [descend, descend]
+  | cons c rest ih =>
+      intro consumed P 𝓖 hA hA'
+      have hSA : ((D.mkRound c consumed rest P 𝓖).final I).S ⊆ A := by
+        intro u hu
+        refine hA ?_
+        rw [descend]
+        split_ifs
+        · exact D.descend_sub I rest (c :: consumed) _ _ (mem_union_right _ hu)
+        · exact mem_union_right _ hu
+      have hSA' : ((D.mkRound c consumed rest P 𝓖).final I').S ⊆ A := by
+        intro u hu
+        refine hA' ?_
+        rw [descend]
+        split_ifs
+        · exact D.descend_sub I' rest (c :: consumed) _ _ (mem_union_right _ hu)
+        · exact mem_union_right _ hu
+      have hfin := Round.final_congr (Ω := D.mkRound c consumed rest P 𝓖) hAI hAI' hSA hSA'
+      rw [descend] at hA ⊢
+      rw [descend] at hA' ⊢
+      rw [hfin] at hA ⊢
+      split_ifs at hA hA' ⊢ with hcond
+      · exact ih _ _ _ hA hA'
+      · rfl
+
+variable (D)
+
 /-- The hypotheses of the descent. -/
-structure Ok (D : Descent α n) : Prop where
+structure Ok (D : Descent α n) (I : Finset α) : Prop where
   /-- The fingerprint budget is positive. -/
   hb : 1 ≤ D.b
   /-- The budget does not exceed the size of an early class. -/
@@ -153,33 +264,33 @@ structure Ok (D : Descent α n) : Prop where
   /-- All edges have profile `z`. -/
   Hz_prof : ∀ E ∈ D.Hz, D.C.pf E = D.z
   /-- `I` is independent. -/
-  indep : ∀ E ∈ D.Hz, ¬ E ⊆ D.I
+  indep : ∀ E ∈ D.Hz, ¬ E ⊆ I
   /-- `I` misses at most `m` vertices of the last class. -/
-  Im : (D.C.Vl \ D.I).card ≤ D.m
+  Im : (D.C.Vl \ I).card ≤ D.m
   /-- The degree condition. -/
   degb : ∀ T ⊆ D.C.all, D.C.Thin T → T.Nonempty → D.C.pf T ≤ D.z →
     (deg D.Hz ∅ T : ℝ) ≤ D.Phi (D.C.pf T)
 
 /-! ### The degree bound along the path -/
 
-variable {D}
+variable {D} {I : Finset α}
 
-lemma w_pos (hD : D.Ok) (c : Coord n) : 0 < D.w c := by
+lemma w_pos (hD : D.Ok I) (c : Coord n) : 0 < D.w c := by
   cases c with
   | some i => exact lt_of_lt_of_le hD.hb (hD.hbV i)
   | none => exact lt_of_lt_of_le hD.hb hD.hbm
 
-lemma w'_pos (hD : D.Ok) (c : Coord n) : 0 < D.w' c := by
+lemma w'_pos (hD : D.Ok I) (c : Coord n) : 0 < D.w' c := by
   cases c with
   | some i => exact lt_of_lt_of_le hD.hb (hD.hbV i)
   | none => exact hD.hq
 
-lemma wt_pos (hD : D.Ok) (y : Prof n) : 0 < D.wt y := by
+lemma wt_pos (hD : D.Ok I) (y : Prof n) : 0 < D.wt y := by
   refine mul_pos (pow_pos ?_ _) (Finset.prod_pos fun i _ => ?_)
   · exact_mod_cast lt_of_lt_of_le hD.hb hD.hbm
   · exact_mod_cast lt_of_lt_of_le hD.hb (hD.hbV i)
 
-lemma wt_addC (_hD : D.Ok) {c : Coord n} {y : Prof n} (hc : ∀ i, c = some i → i ∉ y.1) :
+lemma wt_addC (_hD : D.Ok I) {c : Coord n} {y : Prof n} (hc : ∀ i, c = some i → i ∉ y.1) :
     D.wt (addC c y) = (D.w c : ℝ) * D.wt y := by
   cases c with
   | some i =>
@@ -192,7 +303,7 @@ lemma wt_addC (_hD : D.Ok) {c : Coord n} {y : Prof n} (hc : ∀ i, c = some i �
       simp only [w, Classes.wc_none]
       ring
 
-lemma Phi_nonneg (hD : D.Ok) (y : Prof n) : 0 ≤ D.Phi y := by
+lemma Phi_nonneg (hD : D.Ok I) (y : Prof n) : 0 ≤ D.Phi y := by
   have h1 : (0 : ℝ) < D.b := by exact_mod_cast hD.hb
   have h2 := wt_pos hD y
   have h3 : (0 : ℝ) ≤ D.R * D.Hz.card * (D.b : ℝ) ^ sz y / ((D.b : ℝ) * D.wt y) :=
@@ -204,7 +315,7 @@ lemma Phi_nonneg (hD : D.Ok) (y : Prof n) : 0 ≤ D.Phi y := by
     positivity
   · linarith
 
-lemma PhiP_nonneg (hD : D.Ok) (y : Prof n) : 0 ≤ D.PhiP y := by
+lemma PhiP_nonneg (hD : D.Ok I) (y : Prof n) : 0 ≤ D.PhiP y := by
   have h1 : (0 : ℝ) < D.b := by exact_mod_cast hD.hb
   have h2 := wt_pos hD y
   have h3 : (0 : ℝ) ≤ D.R * D.Hz.card * (D.b : ℝ) ^ sz y / ((D.b : ℝ) * D.wt y) :=
@@ -214,7 +325,7 @@ lemma PhiP_nonneg (hD : D.Ok) (y : Prof n) : 0 ≤ D.PhiP y := by
   have : (0 : ℝ) ≤ (D.m : ℝ) / D.q := by positivity
   positivity
 
-lemma Phi_le_PhiP (hD : D.Ok) (y : Prof n) : D.Phi y ≤ D.PhiP y := by
+lemma Phi_le_PhiP (hD : D.Ok I) (y : Prof n) : D.Phi y ≤ D.PhiP y := by
   have h1 : (0 : ℝ) < D.b := by exact_mod_cast hD.hb
   have h2 := wt_pos hD y
   have hq : (0 : ℝ) < D.q := by exact_mod_cast hD.hq
@@ -228,7 +339,7 @@ lemma Phi_le_PhiP (hD : D.Ok) (y : Prof n) : D.Phi y ≤ D.PhiP y := by
   · exact le_rfl
   · nlinarith [h3, hmq]
 
-lemma PhiP_addC (hD : D.Ok) {c : Coord n} {y : Prof n} (hc : ∀ i, c = some i → i ∉ y.1) :
+lemma PhiP_addC (hD : D.Ok I) {c : Coord n} {y : Prof n} (hc : ∀ i, c = some i → i ∉ y.1) :
     D.PhiP (addC c y) = ((D.b : ℝ) / D.w c) * D.PhiP y := by
   have hbne : (D.b : ℝ) ≠ 0 := by
     have : (0 : ℝ) < D.b := by exact_mod_cast hD.hb
@@ -244,7 +355,7 @@ lemma PhiP_addC (hD : D.Ok) {c : Coord n} {y : Prof n} (hc : ∀ i, c = some i �
   rw [PhiP, PhiP, hsz, wt_addC hD hc, pow_succ]
   field_simp
 
-lemma Phi_addC_some (hD : D.Ok) {i : Fin n} {y : Prof n} (hi : i ∉ y.1) :
+lemma Phi_addC_some (hD : D.Ok I) {i : Fin n} {y : Prof n} (hi : i ∉ y.1) :
     D.Phi (addC (some i) y) = ((D.b : ℝ) / D.w (some i)) * D.Phi y := by
   have hbne : (D.b : ℝ) ≠ 0 := by
     have : (0 : ℝ) < D.b := by exact_mod_cast hD.hb
@@ -273,10 +384,10 @@ lemma prodW_eq_beta (L : List (Coord n)) :
 
 variable {D}
 
-lemma Dsq_nonneg (hD : D.Ok) (L : List (Coord n)) (y : Prof n) : 0 ≤ D.Dsq L y :=
+lemma Dsq_nonneg (hD : D.Ok I) (L : List (Coord n)) (y : Prof n) : 0 ≤ D.Dsq L y :=
   Dseq_nonneg hD.hb (w_pos hD) (Phi_nonneg hD) L y
 
-lemma Phi_single_some (hD : D.Ok) (i : Fin n) :
+lemma Phi_single_some (hD : D.Ok I) (i : Fin n) :
     D.Phi (addC (some i) (∅, 0)) = D.R * D.Hz.card / D.w' (some i) := by
   have hbne : (D.b : ℝ) ≠ 0 := by
     have : (0 : ℝ) < D.b := by exact_mod_cast hD.hb
@@ -292,7 +403,7 @@ lemma Phi_single_some (hD : D.Ok) (i : Fin n) :
   norm_num
   field_simp
 
-lemma PhiP_single_none (hD : D.Ok) :
+lemma PhiP_single_none (hD : D.Ok I) :
     D.PhiP (addC none (∅, 0) : Prof n) = D.R * D.Hz.card / D.w' none := by
   have hbne : (D.b : ℝ) ≠ 0 := by
     have : (0 : ℝ) < D.b := by exact_mod_cast hD.hb
@@ -310,7 +421,7 @@ lemma PhiP_single_none (hD : D.Ok) :
   field_simp
 
 /-- The first degree ceiling at the currently lowered coordinate. -/
-lemma Dsq_single_le (hD : D.Ok) {c : Coord n} {L : List (Coord n)}
+lemma Dsq_single_le (hD : D.Ok I) {c : Coord n} {L : List (Coord n)}
     (hcompat : Compat L (addC c (∅, 0))) (hall : ∀ i, c = some i → ∀ c' ∈ L, c' ≠ none) :
     D.Dsq L (addC c (∅, 0)) ≤ 2 ^ L.length * prodW D.b D.w L * (D.R * D.Hz.card / D.w' c) := by
   cases hc : c with
@@ -336,69 +447,13 @@ lemma Dsq_single_le (hD : D.Ok) {c : Coord n} {L : List (Coord n)}
         (Phi_le_PhiP hD) L (addC none (∅, 0)) hcompat (fun _ _ => trivial)
       rwa [PhiP_single_none hD] at this
 
-/-! ### The descent -/
+/-! ### The invariants of the descent -/
 
 variable (D)
 
-/-- The set that every remainder is required to meet at a round: the queried class for an early
-coordinate, and the part of the last class outside `I` for the last coordinate. -/
-def hitOf : Coord n → Finset α
-  | some i => D.C.V i
-  | none => D.C.Vl \ D.I
-
-@[simp] lemma hitOf_some (i : Fin n) : D.hitOf (some i) = D.C.V i := rfl
-@[simp] lemma hitOf_none : D.hitOf none = D.C.Vl \ D.I := rfl
-
-/-- The round performed at one step of the descent. -/
-noncomputable def mkRound (c : Coord n) (consumed rest : List (Coord n)) (P : Finset α)
-    (𝓖 : Finset (Finset α)) : Round α n where
-  C := D.C
-  c := c
-  P := P
-  I := D.I
-  b := D.b
-  m := D.m
-  xnew := lev rest
-  Dold := D.Dsq consumed
-  Dnew := D.Dsq (c :: consumed)
-  G0 := 𝓖
-  Hit := D.hitOf c
-
-section
-variable (c : Coord n) (consumed rest : List (Coord n)) (P : Finset α) (𝓖 : Finset (Finset α))
-
-@[simp] lemma mkRound_C : (D.mkRound c consumed rest P 𝓖).C = D.C := rfl
-@[simp] lemma mkRound_c : (D.mkRound c consumed rest P 𝓖).c = c := rfl
-@[simp] lemma mkRound_P : (D.mkRound c consumed rest P 𝓖).P = P := rfl
-@[simp] lemma mkRound_I : (D.mkRound c consumed rest P 𝓖).I = D.I := rfl
-@[simp] lemma mkRound_b : (D.mkRound c consumed rest P 𝓖).b = D.b := rfl
-@[simp] lemma mkRound_m : (D.mkRound c consumed rest P 𝓖).m = D.m := rfl
-@[simp] lemma mkRound_xnew : (D.mkRound c consumed rest P 𝓖).xnew = lev rest := rfl
-@[simp] lemma mkRound_Dold : (D.mkRound c consumed rest P 𝓖).Dold = D.Dsq consumed := rfl
-@[simp] lemma mkRound_Dnew : (D.mkRound c consumed rest P 𝓖).Dnew = D.Dsq (c :: consumed) := rfl
-@[simp] lemma mkRound_G0 : (D.mkRound c consumed rest P 𝓖).G0 = 𝓖 := rfl
-@[simp] lemma mkRound_Hit : (D.mkRound c consumed rest P 𝓖).Hit = D.hitOf c := rfl
-
-end
-
-open scoped Classical in
-/-- The descent: run rounds along `rest`, retaining the outcome as long as it keeps a `β`
-fraction of the edges, and stopping at the first round where it does not.  It returns the
-accumulated fingerprint, the coordinate at which it stopped, and the negative answers there. -/
-noncomputable def descend :
-    List (Coord n) → List (Coord n) → Finset α → Finset (Finset α) →
-      Finset α × Coord n × Finset α
-  | _, [], P, _ => (P, none, ∅)
-  | consumed, c :: rest, P, 𝓖 =>
-      if D.beta (c :: consumed) * D.Hz.card ≤
-          (((D.mkRound c consumed rest P 𝓖).final).G.card : ℝ) then
-        descend (c :: consumed) rest (P ∪ ((D.mkRound c consumed rest P 𝓖).final).S)
-          ((D.mkRound c consumed rest P 𝓖).final).G
-      else (P ∪ ((D.mkRound c consumed rest P 𝓖).final).S, c,
-        ((D.mkRound c consumed rest P 𝓖).final).W)
-
 /-- The invariants carried from round to round. -/
-structure DInv (consumed restFull : List (Coord n)) (P : Finset α)
+structure DInv (I : Finset α) (consumed restFull : List (Coord n))
+    (P : Finset α)
     (𝓖 : Finset (Finset α)) : Prop where
   /-- The consumed coordinates are distinct and disjoint from the remaining ones. -/
   compat : Compat consumed (lev restFull)
@@ -420,7 +475,7 @@ structure DInv (consumed restFull : List (Coord n)) (P : Finset α)
   /-- A `β` fraction of the edges has been retained. -/
   big : D.beta consumed * D.Hz.card ≤ (𝓖.card : ℝ)
   /-- The fingerprint lies in `I`. -/
-  PI : P ⊆ D.I
+  PI : P ⊆ I
   /-- Classes not yet queried carry no fingerprint. -/
   fresh : ∀ i ∈ (lev restFull).1, P ∩ D.C.V i = ∅
   /-- Each early class carries at most `b` fingerprint vertices. -/
@@ -436,9 +491,9 @@ structure DInv (consumed restFull : List (Coord n)) (P : Finset α)
 
 variable {D}
 
-lemma mkRound_ok (hD : D.Ok) {c : Coord n} {consumed rest : List (Coord n)} {P : Finset α}
-    {𝓖 : Finset (Finset α)} (hinv : D.DInv consumed (c :: rest) P 𝓖) :
-    (D.mkRound c consumed rest P 𝓖).Ok := by
+lemma mkRound_ok (hD : D.Ok I) {c : Coord n} {consumed rest : List (Coord n)} {P : Finset α}
+    {𝓖 : Finset (Finset α)} (hinv : D.DInv I consumed (c :: rest) P 𝓖) :
+    (D.mkRound c consumed rest P 𝓖).Ok (D.hitOf I c) := by
   constructor
   case c_notMem =>
       simp only [mkRound_c, mkRound_xnew]
@@ -465,17 +520,17 @@ lemma mkRound_ok (hD : D.Ok) {c : Coord n} {consumed rest : List (Coord n)} {P :
       have := hinv.prof E hE
       rwa [lev_cons] at this
   case Hit_subset =>
-      simp only [mkRound_Hit, mkRound_C, mkRound_c]
+      simp only [mkRound_C, mkRound_c]
       cases c with
       | some i => exact subset_rfl
       | none => exact sdiff_subset
   case Hit_card =>
-      simp only [mkRound_Hit, mkRound_C, mkRound_c, mkRound_m]
+      simp only [mkRound_C, mkRound_c, mkRound_m]
       cases c with
       | some i => exact le_rfl
       | none => exact hD.Im
   case G0_meets =>
-      simp only [mkRound_G0, mkRound_P, mkRound_Hit]
+      simp only [mkRound_G0, mkRound_P]
       intro E hE
       cases c with
       | some i =>
@@ -507,7 +562,7 @@ lemma mkRound_ok (hD : D.Ok) {c : Coord n} {consumed rest : List (Coord n)} {P :
               have hmem : i ∈ (D.C.pf (E \ P)).1 := D.C.mem_pf_fst.2 ⟨v, mem_inter.2 ⟨hv, hi⟩⟩
               exact absurd (h1 hmem) (notMem_empty i)
             · exact h
-          have hnotsub : ¬ (E \ P) ⊆ D.I := by
+          have hnotsub : ¬ (E \ P) ⊆ I := by
             intro hcon
             refine hD.indep E (hinv.Gsub hE) fun v hv => ?_
             by_cases hvP : v ∈ P
@@ -542,11 +597,11 @@ lemma inter_Vl_eq_empty {i : Fin n} {S : Finset α} (hS : S ⊆ D.C.V i) : S ∩
   rw [mem_inter] at hv
   exact D.C.notMem_Vl_of_mem_V (hS hv.1) hv.2
 
-lemma fingerprint_step (_hD : D.Ok) {c : Coord n} {consumed rest : List (Coord n)}
+lemma fingerprint_step (_hD : D.Ok I) {c : Coord n} {consumed rest : List (Coord n)}
     {P S : Finset α}
-    {𝓖 : Finset (Finset α)} (hinv : D.DInv consumed (c :: rest) P 𝓖)
-    (hSI : S ⊆ D.I) (hScls : S ⊆ D.C.cls c) (hScard : S.card ≤ D.b) :
-    (P ∪ S ⊆ D.I) ∧ (∀ i, ((P ∪ S) ∩ D.C.V i).card ≤ D.b) ∧
+    {𝓖 : Finset (Finset α)} (hinv : D.DInv I consumed (c :: rest) P 𝓖)
+    (hSI : S ⊆ I) (hScls : S ⊆ D.C.cls c) (hScard : S.card ≤ D.b) :
+    (P ∪ S ⊆ I) ∧ (∀ i, ((P ∪ S) ∩ D.C.V i).card ≤ D.b) ∧
       ((P ∪ S) ∩ D.C.Vl).card + D.b * (lev rest).2 ≤ D.b * D.z.2 ∧
       (∀ i ∈ (lev rest).1, (P ∪ S) ∩ D.C.V i = ∅) ∧
       (∀ i, ((P ∪ S) ∩ D.C.V i).Nonempty → cle (some i) c) ∧
@@ -617,7 +672,7 @@ lemma fingerprint_step (_hD : D.Ok) {c : Coord n} {consumed rest : List (Coord n
       | some j => exact absurd (hScls hv.1) (D.C.notMem_V_of_mem_Vl hv.2)
       | none => exact cle_refl _
 
-lemma beta_pos (hD : D.Ok) (L : List (Coord n)) : 0 < D.beta L := by
+lemma beta_pos (hD : D.Ok I) (L : List (Coord n)) : 0 < D.beta L := by
   induction L with
   | nil => norm_num
   | cons c L ih =>
@@ -636,11 +691,12 @@ lemma one_le_four_kap : (1 : ℝ) ≤ 4 * D.kap := by
 
 /-- What the descent produces: an enlarged fingerprint, a coordinate, and a large set of vertices
 outside `I` in that coordinate's class. -/
-structure DOut (D : Descent α n) (P : Finset α) (out : Finset α × Coord n × Finset α) : Prop where
+structure DOut (D : Descent α n) (I P : Finset α)
+    (out : Finset α × Coord n × Finset α) : Prop where
   /-- The fingerprint has only grown. -/
   sub : P ⊆ out.1
   /-- The fingerprint lies in `I`. -/
-  PI : out.1 ⊆ D.I
+  PI : out.1 ⊆ I
   /-- Each early class carries at most `b` fingerprint vertices. -/
   PV : ∀ i, (out.1 ∩ D.C.V i).card ≤ D.b
   /-- The last class carries at most `b * z_r` fingerprint vertices. -/
@@ -648,7 +704,7 @@ structure DOut (D : Descent α n) (P : Finset α) (out : Finset α × Coord n ×
   /-- The negative answers lie in the stopped class. -/
   Wsub : out.2.2 ⊆ D.C.cls out.2.1
   /-- The negative answers lie outside `I`. -/
-  WI : Disjoint out.2.2 D.I
+  WI : Disjoint out.2.2 I
   /-- Only classes at most the stopped one carry fingerprint vertices. -/
   Ple : ∀ i, (out.1 ∩ D.C.V i).Nonempty → cle (some i) out.2.1
   /-- A fingerprint vertex in the last class forces the descent to stop there. -/
@@ -658,9 +714,9 @@ structure DOut (D : Descent α n) (P : Finset α) (out : Finset α × Coord n ×
 
 /-- **The ordered cover descent**: the descent stops at some coordinate with a large set of
 vertices of that class outside `I`. -/
-theorem descend_spec (hD : D.Ok) : ∀ (restFull consumed : List (Coord n)) (P : Finset α)
-    (𝓖 : Finset (Finset α)), D.DInv consumed restFull P 𝓖 →
-    D.DOut P (D.descend consumed restFull P 𝓖) := by
+theorem descend_spec (hD : D.Ok I) : ∀ (restFull consumed : List (Coord n)) (P : Finset α)
+    (𝓖 : Finset (Finset α)), D.DInv I consumed restFull P 𝓖 →
+    D.DOut I P (D.descend I consumed restFull P 𝓖) := by
   intro restFull
   induction restFull with
   | nil =>
@@ -691,12 +747,12 @@ theorem descend_spec (hD : D.Ok) : ∀ (restFull consumed : List (Coord n)) (P :
       · exact absurd (mem_sdiff.2 ⟨hv, hvP⟩) (by rw [hEP]; exact notMem_empty v)
   | cons c rest ih =>
       intro consumed P 𝓖 hinv
-      have hΩ : (D.mkRound c consumed rest P 𝓖).Ok := mkRound_ok hD hinv
+      have hΩ : (D.mkRound c consumed rest P 𝓖).Ok (D.hitOf I c) := mkRound_ok hD hinv
       set Ω := D.mkRound c consumed rest P 𝓖 with hΩdef
-      set st := Ω.final with hstdef
-      have hInvSt : Ω.Inv st := Ω.inv_final hΩ
+      set st := Ω.final I with hstdef
+      have hInvSt : Ω.Inv I st := Ω.inv_final hΩ
       have hStop : Ω.Stop st := Ω.stop_final hΩ
-      have hSI : st.S ⊆ D.I := hInvSt.S_sub_I
+      have hSI : st.S ⊆ I := hInvSt.S_sub_I
       have hScls : st.S ⊆ D.C.cls c := hInvSt.S_sub_cls
       have hScard : st.S.card ≤ D.b := hInvSt.S_card
       obtain ⟨hPI', hPV', hPl', hfresh', hPle', hPle2'⟩ :=
@@ -712,7 +768,7 @@ theorem descend_spec (hD : D.Ok) : ∀ (restFull consumed : List (Coord n)) (P :
       rw [descend]
       split_ifs with hret
       · -- the outcome is retained: recurse
-        have hinv' : D.DInv (c :: consumed) rest (P ∪ st.S) st.G := by
+        have hinv' : D.DInv I (c :: consumed) rest (P ∪ st.S) st.G := by
           have hnotmem : ∀ i, c = some i → i ∉ someSet consumed := by
             rintro i rfl
             have hi : i ∈ (lev (some i :: rest) : Prof n).1 := by
@@ -867,108 +923,6 @@ theorem descend_spec (hD : D.Ok) : ∀ (restFull consumed : List (Coord n)) (P :
                 = (D.w' c : ℝ) * (D.beta consumed * D.Hz.card / 2) := by ring
               _ ≤ _ := hstep
           linarith [hfinal2]
-
-/-! ### Determinacy: the descent is a function of the fingerprint -/
-
-/-- Two descents that differ only in the independent set answering the queries. -/
-structure SameDesc (D D' : Descent α n) : Prop where
-  /-- Same vertex classes. -/
-  C : D.C = D'.C
-  /-- Same budget. -/
-  b : D.b = D'.b
-  /-- Same parameter `m`. -/
-  m : D.m = D'.m
-  /-- Same parameter `q`. -/
-  q : D.q = D'.q
-  /-- Same constant. -/
-  R : D.R = D'.R
-  /-- Same family. -/
-  Hz : D.Hz = D'.Hz
-  /-- Same profile. -/
-  z : D.z = D'.z
-
-namespace SameDesc
-
-variable {D D' : Descent α n}
-
-lemma w_eq (h : SameDesc D D') : D.w = D'.w := by unfold Descent.w; rw [h.C, h.m]
-
-lemma wt_eq (h : SameDesc D D') : D.wt = D'.wt := by
-  funext y; unfold Descent.wt; rw [h.C, h.m]
-
-lemma Phi_eq (h : SameDesc D D') : D.Phi = D'.Phi := by
-  funext y; unfold Descent.Phi; rw [h.R, h.Hz, h.b, h.m, h.q, h.wt_eq]
-
-lemma Dsq_eq (h : SameDesc D D') (L : List (Coord n)) : D.Dsq L = D'.Dsq L := by
-  unfold Descent.Dsq; rw [h.Phi_eq, h.b, h.w_eq]
-
-lemma kk_eq (h : SameDesc D D') : D.kk = D'.kk := by unfold Descent.kk; rw [h.z]
-
-lemma kap_eq (h : SameDesc D D') : D.kap = D'.kap := by unfold Descent.kap; rw [h.kk_eq]
-
-lemma beta_eq (h : SameDesc D D') (L : List (Coord n)) : D.beta L = D'.beta L := by
-  induction L with
-  | nil => rw [Descent.beta_nil, Descent.beta_nil]
-  | cons c L ih => rw [Descent.beta_cons, Descent.beta_cons, ih, h.b, h.kap_eq, h.w_eq]
-
-lemma mkRound (h : SameDesc D D') (c : Coord n) (consumed rest : List (Coord n)) (P : Finset α)
-    (𝓖 : Finset (Finset α)) :
-    Round.SameData (D.mkRound c consumed rest P 𝓖) (D'.mkRound c consumed rest P 𝓖) :=
-  ⟨h.C, rfl, rfl, h.b, h.m, rfl, h.Dsq_eq consumed, h.Dsq_eq (c :: consumed), rfl⟩
-
-end SameDesc
-
-variable (D)
-
-lemma descend_sub : ∀ (rest consumed : List (Coord n)) (P : Finset α)
-    (𝓖 : Finset (Finset α)), P ⊆ (D.descend consumed rest P 𝓖).1 := by
-  intro rest
-  induction rest with
-  | nil => intro consumed P 𝓖; rw [descend]
-  | cons c rest ih =>
-      intro consumed P 𝓖
-      rw [descend]
-      split_ifs
-      · exact subset_union_left.trans (ih _ _ _)
-      · exact subset_union_left
-
-variable {D}
-
-/-- **Determinacy**: the descent depends on the independent set only through the fingerprint it
-produces. -/
-lemma descend_congr {D D' : Descent α n} (h : SameDesc D D') {A : Finset α} (hAI : A ⊆ D.I)
-    (hAI' : A ⊆ D'.I) :
-    ∀ (rest consumed : List (Coord n)) (P : Finset α) (𝓖 : Finset (Finset α)),
-      (D.descend consumed rest P 𝓖).1 ⊆ A → (D'.descend consumed rest P 𝓖).1 ⊆ A →
-      D.descend consumed rest P 𝓖 = D'.descend consumed rest P 𝓖 := by
-  intro rest
-  induction rest with
-  | nil => intro consumed P 𝓖 _ _; rw [descend, descend]
-  | cons c rest ih =>
-      intro consumed P 𝓖 hA hA'
-      have hSA : ((D.mkRound c consumed rest P 𝓖).final).S ⊆ A := by
-        intro u hu
-        refine hA ?_
-        rw [descend]
-        split_ifs
-        · exact D.descend_sub rest (c :: consumed) _ _ (mem_union_right _ hu)
-        · exact mem_union_right _ hu
-      have hSA' : ((D'.mkRound c consumed rest P 𝓖).final).S ⊆ A := by
-        intro u hu
-        refine hA' ?_
-        rw [descend]
-        split_ifs
-        · exact D'.descend_sub rest (c :: consumed) _ _ (mem_union_right _ hu)
-        · exact mem_union_right _ hu
-      have hfin := Round.final_congr (h.mkRound c consumed rest P 𝓖) hAI hAI' hSA hSA'
-      have hbeta : D.beta (c :: consumed) * D.Hz.card = D'.beta (c :: consumed) * D'.Hz.card := by
-        rw [h.beta_eq, h.Hz]
-      rw [descend] at hA ⊢
-      rw [descend] at hA' ⊢
-      rw [hfin, hbeta] at hA ⊢
-      split_ifs at hA hA' ⊢ with hcond
-      · exact ih _ _ _ hA hA'
-      · rfl
 
 end Descent
 
