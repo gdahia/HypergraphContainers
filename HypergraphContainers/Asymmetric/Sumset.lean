@@ -5,6 +5,7 @@ Authors: Gabriel Dahia
 -/
 import HypergraphContainers.Asymmetric.Main
 import Mathlib.Algebra.Group.Pointwise.Finset.Basic
+import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -27,6 +28,7 @@ its class, so the ambient vertex type is `G × Fin 3`.
 -/
 
 open Finset
+open scoped Pointwise
 
 namespace AsymmetricContainers
 
@@ -260,6 +262,7 @@ lemma pdeg_le_one_12 {a c : G} (ha : (a, (1 : Fin 3)) ∈ T) (hc : (c, (2 : Fin 
   rw [hsnd] at hmul
   exact mul_right_cancel hmul
 
+omit [Group G] in
 lemma exists_of_mem_pf {i : Fin 2} (h : i ∈ ((pcls V₁ V₂ V₃).pf T).1) :
     ∃ a : G, (a, (if i = 0 then (0 : Fin 3) else 1)) ∈ T := by
   obtain ⟨x, hx⟩ := (pcls V₁ V₂ V₃).mem_pf_fst.1 h
@@ -269,6 +272,7 @@ lemma exists_of_mem_pf {i : Fin 2} (h : i ∈ ((pcls V₁ V₂ V₃).pf T).1) :
     · rw [← (mem_emb.1 hx.2).2]
       exact hx.1
 
+omit [Group G] in
 lemma exists_of_pf_snd (h : 0 < ((pcls V₁ V₂ V₃).pf T).2) : ∃ a : G, (a, (2 : Fin 3)) ∈ T := by
   rw [Classes.pf_snd, card_pos] at h
   obtain ⟨x, hx⟩ := h
@@ -286,9 +290,11 @@ private lemma le_div_mul_div {L C D Q Mv : ℝ} (hD : 0 < D) (hQ : 0 < Q)
   rw [div_mul_div_comm, le_div_iff₀ (by positivity)]
   exact h
 
+omit [Group G] in
 @[simp] lemma card_pcls_V0 (V₁ V₂ V₃ : Finset G) : ((pcls V₁ V₂ V₃).V 0).card = V₁.card := by
   rw [pcls_V, pV_zero, card_emb]
 
+omit [Group G] in
 @[simp] lemma card_pcls_V1 (V₁ V₂ V₃ : Finset G) : ((pcls V₁ V₂ V₃).V 1).card = V₂.card := by
   rw [pcls_V, pV_one, card_emb]
 
@@ -460,5 +466,255 @@ lemma phyp_deg {R ε : ℝ} {q b m : ℕ} (hR : 0 < R) (hRε : R * ε ^ 2 = 1)
         (show (0 : ℝ) ≤ (b : ℝ) * (m : ℝ) * ((V₁.card : ℝ) * (V₂.card : ℝ)) by positivity),
       mul_le_mul_of_nonneg_left hcore
         (show (0 : ℝ) ≤ (b : ℝ) * (b : ℝ) * (b : ℝ) * (m : ℝ) by positivity)]
+
+/-! ### From tagged vertices back to group elements -/
+
+/-- The number of subsets of `V` with at most `b` elements is at most `(b + 1)(|V| + 1) ^ b`. -/
+lemma card_smallSubsets_le {α : Type*} (V : Finset α) (b : ℕ) :
+    (V.powerset.filter fun T => T.card ≤ b).card ≤ (b + 1) * (V.card + 1) ^ b := by
+  classical
+  have hsub : (V.powerset.filter fun T => T.card ≤ b) ⊆
+      (Finset.range (b + 1)).biUnion fun j => V.powersetCard j := by
+    intro T hT
+    rw [mem_filter, mem_powerset] at hT
+    exact mem_biUnion.2 ⟨T.card, mem_range.2 (Nat.lt_succ_of_le hT.2),
+      Finset.mem_powersetCard.2 ⟨hT.1, rfl⟩⟩
+  refine le_trans (card_le_card hsub) (le_trans card_biUnion_le ?_)
+  calc ∑ j ∈ Finset.range (b + 1), (V.powersetCard j).card
+      = ∑ j ∈ Finset.range (b + 1), V.card.choose j := by
+        simp only [Finset.card_powersetCard]
+    _ ≤ ∑ _j ∈ Finset.range (b + 1), (V.card + 1) ^ b := by
+        refine Finset.sum_le_sum fun j hj => ?_
+        refine le_trans (Nat.choose_le_pow _ _) ?_
+        refine le_trans (Nat.pow_le_pow_left (Nat.le_succ _) j) ?_
+        exact Nat.pow_le_pow_right (Nat.succ_le_succ (Nat.zero_le _))
+          (Nat.lt_succ_iff.1 (mem_range.1 hj))
+    _ = (b + 1) * (V.card + 1) ^ b := by
+        rw [Finset.sum_const, Finset.card_range, smul_eq_mul]
+
+section Deemb
+
+variable {G : Type*} [DecidableEq G]
+
+/-- The set of group elements underlying a subset of one of the tagged classes. -/
+def deemb (W : Finset (G × Fin 3)) : Finset G := W.image Prod.fst
+
+lemma deemb_subset {i : Fin 3} {V : Finset G} {W : Finset (G × Fin 3)} (h : W ⊆ emb i V) :
+    deemb W ⊆ V := by
+  intro a ha
+  obtain ⟨x, hx, rfl⟩ := mem_image.1 ha
+  exact (mem_emb.1 (h hx)).1
+
+lemma emb_deemb {i : Fin 3} {V : Finset G} {W : Finset (G × Fin 3)} (h : W ⊆ emb i V) :
+    emb i (deemb W) = W := by
+  ext p
+  rw [mem_emb]
+  constructor
+  · rintro ⟨h1, h2⟩
+    obtain ⟨x, hx, hx'⟩ := mem_image.1 h1
+    have : x = p := Prod.ext hx' (by rw [(mem_emb.1 (h hx)).2, h2])
+    exact this ▸ hx
+  · intro hp
+    exact ⟨mem_image.2 ⟨p, hp, rfl⟩, (mem_emb.1 (h hp)).2⟩
+
+lemma card_deemb {i : Fin 3} {V : Finset G} {W : Finset (G × Fin 3)} (h : W ⊆ emb i V) :
+    (deemb W).card = W.card := by
+  conv_rhs => rw [← emb_deemb h]
+  rw [card_emb]
+
+lemma subset_deemb {i : Fin 3} {U : Finset G} {W : Finset (G × Fin 3)} (h : emb i U ⊆ W) :
+    U ⊆ deemb W := by
+  intro a ha
+  exact mem_image.2 ⟨(a, i), h (mem_emb.2 ⟨ha, rfl⟩), rfl⟩
+
+end Deemb
+
+/-! ### One step of the container tree -/
+
+variable {G : Type*} [DecidableEq G] [Group G]
+
+/-- The independent set attached to a pair `(X₁, X₂)` at a node. -/
+def pindep (X₁ X₂ V₃ : Finset G) : Finset (G × Fin 3) :=
+  emb 0 X₁ ∪ emb 1 X₂ ∪ emb 2 (V₃ \ (X₁ * X₂))
+
+lemma pindep_mem_indepSets {V₁ V₂ V₃ X₁ X₂ : Finset G} {m : ℕ} (hX1 : X₁ ⊆ V₁) (hX2 : X₂ ⊆ V₂)
+    (hm : (X₁ * X₂).card ≤ m) :
+    pindep X₁ X₂ V₃ ∈ indepSets (pcls V₁ V₂ V₃) (phyp V₁ V₂ V₃) m := by
+  classical
+  rw [mem_indepSets]
+  refine ⟨?_, ?_, ?_⟩
+  · intro x hx
+    rw [pindep, mem_union, mem_union] at hx
+    rw [Classes.all, mem_union]
+    rcases hx with (hx | hx) | hx
+    · exact Or.inl (mem_biUnion.2 ⟨0, mem_univ _, by
+        rw [pcls_V, pV_zero, mem_emb]
+        exact ⟨hX1 (mem_emb.1 hx).1, (mem_emb.1 hx).2⟩⟩)
+    · exact Or.inl (mem_biUnion.2 ⟨1, mem_univ _, by
+        rw [pcls_V, pV_one, mem_emb]
+        exact ⟨hX2 (mem_emb.1 hx).1, (mem_emb.1 hx).2⟩⟩)
+    · refine Or.inr ?_
+      rw [pcls_Vl, mem_emb]
+      exact ⟨(mem_sdiff.1 (mem_emb.1 hx).1).1, (mem_emb.1 hx).2⟩
+  · intro E hE hsub
+    obtain ⟨p, hp, rfl⟩ := mem_image.1 hE
+    have h0 : ((p.1, (0 : Fin 3)) : G × Fin 3) ∈ pindep X₁ X₂ V₃ :=
+      hsub (mem_pedge.2 (Or.inl rfl))
+    have h1 : ((p.2, (1 : Fin 3)) : G × Fin 3) ∈ pindep X₁ X₂ V₃ :=
+      hsub (mem_pedge.2 (Or.inr (Or.inl rfl)))
+    have h2 : ((p.1 * p.2, (2 : Fin 3)) : G × Fin 3) ∈ pindep X₁ X₂ V₃ :=
+      hsub (mem_pedge.2 (Or.inr (Or.inr rfl)))
+    rw [pindep, mem_union, mem_union] at h0 h1 h2
+    have hp1 : p.1 ∈ X₁ := by
+      rcases h0 with (h | h) | h
+      · exact (mem_emb.1 h).1
+      · exact absurd (mem_emb.1 h).2 (by simp)
+      · exact absurd (mem_emb.1 h).2 (by simp)
+    have hp2 : p.2 ∈ X₂ := by
+      rcases h1 with (h | h) | h
+      · exact absurd (mem_emb.1 h).2 (by simp)
+      · exact (mem_emb.1 h).1
+      · exact absurd (mem_emb.1 h).2 (by simp)
+    have hp3 : p.1 * p.2 ∈ V₃ \ (X₁ * X₂) := by
+      rcases h2 with (h | h) | h
+      · exact absurd (mem_emb.1 h).2 (by simp)
+      · exact absurd (mem_emb.1 h).2 (by simp)
+      · exact (mem_emb.1 h).1
+    exact (mem_sdiff.1 hp3).2 (Finset.mul_mem_mul hp1 hp2)
+  · refine le_trans (le_trans (card_le_card ?_) (card_le_card (?_ :
+      emb 2 (V₃ ∩ (X₁ * X₂)) ⊆ emb 2 (X₁ * X₂)))) (le_of_eq (card_emb 2 _)) |>.trans hm
+    · intro x hx
+      rw [mem_sdiff, pcls_Vl, mem_emb] at hx
+      rw [mem_emb, mem_inter]
+      refine ⟨⟨hx.1.1, ?_⟩, hx.1.2⟩
+      by_contra hcon
+      exact hx.2 (by
+        rw [pindep, mem_union]
+        refine Or.inr ?_
+        rw [mem_emb]
+        exact ⟨mem_sdiff.2 ⟨hx.1.1, hcon⟩, hx.1.2⟩)
+    · exact fun x hx => mem_emb.2 ⟨(mem_inter.1 (mem_emb.1 hx).1).2, (mem_emb.1 hx).2⟩
+
+/-- **One step of the container tree.**  At a node `(V₁, V₂, V₃)` satisfying the parameter
+conditions, the container lemma produces a small family of children, each of which shrinks one of
+the three classes, and which between them capture every pair `(X₁, X₂)` with small product set. -/
+lemma node_step {V₁ V₂ V₃ : Finset G} {R ε : ℝ} {b q m : ℕ}
+    (hR : 0 < R) (hRε : R * ε ^ 2 = 1)
+    (hE : ε ^ 2 * V₁.card * V₂.card ≤ ((phyp V₁ V₂ V₃).card : ℝ))
+    (hqmax : q ≤ max V₁.card V₂.card) (hq1 : 1 ≤ q) (hqm : q ≤ m)
+    (hb1 : 1 ≤ b) (hbV1 : b ≤ V₁.card) (hbV2 : b ≤ V₂.card) (hbq : q ≤ b * b) (hbm : b ≤ m) :
+    ∃ 𝒞 : Finset (Finset G × Finset G × Finset G),
+      𝒞.card ≤ ((b + 1) * (V₁.card + 1) ^ b) *
+        (((b + 1) * (V₂.card + 1) ^ b) * ((b + 1) * (V₃.card + 1) ^ b)) ∧
+      (∀ c ∈ 𝒞, c.1 ⊆ V₁ ∧ c.2.1 ⊆ V₂ ∧ c.2.2 ⊆ V₃ ∧
+        ((c.1.card : ℝ) ≤ (1 - shrinkConst 2 1 R) * V₁.card ∨
+          (c.2.1.card : ℝ) ≤ (1 - shrinkConst 2 1 R) * V₂.card ∨
+          (c.2.2.card : ℝ) ≤ (V₃.card : ℝ) - shrinkConst 2 1 R * q)) ∧
+      (∀ X₁ ⊆ V₁, ∀ X₂ ⊆ V₂, (X₁ * X₂).card ≤ m →
+        ∃ c ∈ 𝒞, X₁ ⊆ c.1 ∧ X₂ ⊆ c.2.1 ∧ V₃ \ (X₁ * X₂) ⊆ c.2.2) := by
+  classical
+  have hm1 : 1 ≤ m := le_trans hb1 hbm
+  have hne : (phyp V₁ V₂ V₃).Nonempty := by
+    rw [← card_pos, Nat.pos_iff_ne_zero]
+    intro hc
+    rw [hc] at hE
+    have hεne : ε ≠ 0 := by
+      intro h
+      rw [h] at hRε
+      norm_num at hRε
+    have hV1 : (0 : ℝ) < V₁.card := by exact_mod_cast lt_of_lt_of_le hb1 hbV1
+    have hV2 : (0 : ℝ) < V₂.card := by exact_mod_cast lt_of_lt_of_le hb1 hbV2
+    have h1 : (0 : ℝ) < ε ^ 2 * V₁.card * V₂.card := by positivity
+    rw [Nat.cast_zero] at hE
+    linarith
+  have hsubE : ∀ E ∈ phyp V₁ V₂ V₃, E ⊆ (pcls V₁ V₂ V₃).all := by
+    intro E hE'
+    obtain ⟨p, hp, rfl⟩ := mem_image.1 hE'
+    exact pedge_subset_all hp
+  have hthinE : ∀ E ∈ phyp V₁ V₂ V₃, (pcls V₁ V₂ V₃).Thin E := by
+    intro E hE'
+    obtain ⟨p, -, rfl⟩ := mem_image.1 hE'
+    exact pedge_thin p
+  have hlastE : ∀ E ∈ phyp V₁ V₂ V₃, (E ∩ (pcls V₁ V₂ V₃).Vl).card ≤ 1 := by
+    intro E hE'
+    obtain ⟨p, -, rfl⟩ := mem_image.1 hE'
+    exact pedge_card_inter_Vl p
+  have hV0 : (pcls V₁ V₂ V₃).V 0 = emb 0 V₁ := by rw [pcls_V, pV_zero]
+  have hV1' : (pcls V₁ V₂ V₃).V 1 = emb 1 V₂ := by rw [pcls_V, pV_one]
+  have hbVC : ∀ i : Fin 2, b ≤ ((pcls V₁ V₂ V₃).V i).card := by
+    intro i
+    by_cases hi : i = 0
+    · rw [hi, hV0, card_emb]; exact hbV1
+    · have hi1 : i = 1 := by omega
+      rw [hi1, hV1', card_emb]; exact hbV2
+  obtain ⟨𝓢, g, f, hSsize, hgS, hfsub, hgf, hshr, -, -⟩ :=
+    exists_asymmetric_containers_one (pcls V₁ V₂ V₃) hne hsubE hthinE hlastE hR hb1 hbVC hbm
+      hq1 hqm (phyp_deg hR hRε hE hqmax hq1 hm1 hb1 hbV1 hbV2 hbq)
+  refine ⟨𝓢.image fun S => (deemb ((f S).1 0), deemb ((f S).1 1), deemb ((f S).2)), ?_, ?_, ?_⟩
+  · have hinj : 𝓢.card ≤
+        ((((pcls V₁ V₂ V₃).V 0).powerset.filter fun T => T.card ≤ b) ×ˢ
+          ((((pcls V₁ V₂ V₃).V 1).powerset.filter fun T => T.card ≤ b) ×ˢ
+            (((pcls V₁ V₂ V₃).Vl).powerset.filter fun T => T.card ≤ b))).card := by
+      refine Finset.card_le_card_of_injOn (fun S => (S.1 0, S.1 1, S.2)) (fun S hS => ?_)
+        (fun S hS S' hS' hEq => ?_)
+      · rw [mem_coe] at hS
+        obtain ⟨h1, h2, h3⟩ := hSsize S hS
+        simp only [mem_coe, Finset.mem_product]
+        exact ⟨mem_filter.2 ⟨mem_powerset.2 (h1 0).1, (h1 0).2⟩,
+          mem_filter.2 ⟨mem_powerset.2 (h1 1).1, (h1 1).2⟩,
+          mem_filter.2 ⟨mem_powerset.2 h2, h3⟩⟩
+      · simp only [Prod.mk.injEq] at hEq
+        refine Prod.ext (funext fun i => ?_) hEq.2.2
+        by_cases hi : i = 0
+        · rw [hi]; exact hEq.1
+        · have hi1 : i = 1 := by omega
+          rw [hi1]; exact hEq.2.1
+    refine le_trans card_image_le (le_trans hinj ?_)
+    rw [Finset.card_product, Finset.card_product]
+    refine Nat.mul_le_mul ?_ (Nat.mul_le_mul ?_ ?_)
+    · rw [← card_pcls_V0 V₁ V₂ V₃]; exact card_smallSubsets_le _ _
+    · rw [← card_pcls_V1 V₁ V₂ V₃]; exact card_smallSubsets_le _ _
+    · rw [pcls_Vl, ← card_emb 2 V₃]; exact card_smallSubsets_le _ _
+  · intro c hc
+    obtain ⟨S, hS, rfl⟩ := mem_image.1 hc
+    obtain ⟨hsub1, hsub2⟩ := hfsub S hS
+    have hs0 : (f S).1 0 ⊆ emb 0 V₁ := hV0 ▸ hsub1 0
+    have hs1 : (f S).1 1 ⊆ emb 1 V₂ := hV1' ▸ hsub1 1
+    have hs2 : (f S).2 ⊆ emb 2 V₃ := (pcls_Vl V₁ V₂ V₃) ▸ hsub2
+    refine ⟨deemb_subset hs0, deemb_subset hs1, deemb_subset hs2, ?_⟩
+    rcases hshr S hS with hi | hi
+    · rw [Fin.exists_fin_two] at hi
+      rcases hi with hi | hi
+      · refine Or.inl ?_
+        rw [card_deemb hs0]
+        rw [card_pcls_V0] at hi
+        exact hi
+      · refine Or.inr (Or.inl ?_)
+        rw [card_deemb hs1]
+        rw [card_pcls_V1] at hi
+        exact hi
+    · refine Or.inr (Or.inr ?_)
+      rw [card_deemb hs2]
+      rw [pcls_Vl, card_emb] at hi
+      exact hi
+  · intro X₁ hX1 X₂ hX2 hmX
+    have hI := pindep_mem_indepSets (V₁ := V₁) (V₂ := V₂) (V₃ := V₃) hX1 hX2 hmX
+    obtain ⟨h1, h2, h3⟩ := hgf _ hI
+    refine ⟨_, mem_image_of_mem _ (hgS _ hI), ?_, ?_, ?_⟩
+    · refine subset_deemb (i := 0) (le_trans ?_ (h1 0).2)
+      intro x hx
+      rw [mem_inter, hV0]
+      exact ⟨by rw [pindep]; exact mem_union_left _ (mem_union_left _ hx),
+        mem_emb.2 ⟨hX1 (mem_emb.1 hx).1, (mem_emb.1 hx).2⟩⟩
+    · refine subset_deemb (i := 1) (le_trans ?_ (h1 1).2)
+      intro x hx
+      rw [mem_inter, hV1']
+      exact ⟨by rw [pindep]; exact mem_union_left _ (mem_union_right _ hx),
+        mem_emb.2 ⟨hX2 (mem_emb.1 hx).1, (mem_emb.1 hx).2⟩⟩
+    · refine subset_deemb (i := 2) (le_trans ?_ h3)
+      intro x hx
+      rw [mem_inter, pcls_Vl]
+      exact ⟨by rw [pindep]; exact mem_union_right _ hx,
+        mem_emb.2 ⟨(mem_sdiff.1 (mem_emb.1 hx).1).1, (mem_emb.1 hx).2⟩⟩
 
 end AsymmetricContainers
