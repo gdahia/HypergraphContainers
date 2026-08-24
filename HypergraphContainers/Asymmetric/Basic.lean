@@ -72,7 +72,7 @@ lemma sz_addC_of_notMem {i : Fin n} {y : Prof n} (h : i ∉ y.1) :
     sz (addC (some i) y) = sz y + 1 := by
   simp [sz, addC, card_insert_of_notMem h, Nat.succ_add]
 
-@[simp] lemma sz_addC_none (y : Prof n) : sz (addC none y) = sz y + 1 := by
+lemma sz_addC_none (y : Prof n) : sz (addC none y) = sz y + 1 := by
   simp [sz, addC, Nat.add_assoc]
 
 /-- The vertex classes: `n` *early* classes together with a *last* class, pairwise disjoint. -/

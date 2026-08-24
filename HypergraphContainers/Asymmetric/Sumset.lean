@@ -291,11 +291,11 @@ private lemma le_div_mul_div {L C D Q Mv : ℝ} (hD : 0 < D) (hQ : 0 < Q)
   exact h
 
 omit [Group G] in
-@[simp] lemma card_pcls_V0 (V₁ V₂ V₃ : Finset G) : ((pcls V₁ V₂ V₃).V 0).card = V₁.card := by
+lemma card_pcls_V0 (V₁ V₂ V₃ : Finset G) : ((pcls V₁ V₂ V₃).V 0).card = V₁.card := by
   rw [pcls_V, pV_zero, card_emb]
 
 omit [Group G] in
-@[simp] lemma card_pcls_V1 (V₁ V₂ V₃ : Finset G) : ((pcls V₁ V₂ V₃).V 1).card = V₂.card := by
+lemma card_pcls_V1 (V₁ V₂ V₃ : Finset G) : ((pcls V₁ V₂ V₃).V 1).card = V₂.card := by
   rw [pcls_V, pV_one, card_emb]
 
 /-- **The codegree condition** for the product-set hypergraph, from the parameters used in the
