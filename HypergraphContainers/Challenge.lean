@@ -9,28 +9,36 @@ import HypergraphContainers.Packaged
 /-!
 # Hypergraph container lemmas
 
-This file states three hypergraph container lemmas of Marcelo Campos and Wojciech Samotij,
-*Towards an optimal hypergraph container lemma*
-([Combinatorica 46, article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)):
-their *cover* container lemma, the traditional, `packaged` container theorem that they derive from
-it, and the lemma interpolating between the cover and hardcore container lemmas.
+This file states three hypergraph container lemmas and one probabilistic corollary of them. The
+interpolating lemma is Theorem E of Marcelo Campos and Wojciech Samotij, *Towards an optimal
+hypergraph container lemma*
+([Combinatorica 46, article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)).
+The cover container lemma is not the paper's Theorem A but a strengthening of it, derived here
+from Theorem E, whose fingerprint bound depends on the uniformity through `(log r)(log |V|)` rather
+than through `r²`; the packaged theorem is the paper's Theorem D in the form that this strengthening
+implies.
 
-Each statement says that the independent sets of a hypergraph `H` on a finite vertex set `V` can be
-described by a family `𝒮` of *fingerprints* together with maps `g : ℐ(H) → 𝒮` and `f : 𝒮 → 2^V`
-such that `g I ⊆ I ⊆ f (g I)` for every independent set `I`, each fingerprint is small, and each
-*container* `C = f S` is *almost independent*. They differ in the notion of almost independence
-that they use; the first two additionally assume that `H` is `r`-uniform.
+Each container statement says that the independent sets of a hypergraph `H` on a finite vertex set
+`V` can be described by a family `𝒮` of *fingerprints* together with maps `g : ℐ(H) → 𝒮` and
+`f : 𝒮 → 2^V` such that `g I ⊆ I ⊆ f (g I)` for every independent set `I`, each fingerprint is
+small, and each *container* `C = f S` is *almost independent*. They differ in the notion of almost
+independence that they use; the first two additionally assume that `H` is `r`-uniform.
 
-* `Combinatorics.Hypergraph.exists_containers_cover'` (Theorem A) asserts that `H[C]` is covered by
-  a hypergraph of small `p`-weight all of whose edges have at least two vertices.
-* `Combinatorics.Hypergraph.exists_containers_packaged'` (Theorem D) asserts instead that no
-  subhypergraph of `H[C]` satisfies a balanced supersaturation condition; this is the form in
-  which container theorems are usually applied, since it removes the need to recurse.
+* `Combinatorics.Hypergraph.exists_containers_cover'` asserts that `H[C]` is covered by a
+  hypergraph of small `q`-weight all of whose edges are nonempty.
+* `Combinatorics.Hypergraph.exists_containers_packaged'` asserts instead that no subhypergraph of
+  `H[C]` satisfies a balanced supersaturation condition; this is the form in which container
+  theorems are usually applied, since it removes the need to recurse. Its parameter `τ` bounds the
+  maximum degree of the subhypergraph, and is what allows the deduction to tolerate the singleton
+  edges of the cover; see `HypergraphContainers.Packaged`.
 * `Combinatorics.Hypergraph.exists_containers_interpolating'` (Theorem E) asserts that `H[C]` is
   covered by a hypergraph `G` on `C \ S`, all of whose edges have at least two vertices, whose
   independent sets are all reasonably likely to be contained in the random subset of `C \ S`
-  conditioned on being independent. It interpolates between Theorem A and the hardcore container
-  lemma (Theorem B).
+  conditioned on being independent. It interpolates between the paper's cover container lemma
+  (Theorem A) and its hardcore container lemma (Theorem B).
+* `Combinatorics.Hypergraph.prob_indep_le_exp'` is a corollary of the cover container lemma: a
+  hypergraph all of whose covers by nonempty sets are heavy is exponentially unlikely to be
+  independent in the `p`-random subset of its vertex set.
 
 ## Implementation notes
 
@@ -61,50 +69,53 @@ carry names.
 
 open scoped Hypergraph
 
-/-- **The cover hypergraph container lemma** (Theorem A).
+/-- **The cover hypergraph container lemma**, phrased using only the
+`Mathlib.Combinatorics.Hypergraph.Basic` API.
 
-Let `H` be an `r`-uniform hypergraph with a finite vertex set `V`. For every `p ∈ (0, 1/(8r²)]`
-there are a family `𝒮 ⊆ 2^V` of fingerprints and maps `g : ℐ(H) → 𝒮` and `f : 𝒮 → 2^V` such that:
+Let `H` be an `r`-uniform hypergraph with a finite vertex set `V`. For all reals
+`0 < q < δ < 1/2` there are a family `𝒮 ⊆ 2^V` of fingerprints and maps `g : ℐ(H) → 𝒮` and
+`f : 𝒮 → 2^V` such that:
 
 * `g I ⊆ I ⊆ f (g I)` for every independent set `I` of `H`;
-* every `S ∈ 𝒮` has at most `8r²p|V|` elements;
-* for every `S ∈ 𝒮`, the container `C = f S` carries a hypergraph `G` with `w_p(G) ≤ p|C|` that
-  covers `H[C]` and all of whose edges have at least two vertices.
+* every `S ∈ 𝒮` has at most `5000 q (1 + log |V|)(1 + log r) |V| / δ` elements;
+* for every `S ∈ 𝒮`, the container `C = f S` carries a hypergraph `G` of `q`-weight at most
+  `δ q |C|`, all of whose edges are nonempty, such that every edge of `H` inside `C` contains an
+  edge of `G`.
 
-The condition that the edges of `G` have at least two vertices is what makes the last item
-non-trivial: every hypergraph on `C` is covered by the hypergraph of singletons, whose `p`-weight
-is exactly `p|C|`. -/
+The fingerprint bound depends on the uniformity only through `log r`, at the price of allowing
+singletons in the cover; the paper's Theorem A gives edges with at least two vertices and
+fingerprints of size `8r²p|V|`. -/
 theorem Combinatorics.Hypergraph.exists_containers_cover' {α : Type*} {H : Hypergraph α}
-    (hV : V(H).Finite) {r : ℕ} (hH : ∀ e ∈ E(H), e.ncard = r) {p : ℝ}
-    (hp₀ : 0 < p) (hp : p ≤ 1 / (8 * r ^ 2)) :
+    (hV : V(H).Finite) {r : ℕ} (hH : ∀ e ∈ E(H), e.ncard = r) {q δ : ℝ}
+    (hq₀ : 0 < q) (hqδ : q < δ) (hδ : δ < 1 / 2) :
     ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
       (∀ I ⊆ V(H), (∀ e ∈ E(H), ¬ e ⊆ I) → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
       ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧
-        (S.ncard : ℝ) ≤ 8 * r ^ 2 * p * V(H).ncard ∧
-        ∃ G : Hypergraph α, V(G) = f S ∧ (∀ e ∈ E(G), 2 ≤ e.ncard) ∧
+        (S.ncard : ℝ) ≤
+          5000 * q * (1 + Real.log V(H).ncard) * (1 + Real.log r) * V(H).ncard / δ ∧
+        ∃ G : Hypergraph α, V(G) = f S ∧ (∀ e ∈ E(G), e.Nonempty) ∧
           (∀ e ∈ E(H), e ⊆ f S → ∃ e' ∈ E(G), e' ⊆ e) ∧
-          ∑ᶠ e ∈ E(G), p ^ e.ncard ≤ p * (f S).ncard := by
-  obtain ⟨F, hrest⟩ := Hypergraph.exists_containers_cover hV hH hp₀ hp
+          ∑ᶠ e ∈ E(G), q ^ e.ncard ≤ δ * q * (f S).ncard := by
+  obtain ⟨F, hrest⟩ := Hypergraph.exists_containers_cover hV hH hq₀ hqδ hδ
   refine ⟨F.fingerprints, F.fingerprint, F.container, ?_, ?_⟩
   · intro I hIV hIind
     exact ⟨F.fingerprint_mem I ⟨hIV, hIind⟩, F.sandwich ⟨hIV, hIind⟩⟩
   · intro S hS
-    obtain ⟨hcard, G, hGV, hG2, hGcov, hGwt⟩ := hrest S hS
-    refine ⟨F.fingerprint_subset_vertexSet S hS, F.container_subset_vertexSet S hS,
-      hcard, G, hGV, hG2, ?_, hGwt⟩
-    intro e he hsub
-    exact hGcov e ⟨he, hsub⟩
+    obtain ⟨hcard, G, hGV, hGne, hGcov, hGwt⟩ := hrest S hS
+    exact ⟨F.fingerprint_subset_vertexSet S hS, F.container_subset_vertexSet S hS, hcard,
+      G, hGV, hGne, fun e he hsub ↦ hGcov e ⟨he, hsub⟩, hGwt⟩
 
-/-- **The traditional (packaged) hypergraph container theorem** (Theorem D).
+/-- **The traditional (packaged) hypergraph container theorem**, phrased using only the
+`Mathlib.Combinatorics.Hypergraph.Basic` API.
 
-Let `H` be an `r`-uniform hypergraph with `r ≥ 2` and a finite vertex set `V`. For every
-`p ∈ (0, 1/(8r²)]`
-there are a family `𝒮 ⊆ 2^V` of fingerprints and maps `g : ℐ(H) → 𝒮` and `f : 𝒮 → 2^V` such that:
+Let `H` be an `r`-uniform hypergraph with a finite vertex set `V`, and let `0 < q` and `2 < τ`
+with `qτ < 1`. There are a family `𝒮 ⊆ 2^V` of fingerprints and maps `g : ℐ(H) → 𝒮` and
+`f : 𝒮 → 2^V` such that:
 
 * `g I ⊆ I ⊆ f (g I)` for every independent set `I` of `H`;
-* every `S ∈ 𝒮` has at most `8r²p|V|` elements;
+* every `S ∈ 𝒮` has at most `5000 τ q (1 + log |V|)(1 + log r) |V|` elements;
 * for every `S ∈ 𝒮`, writing `C = f S`, there is no subhypergraph `Hₛ ⊆ H[C]` with
-  `Δ_ℓ(Hₛ) < p^(ℓ-1) e(Hₛ)/|C|` for all `ℓ ∈ {2, …, r}`.
+  `Δ_1(Hₛ) < τ e(Hₛ)/|C|` and `Δ_ℓ(Hₛ) < q^(ℓ-1) e(Hₛ)/|C|` for all `ℓ ∈ {2, …, r}`.
 
 The last item is the negation of the balanced supersaturation condition that would let one build a
 small family of containers for the independent sets of `H[C]` by applying a basic container lemma
@@ -112,25 +123,25 @@ again: the containers are already as good as recursion could make them. This is 
 statement `packaged`, i.e. directly applicable without an explicit recursive procedure, in the
 manner of [BalMorSam15, Theorem 2.2], [BalSam20, Theorem 1.6] and [SaxTho15, Corollary 3.6].
 
-Campos and Samotij derive this from `Combinatorics.Hypergraph.exists_containers_cover'`: a
-hypergraph `G` of `p`-weight at most `p|C|` covering `H[C]` precludes the existence of such an
-`Hₛ`, since covering gives `e(Hₛ) ≤ ∑_{E ∈ G} deg_{Hₛ} E < w_p(G) · e(Hₛ)/(p|C|) ≤ e(Hₛ)`.
-
-The hypothesis `2 ≤ r`, left implicit in the paper, is necessary: when `r ≤ 1` the range
-`ℓ ∈ {2, …, r}` is empty, so the balanced supersaturation condition holds vacuously and the
-subhypergraph of `H[C]` with no edges witnesses the existential that the last item negates. -/
+The condition on `Δ_1` is what lets the deduction tolerate covers with singleton edges. It is
+vacuous for `τ ≤ r`, since the degrees of `Hₛ` sum to `r e(Hₛ)`; taking `τ = 2r` requires `Hₛ` to
+have maximum degree less than twice its average degree and gives fingerprints of size
+`O(r q (log |V|)(log r)|V|)`, against the `8r²p|V|` of the paper's Theorem D. -/
 theorem Combinatorics.Hypergraph.exists_containers_packaged' {α : Type*} {H : Hypergraph α}
-    (hV : V(H).Finite) {r : ℕ} (hr : 2 ≤ r) (hH : ∀ e ∈ E(H), e.ncard = r) {p : ℝ}
-    (hp₀ : 0 < p) (hp : p ≤ 1 / (8 * r ^ 2)) :
+    (hV : V(H).Finite) {r : ℕ} (hH : ∀ e ∈ E(H), e.ncard = r) {q τ : ℝ}
+    (hq₀ : 0 < q) (hτ : 2 < τ) (hqτ : q * τ < 1) :
     ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
       (∀ I ⊆ V(H), (∀ e ∈ E(H), ¬ e ⊆ I) → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
       ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧
-        (S.ncard : ℝ) ≤ 8 * r ^ 2 * p * V(H).ncard ∧
+        (S.ncard : ℝ) ≤
+          5000 * τ * q * (1 + Real.log V(H).ncard) * (1 + Real.log r) * V(H).ncard ∧
         ¬ ∃ Hₛ : Hypergraph α, V(Hₛ) = f S ∧ E(Hₛ) ⊆ {e ∈ E(H) | e ⊆ f S} ∧
+          (sSup ((fun L ↦ {e ∈ E(Hₛ) | L ⊆ e}.ncard) '' {L | L ⊆ V(Hₛ) ∧ L.ncard = 1}) : ℕ)
+            < τ * E(Hₛ).ncard / (f S).ncard ∧
           ∀ ℓ, 2 ≤ ℓ → ℓ ≤ r →
             (sSup ((fun L ↦ {e ∈ E(Hₛ) | L ⊆ e}.ncard) '' {L | L ⊆ V(Hₛ) ∧ L.ncard = ℓ}) : ℕ)
-              < p ^ (ℓ - 1) * E(Hₛ).ncard / (f S).ncard := by
-  obtain ⟨F, hrest⟩ := Hypergraph.exists_containers_packaged hV hr hH hp₀ hp
+              < q ^ (ℓ - 1) * E(Hₛ).ncard / (f S).ncard := by
+  obtain ⟨F, hrest⟩ := Hypergraph.exists_containers_packaged hV hH hq₀ hτ hqτ
   refine ⟨F.fingerprints, F.fingerprint, F.container, ?_, ?_⟩
   · intro I hIV hIind
     exact ⟨F.fingerprint_mem I ⟨hIV, hIind⟩, F.sandwich ⟨hIV, hIind⟩⟩
@@ -187,3 +198,35 @@ theorem Combinatorics.Hypergraph.exists_containers_interpolating' {α : Type*} {
       simp [Hypergraph.IsIndep]
     rw [hnum, hden, ← Hypergraph.indepProb_def, ← Hypergraph.indepProb_def]
     exact hGprob L ⟨hLV, hLind⟩
+
+/-- **A hypergraph with no light cover is rarely independent**, phrased using only the
+`Mathlib.Combinatorics.Hypergraph.Basic` API.
+
+Let `H` be a hypergraph of rank at most `r` with a finite vertex set `V`, let `0 < q < δ < 1/2`
+and `0 < p < 1`. If every hypergraph `G` on `V` with nonempty edges such that every edge of `H`
+contains an edge of `G` satisfies `∑ᶠ e ∈ E(G), q ^ |e| ≥ 2δq|V|`, and if
+`10000 q (1 + log |V|)² (1 + log r) ≤ pδ²`, then the probability that the `p`-random subset of `V`
+is independent in `H` is at most `exp(-δp|V|/2)`.
+
+Here `ℙ(V_p ∈ 𝒜) = ∑ᶠ J ∈ 𝒜, p ^ |J| * (1 - p) ^ |V ∖ J|`, and `J` is independent iff `J ⊆ V` and
+no edge of `H` is contained in `J`, as in
+`Combinatorics.Hypergraph.exists_containers_cover'`. -/
+theorem Combinatorics.Hypergraph.prob_indep_le_exp' {α : Type*} {H : Hypergraph α}
+    (hV : V(H).Finite) {r : ℕ} (hH : ∀ e ∈ E(H), e.ncard ≤ r) {p q δ : ℝ}
+    (hp₀ : 0 < p) (hp₁ : p < 1) (hq₀ : 0 < q) (hqδ : q < δ) (hδ : δ < 1 / 2)
+    (hq : 10000 * q * (1 + Real.log V(H).ncard) ^ 2 * (1 + Real.log r) ≤ p * δ ^ 2)
+    (hcov : ∀ G : Hypergraph α, V(G) ⊆ V(H) → (∀ e ∈ E(G), e.Nonempty) →
+      (∀ e ∈ E(H), ∃ e' ∈ E(G), e' ⊆ e) →
+      2 * δ * q * V(H).ncard ≤ ∑ᶠ e ∈ E(G), q ^ e.ncard) :
+    (∑ᶠ J ∈ {J : Set α | J ⊆ V(H) ∧ ∀ e ∈ E(H), ¬ e ⊆ J},
+        p ^ J.ncard * (1 - p) ^ (V(H) \ J).ncard)
+      ≤ Real.exp (-(δ * p * V(H).ncard / 2)) := by
+  have hset : {J : Set α | H.IsIndep J ∧ (∅ : Set α) ⊆ J}
+      = {J : Set α | J ⊆ V(H) ∧ ∀ e ∈ E(H), ¬ e ⊆ J} := by
+    ext J
+    simp [Hypergraph.IsIndep]
+  have hmain := Hypergraph.prob_indep_le_exp hV hH hp₀ hp₁ hq₀ hqδ hδ hq
+    fun G hGV hGne hGcov ↦ by
+      rw [Hypergraph.weight_def]
+      exact hcov G hGV hGne hGcov
+  rwa [Hypergraph.indepProb_def, hset] at hmain

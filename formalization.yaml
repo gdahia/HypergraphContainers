@@ -20,10 +20,17 @@ sources:
 
 status:
   scope: >-
-    Formalizes the cover hypergraph container lemma (Theorem A), derives the traditional packaged
-    container theorem (Theorem D) from it, and formalizes the container lemma interpolating
-    between the cover and hardcore container lemmas (Theorem E). All three results are also
-    restated using only Mathlib's hypergraph API, with the auxiliary notions expanded inline.
+    Formalizes the container lemma interpolating between the paper's cover and hardcore container
+    lemmas (Theorem E), and derives from it, by a sprinkling argument, a cover container lemma
+    whose fingerprint bound depends on the uniformity only logarithmically, together with a
+    probability corollary of that lemma; neither of these last two is a statement of the paper,
+    both coming instead from an unpublished argument of Marcelo Campos.
+    The traditional packaged container theorem (Theorem D of the paper) is in turn derived from
+    the logarithmic cover container lemma, in a form carrying an extra parameter that bounds the
+    maximum vertex degree of the excluded subhypergraph. The paper's own cover container lemma
+    (Theorem A), whose fingerprint bound is quadratic in the uniformity, is superseded and is not
+    formalized. All four results are restated using only Mathlib's hypergraph API, with the
+    auxiliary notions expanded inline.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -34,8 +41,11 @@ status:
     - declaration: Combinatorics.Hypergraph.exists_containers_cover'
       file: HypergraphContainers/Challenge.lean
       description: >-
-        Theorem A: independent sets of an r-uniform hypergraph admit small fingerprints whose
-        containers have a small-p-weight cover by edges of size at least two.
+        Cover container lemma with logarithmic dependence on the uniformity, from an unpublished
+        argument of Marcelo Campos rather than from the paper: for 0 < q < delta < 1/2,
+        independent sets of an r-uniform hypergraph admit fingerprints of size at most
+        5000*q*(1 + log |V|)*(1 + log r)*|V|/delta, whose containers C have a cover by nonempty
+        edges of q-weight at most delta*q*|C|.
       sorry_count: 0
       axioms:
         - propext
@@ -44,8 +54,11 @@ status:
     - declaration: Combinatorics.Hypergraph.exists_containers_packaged'
       file: HypergraphContainers/Challenge.lean
       description: >-
-        Theorem D: independent sets of an r-uniform hypergraph admit small fingerprints whose
-        containers carry no subhypergraph satisfying the balanced supersaturation condition.
+        Theorem D, in the form implied by the logarithmic cover container lemma: for 0 < q and
+        2 < tau with q*tau < 1, independent sets of an r-uniform hypergraph admit fingerprints of
+        size at most 5000*tau*q*(1 + log |V|)*(1 + log r)*|V| whose containers carry no
+        subhypergraph satisfying the balanced supersaturation condition together with the degree
+        bound Delta_1 < tau*e/|C|.
       sorry_count: 0
       axioms:
         - propext
@@ -59,6 +72,20 @@ status:
         size at least two, every independent set L of which is contained in the p-random subset of
         C \ S with conditional probability at least (1 - delta)^|L| * p^|L|, given that the random
         subset is independent.
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+    - declaration: Combinatorics.Hypergraph.prob_indep_le_exp'
+      file: HypergraphContainers/Challenge.lean
+      description: >-
+        Corollary of the cover container lemma, from the same unpublished argument of Marcelo
+        Campos rather than from the paper: if every cover of a hypergraph of rank at most r by
+        nonempty subsets of V has q-weight at least 2*delta*q*|V|, and
+        10000*q*(1 + log |V|)^2*(1 + log r) <= p*delta^2 with 0 < q < delta < 1/2 and
+        0 < p < 1, then the p-random subset of V is independent with probability at most
+        exp(-delta*p*|V|/2).
       sorry_count: 0
       axioms:
         - propext
@@ -83,10 +110,17 @@ automation:
 
 fidelity:
   divergences: >-
-    The packaged theorem makes the hypothesis 2 ≤ r explicit. The paper leaves this condition
-    implicit, but without it the balanced-supersaturation condition is vacuous and the statement
-    is false. The challenge-file statements expand the project's named auxiliary notions inline
-    but are otherwise equivalent to the corresponding project theorems. In Theorem E, the
+    The packaged theorem is not the paper's Theorem D but the form that follows from the
+    logarithmic cover container lemma, whose covers may contain singleton edges: the excluded
+    subhypergraphs are additionally required to satisfy Delta_1 < tau*e/|C| for a parameter tau
+    that enters the fingerprint bound as a factor. No condition on Delta_ℓ for ℓ ≥ 2 bounds the
+    degree of a single vertex, so some such condition is unavoidable; it is vacuous for tau ≤ r,
+    since the degrees sum to r*e, and tau = 2r asks the subhypergraph to have maximum degree less
+    than twice its average degree, giving fingerprints of size O(r*q*log|V|*log r*|V|) against the
+    8*r^2*p*|V| of the paper. The paper's hypothesis 2 ≤ r, left implicit there, is not needed in
+    this form, since the condition on Delta_1 supplies the positivity that the range ℓ ∈ {2, …, r}
+    otherwise would. The challenge-file statements expand the project's named auxiliary notions
+    inline but are otherwise equivalent to the corresponding project theorems. In Theorem E, the
     fingerprint bound "|S| ≤ p|V|/δ" is stated in the equivalent division-free form δ|S| ≤ p|V|,
     and the random subset in item (c) is the p-random subset of the vertex set C \ S of the cover
     rather than of the whole container C; because no edge of the cover meets S, the vertices of S
@@ -94,6 +128,20 @@ fidelity:
     as the corresponding finite sums over subsets rather than through measure theory. The paper's
     algorithm selects a ⊆-minimal admissible set at each round; minimality is used nowhere in the
     proof of Theorem E, so the formalized algorithm selects an arbitrary admissible set.
+    For the logarithmic cover container lemma, the O-constant is made explicit as 5000 and
+    logarithms are replaced by 1 + log to handle degenerate sizes. The sampling parameter
+    is p = 32q; the integer size schedule is k -> k - 1 - floor((k - 1)/L) with
+    L = floor(log_2(|V| + 1)) + 3. The switching estimate counts subsets of size at most k - t
+    and decodes using the intersection of eligible edges. Weighted averaging with a potential
+    for the accumulated sample size gives a deterministic cover construction. The cover is
+    required to have nonempty edges, which may be singletons.
+    The probability corollary states its polylogarithmic hypothesis explicitly as
+    "10000*q*(1 + log |V|)^2*(1 + log r) <= p*delta^2", with no log(1/delta) factor, which is not
+    needed because the term p^|S| is bounded by 1 rather than used, and with 1 + log r rather than
+    1 + log |V| as the second logarithm, because that is what the fingerprint bound supplies. The
+    covers quantified over in the hypothesis are required to
+    consist of nonempty subsets of V; without that restriction the family {∅} would be a cover
+    of q-weight 1 and the hypothesis would be vacuous for large |V|.
 
 review:
   status: self-assessed
@@ -104,10 +152,6 @@ review:
 alignment:
   namespace: Combinatorics.Hypergraph
   statements:
-    - source: Theorem A
-      lean: Combinatorics.Hypergraph.exists_containers_cover'
-      module: HypergraphContainers.Challenge
-      status: proved
     - source: Theorem D
       lean: Combinatorics.Hypergraph.exists_containers_packaged'
       module: HypergraphContainers.Challenge
@@ -116,5 +160,13 @@ alignment:
       lean: Combinatorics.Hypergraph.exists_containers_interpolating'
       module: HypergraphContainers.Challenge
       status: proved
+
+todo:
+  - >-
+    The cover container lemma with logarithmic dependence on the uniformity
+    (Combinatorics.Hypergraph.exists_containers_cover') and its probability corollary
+    (Combinatorics.Hypergraph.prob_indep_le_exp') formalize an unpublished argument of Marcelo
+    Campos, and so are recorded here without a citable source. Add a sources entry and the
+    corresponding alignment statements once the argument is available in citable form.
 
 acknowledgements: Built with Lean 4 and Mathlib.
