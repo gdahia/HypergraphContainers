@@ -20,9 +20,10 @@ sources:
 
 status:
   scope: >-
-    Formalizes the cover hypergraph container lemma (Theorem A) and derives the traditional
-    packaged container theorem (Theorem D). Both results are also restated using only Mathlib's
-    hypergraph API, with the auxiliary notions expanded inline.
+    Formalizes the cover hypergraph container lemma (Theorem A), derives the traditional packaged
+    container theorem (Theorem D) from it, and formalizes the container lemma interpolating
+    between the cover and hardcore container lemmas (Theorem E). All three results are also
+    restated using only Mathlib's hypergraph API, with the auxiliary notions expanded inline.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -50,6 +51,19 @@ status:
         - propext
         - Classical.choice
         - Quot.sound
+    - declaration: Combinatorics.Hypergraph.exists_containers_interpolating'
+      file: HypergraphContainers/Challenge.lean
+      description: >-
+        Theorem E: for 0 < p <= delta < 1, the independent sets of a hypergraph admit fingerprints
+        S with delta*|S| <= p*|V| whose containers C carry a cover of H[C] on C \ S, by edges of
+        size at least two, every independent set L of which is contained in the p-random subset of
+        C \ S with conditional probability at least (1 - delta)^|L| * p^|L|, given that the random
+        subset is independent.
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
 
 automation:
   methods:
@@ -72,7 +86,14 @@ fidelity:
     The packaged theorem makes the hypothesis 2 ≤ r explicit. The paper leaves this condition
     implicit, but without it the balanced-supersaturation condition is vacuous and the statement
     is false. The challenge-file statements expand the project's named auxiliary notions inline
-    but are otherwise equivalent to the corresponding project theorems.
+    but are otherwise equivalent to the corresponding project theorems. In Theorem E, the
+    fingerprint bound "|S| ≤ p|V|/δ" is stated in the equivalent division-free form δ|S| ≤ p|V|,
+    and the random subset in item (c) is the p-random subset of the vertex set C \ S of the cover
+    rather than of the whole container C; because no edge of the cover meets S, the vertices of S
+    cancel from the conditional probability and the two readings agree. Probabilities are defined
+    as the corresponding finite sums over subsets rather than through measure theory. The paper's
+    algorithm selects a ⊆-minimal admissible set at each round; minimality is used nowhere in the
+    proof of Theorem E, so the formalized algorithm selects an arbitrary admissible set.
 
 review:
   status: self-assessed
@@ -89,6 +110,10 @@ alignment:
       status: proved
     - source: Theorem D
       lean: Combinatorics.Hypergraph.exists_containers_packaged'
+      module: HypergraphContainers.Challenge
+      status: proved
+    - source: Theorem E
+      lean: Combinatorics.Hypergraph.exists_containers_interpolating'
       module: HypergraphContainers.Challenge
       status: proved
 

@@ -1,4 +1,7 @@
 import HypergraphContainers.Algorithm
 import HypergraphContainers.Challenge
 import HypergraphContainers.Defs
+import HypergraphContainers.Interpolating
+import HypergraphContainers.InterpolatingAlgorithm
+import HypergraphContainers.Probability
 import HypergraphContainers.Weight

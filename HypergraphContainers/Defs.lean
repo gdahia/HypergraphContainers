@@ -35,6 +35,8 @@ For `H : Hypergraph α`:
 * `H.degree L` : the degree `deg_H L` of a set `L` of vertices, i.e. the number of edges of `H`
   containing `L`; `H.maxDegree ℓ` is the maximum degree `Δ_ℓ(H)` of an `ℓ`-element set of
   vertices.
+* `H.indepProb p L` : the probability `ℙ(L ⊆ V_p ∈ ℐ(H))` that the `p`-random subset of `V(H)`
+  contains `L` and is independent.
 
 ## Implementation notes
 
@@ -217,6 +219,21 @@ lemma weight_eq_finset_sum (𝓔 : Finset (Set α)) (h𝓔 : (𝓔 : Set (Set α
 @[simp]
 lemma weight_bot (p : ℝ) : (⊥ : Hypergraph α).weight p = 0 := by
   simp [weight]
+
+/-! ### The `p`-random subset -/
+
+/-- The probability that the `p`-random subset of `V(H)`, which retains each vertex of `V(H)`
+independently with probability `p`, contains `L` and is independent in `H`.
+
+Taking `L = ∅` gives the probability `ℙ(V_p ∈ ℐ(H))` that the random subset is independent, so
+that `H.indepProb p L / H.indepProb p ∅` is the conditional probability
+`ℙ(L ⊆ V_p | V_p ∈ ℐ(H))`. -/
+noncomputable def indepProb (H : Hypergraph α) (p : ℝ) (L : Set α) : ℝ :=
+  ∑ᶠ J ∈ {J | H.IsIndep J ∧ L ⊆ J}, p ^ J.ncard * (1 - p) ^ (V(H) \ J).ncard
+
+lemma indepProb_def (H : Hypergraph α) (p : ℝ) (L : Set α) :
+    H.indepProb p L = ∑ᶠ J ∈ {J | H.IsIndep J ∧ L ⊆ J},
+      p ^ J.ncard * (1 - p) ^ (V(H) \ J).ncard := rfl
 
 /-! ### Degrees -/
 
