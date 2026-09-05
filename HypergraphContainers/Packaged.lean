@@ -156,18 +156,17 @@ subhypergraph of `H[C]` with no edges witnesses the existential that the last it
 theorem exists_containers_packaged {α : Type*} {H : Hypergraph α}
     (hV : V(H).Finite) {r : ℕ} (hr : 2 ≤ r) (hH : H.IsUniform r) {p : ℝ}
     (hp₀ : 0 < p) (hp : p ≤ 1 / (8 * r ^ 2)) :
-    ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
-      (∀ I ∈ H.indepSets, g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
-      ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧
-        (S.ncard : ℝ) ≤ 8 * r ^ 2 * p * V(H).ncard ∧
-        ¬ ∃ Hₛ : Hypergraph α, V(Hₛ) = f S ∧ E(Hₛ) ⊆ E(H.induce (f S)) ∧
-          ∀ ℓ, 2 ≤ ℓ → ℓ ≤ r →
-            (Hₛ.maxDegree ℓ : ℝ) < p ^ (ℓ - 1) * E(Hₛ).ncard / (f S).ncard := by
-  obtain ⟨𝒮, g, f, hmain, hrest⟩ := exists_containers_cover hV hH hp₀ hp
-  refine ⟨𝒮, g, f, hmain, ?_⟩
+    ∃ F : ContainerFingerprintFamily H, ∀ S ∈ F.fingerprints,
+      (S.ncard : ℝ) ≤ 8 * r ^ 2 * p * V(H).ncard ∧
+      ¬ ∃ Hₛ : Hypergraph α, V(Hₛ) = F.container S ∧
+        E(Hₛ) ⊆ E(H.induce (F.container S)) ∧
+        ∀ ℓ, 2 ≤ ℓ → ℓ ≤ r →
+          (Hₛ.maxDegree ℓ : ℝ) < p ^ (ℓ - 1) * E(Hₛ).ncard / (F.container S).ncard := by
+  obtain ⟨F, hrest⟩ := exists_containers_cover hV hH hp₀ hp
+  refine ⟨F, ?_⟩
   intro S hS
-  obtain ⟨hSV, hfV, hcard, G, hGV, hG2, hGcov, hGwt⟩ := hrest S hS
-  exact ⟨hSV, hfV, hcard,
-    no_balanced_subhypergraph_of_cover (hV.subset hfV) hr hH hp₀ hGV hG2 hGcov hGwt⟩
+  obtain ⟨hcard, G, hGV, hG2, hGcov, hGwt⟩ := hrest S hS
+  exact ⟨hcard, no_balanced_subhypergraph_of_cover
+    (hV.subset (F.container_subset_vertexSet S hS)) hr hH hp₀ hGV hG2 hGcov hGwt⟩
 
 end Hypergraph

@@ -23,6 +23,8 @@ For `H : Hypergraph α`:
 
 * `H.IsIndep I` : the set of vertices `I` is *independent*, i.e. `I ⊆ V(H)` and `I` contains no
   edge of `H`. `H.indepSets` is the family `ℐ(H)` of independent sets.
+* `FingerprintCollection H`, `ContainerFamily H`, and `ContainerFingerprintFamily H` bundle
+  fingerprint choices, covering families, and containers indexed by fingerprints.
 * `H.IsUniform r` : every edge of `H` has exactly `r` vertices.
 * `H.induce C` : the induced subhypergraph `H[C]`, whose vertex set is `C` and whose edges are
   the edges of `H` contained in `C`.
@@ -71,6 +73,76 @@ lemma IsIndep.not_subset (hI : H.IsIndep I) (he : e ∈ E(H)) : ¬ e ⊆ I := hI
 /-- The family of independent sets is decreasing: a subset of an independent set is independent. -/
 lemma IsIndep.mono {J : Set α} (hI : H.IsIndep I) (hJI : J ⊆ I) : H.IsIndep J :=
   ⟨hJI.trans hI.1, fun _ he hsub ↦ hI.2 _ he (hsub.trans hJI)⟩
+
+/-! ### Fingerprints and containers -/
+
+/-- A collection of fingerprints for the independent sets of `H`, together with a choice of
+fingerprint contained in each independent set. Size bounds are supplied by container theorems. -/
+structure FingerprintCollection (H : Hypergraph α) where
+  /-- The available fingerprints. -/
+  fingerprints : Set (Set α)
+  /-- Choose a fingerprint for an independent set. -/
+  fingerprint : Set α → Set α
+  /-- Fingerprints consist of vertices of `H`. -/
+  fingerprint_subset_vertexSet : ∀ S ∈ fingerprints, S ⊆ V(H)
+  /-- The chosen fingerprint belongs to the collection. -/
+  fingerprint_mem : ∀ I, H.IsIndep I → fingerprint I ∈ fingerprints
+  /-- The chosen fingerprint is contained in the independent set. -/
+  fingerprint_subset : ∀ I, H.IsIndep I → fingerprint I ⊆ I
+
+/-- A family of vertex sets covering every independent set of `H`. -/
+structure ContainerFamily (H : Hypergraph α) where
+  /-- The available containers. -/
+  containers : Set (Set α)
+  /-- Containers consist of vertices of `H`. -/
+  container_subset_vertexSet : ∀ C ∈ containers, C ⊆ V(H)
+  /-- Every independent set lies in a container. -/
+  exists_container : ∀ I, H.IsIndep I → ∃ C ∈ containers, I ⊆ C
+
+/-- A container family indexed by fingerprints, with compatible choices for independent sets.
+The container map depends only on the fingerprint. -/
+structure ContainerFingerprintFamily (H : Hypergraph α) extends FingerprintCollection H where
+  /-- The container assigned to a fingerprint. -/
+  container : Set α → Set α
+  /-- Containers consist of vertices of `H`. -/
+  container_subset_vertexSet : ∀ S ∈ fingerprints, container S ⊆ V(H)
+  /-- An independent set lies in the container assigned to its fingerprint. -/
+  subset_container : ∀ I, H.IsIndep I → I ⊆ container (fingerprint I)
+
+namespace FingerprintCollection
+
+/-- On a finite vertex set, there are finitely many fingerprints. -/
+lemma finite (F : FingerprintCollection H) (hV : V(H).Finite) : F.fingerprints.Finite :=
+  hV.finite_subsets.subset F.fingerprint_subset_vertexSet
+
+end FingerprintCollection
+
+namespace ContainerFamily
+
+/-- On a finite vertex set, there are finitely many containers. -/
+lemma finite (F : ContainerFamily H) (hV : V(H).Finite) : F.containers.Finite :=
+  hV.finite_subsets.subset F.container_subset_vertexSet
+
+end ContainerFamily
+
+namespace ContainerFingerprintFamily
+
+/-- Forget fingerprints and retain the image of the container map. -/
+def toContainerFamily (F : ContainerFingerprintFamily H) : ContainerFamily H where
+  containers := F.container '' F.fingerprints
+  container_subset_vertexSet := by
+    rintro C ⟨S, hS, rfl⟩
+    exact F.container_subset_vertexSet S hS
+  exists_container I hI :=
+    ⟨F.container (F.fingerprint I), ⟨F.fingerprint I, F.fingerprint_mem I hI, rfl⟩,
+      F.subset_container I hI⟩
+
+/-- The chosen fingerprint and container sandwich each independent set. -/
+lemma sandwich (F : ContainerFingerprintFamily H) (hI : H.IsIndep I) :
+    F.fingerprint I ⊆ I ∧ I ⊆ F.container (F.fingerprint I) :=
+  ⟨F.fingerprint_subset I hI, F.subset_container I hI⟩
+
+end ContainerFingerprintFamily
 
 /-! ### Uniformity -/
 

@@ -74,13 +74,14 @@ theorem Combinatorics.Hypergraph.exists_containers_cover' {α : Type*} {H : Hype
         ∃ G : Hypergraph α, V(G) = f S ∧ (∀ e ∈ E(G), 2 ≤ e.ncard) ∧
           (∀ e ∈ E(H), e ⊆ f S → ∃ e' ∈ E(G), e' ⊆ e) ∧
           ∑ᶠ e ∈ E(G), p ^ e.ncard ≤ p * (f S).ncard := by
-  obtain ⟨𝒮, g, f, hmain, hrest⟩ := Hypergraph.exists_containers_cover hV hH hp₀ hp
-  refine ⟨𝒮, g, f, ?_, ?_⟩
+  obtain ⟨F, hrest⟩ := Hypergraph.exists_containers_cover hV hH hp₀ hp
+  refine ⟨F.fingerprints, F.fingerprint, F.container, ?_, ?_⟩
   · intro I hIV hIind
-    exact hmain I ⟨hIV, hIind⟩
+    exact ⟨F.fingerprint_mem I ⟨hIV, hIind⟩, F.sandwich ⟨hIV, hIind⟩⟩
   · intro S hS
-    obtain ⟨hSV, hfV, hcard, G, hGV, hG2, hGcov, hGwt⟩ := hrest S hS
-    refine ⟨hSV, hfV, hcard, G, hGV, hG2, ?_, hGwt⟩
+    obtain ⟨hcard, G, hGV, hG2, hGcov, hGwt⟩ := hrest S hS
+    refine ⟨F.fingerprint_subset_vertexSet S hS, F.container_subset_vertexSet S hS,
+      hcard, G, hGV, hG2, ?_, hGwt⟩
     intro e he hsub
     exact hGcov e ⟨he, hsub⟩
 
@@ -119,5 +120,10 @@ theorem Combinatorics.Hypergraph.exists_containers_packaged' {α : Type*} {H : H
           ∀ ℓ, 2 ≤ ℓ → ℓ ≤ r →
             (sSup ((fun L ↦ {e ∈ E(Hₛ) | L ⊆ e}.ncard) '' {L | L ⊆ V(Hₛ) ∧ L.ncard = ℓ}) : ℕ)
               < p ^ (ℓ - 1) * E(Hₛ).ncard / (f S).ncard := by
-  obtain ⟨𝒮, g, f, hmain, hrest⟩ := Hypergraph.exists_containers_packaged hV hr hH hp₀ hp
-  exact ⟨𝒮, g, f, fun I hIV hIind ↦ hmain I ⟨hIV, hIind⟩, hrest⟩
+  obtain ⟨F, hrest⟩ := Hypergraph.exists_containers_packaged hV hr hH hp₀ hp
+  refine ⟨F.fingerprints, F.fingerprint, F.container, ?_, ?_⟩
+  · intro I hIV hIind
+    exact ⟨F.fingerprint_mem I ⟨hIV, hIind⟩, F.sandwich ⟨hIV, hIind⟩⟩
+  · intro S hS
+    exact ⟨F.fingerprint_subset_vertexSet S hS, F.container_subset_vertexSet S hS,
+      hrest S hS⟩

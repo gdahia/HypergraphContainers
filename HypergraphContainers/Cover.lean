@@ -35,20 +35,7 @@ open scoped Hypergraph
 
 namespace Hypergraph
 
-/-- **The cover hypergraph container lemma** (Theorem A).
-
-Let `H` be an `r`-uniform hypergraph with a finite vertex set `V`. For every `p ∈ (0, 1/(8r²)]`
-there are a family `𝒮 ⊆ 2^V` of fingerprints and maps `g : ℐ(H) → 𝒮` and `f : 𝒮 → 2^V` such that:
-
-* `g I ⊆ I ⊆ f (g I)` for every independent set `I` of `H`;
-* every `S ∈ 𝒮` has at most `8r²p|V|` elements;
-* for every `S ∈ 𝒮`, the container `C = f S` carries a hypergraph `G` with `w_p(G) ≤ p|C|` that
-  covers `H[C]` and all of whose edges have at least two vertices.
-
-The condition that the edges of `G` have at least two vertices is what makes the last item
-non-trivial: every hypergraph on `C` is covered by the hypergraph of singletons, whose `p`-weight
-is exactly `p|C|`. -/
-theorem exists_containers_cover {α : Type*} {H : Hypergraph α}
+private theorem exists_containers_cover_raw {α : Type*} {H : Hypergraph α}
     (hV : V(H).Finite) {r : ℕ} (hH : H.IsUniform r) {p : ℝ}
     (hp₀ : 0 < p) (hp : p ≤ 1 / (8 * r ^ 2)) :
     ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
@@ -132,5 +119,37 @@ theorem exists_containers_cover {α : Type*} {H : Hypergraph α}
       · change (Hypergraph.ofFinset (ff Sf) 𝓖 h𝓖sub).weight p ≤ p * ((ff Sf : Set α).ncard)
         rw [Hypergraph.weight_ofFinset, Set.ncard_coe_finset]
         exact h𝓖wt
+
+/-- **The cover hypergraph container lemma** (Theorem A).
+
+Let `H` be an `r`-uniform hypergraph with a finite vertex set `V`. For every `p ∈ (0, 1/(8r²)]`
+there are a family `𝒮 ⊆ 2^V` of fingerprints and maps `g : ℐ(H) → 𝒮` and `f : 𝒮 → 2^V` such that:
+
+* `g I ⊆ I ⊆ f (g I)` for every independent set `I` of `H`;
+* every `S ∈ 𝒮` has at most `8r²p|V|` elements;
+* for every `S ∈ 𝒮`, the container `C = f S` carries a hypergraph `G` with `w_p(G) ≤ p|C|` that
+  covers `H[C]` and all of whose edges have at least two vertices.
+
+The condition that the edges of `G` have at least two vertices is what makes the last item
+non-trivial: every hypergraph on `C` is covered by the hypergraph of singletons, whose `p`-weight
+is exactly `p|C|`. -/
+theorem exists_containers_cover {α : Type*} {H : Hypergraph α}
+    (hV : V(H).Finite) {r : ℕ} (hH : H.IsUniform r) {p : ℝ}
+    (hp₀ : 0 < p) (hp : p ≤ 1 / (8 * r ^ 2)) :
+    ∃ F : ContainerFingerprintFamily H, ∀ S ∈ F.fingerprints,
+      (S.ncard : ℝ) ≤ 8 * r ^ 2 * p * V(H).ncard ∧
+      ∃ G : Hypergraph α, V(G) = F.container S ∧ (∀ e ∈ E(G), 2 ≤ e.ncard) ∧
+        G.Covers (H.induce (F.container S)) ∧ G.weight p ≤ p * (F.container S).ncard := by
+  obtain ⟨𝒮, g, f, hmain, hrest⟩ := exists_containers_cover_raw hV hH hp₀ hp
+  exact ⟨{
+    fingerprints := 𝒮
+    fingerprint := g
+    fingerprint_subset_vertexSet := fun S hS ↦ (hrest S hS).1
+    fingerprint_mem := fun I hI ↦ (hmain I hI).1
+    fingerprint_subset := fun I hI ↦ (hmain I hI).2.1
+    container := f
+    container_subset_vertexSet := fun S hS ↦ (hrest S hS).2.1
+    subset_container := fun I hI ↦ (hmain I hI).2.2
+  }, fun S hS ↦ (hrest S hS).2.2⟩
 
 end Hypergraph

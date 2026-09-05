@@ -16,6 +16,24 @@ Mathlib's hypergraph API, with every auxiliary notion spelled out inline, in
 (`Combinatorics.Hypergraph.exists_containers_cover'` and
 `Combinatorics.Hypergraph.exists_containers_packaged'`).
 
+## Container API
+
+The shared data and containment properties live in `HypergraphContainers.Defs`:
+
+* `Hypergraph.FingerprintCollection H` bundles fingerprints and a map choosing a fingerprint
+  contained in each independent set.
+* `Hypergraph.ContainerFamily H` bundles containers covering all independent sets.
+* `Hypergraph.ContainerFingerprintFamily H` extends the fingerprint collection with a container
+  map and the inclusion `I ⊆ container (fingerprint I)`. Its `toContainerFamily` forgets the
+  fingerprints, and `sandwich` gives both inclusions for an independent set.
+
+Both main theorems return `∃ F : Hypergraph.ContainerFingerprintFamily H, ...`, with the
+fingerprint size bound and the theorem-specific container property quantified over
+`S ∈ F.fingerprints`. For example, `obtain ⟨F, hF⟩ := Hypergraph.exists_containers_cover hV hH hp₀ hp`
+provides the family; `F.fingerprint_mem I hI` and `F.sandwich hI` give its properties for an
+independent set. The finite-set algorithm remains the underlying implementation, and the
+expanded statements in `Challenge.lean` provide the unbundled mathematical formulation.
+
 ## Build
 
 Install the Lean toolchain specified by `lean-toolchain`, then build the project:
