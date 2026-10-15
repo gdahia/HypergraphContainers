@@ -3,7 +3,9 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import HypergraphContainers.Sprinkle.Iterate
+module
+
+public import HypergraphContainers.Sprinkle.Iterate
 
 /-!
 # How many rounds are needed
@@ -16,6 +18,8 @@ most `j (1 - 1/L)`, so after `⌈L log (r+1)⌉` rounds the bound has dropped be
 
 * `iterate_nextk_eq_zero` : `(nextk L)^[⌈L log (r+1)⌉ + 1] r = 0`.
 -/
+
+@[expose] public section
 
 open Finset
 

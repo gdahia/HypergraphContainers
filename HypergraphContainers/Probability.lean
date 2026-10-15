@@ -3,8 +3,11 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+module
+
+public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+public import Mathlib.Combinatorics.SetFamily.FourFunctions
 
 /-!
 # The `p`-random subset of a finite set
@@ -34,9 +37,13 @@ sanity check that this is a probability is `HypergraphContainers.prob_powerset`.
 * `HypergraphContainers.prob_indep_sdiffEdges` : the identity
   `ℙ(L ⊆ V_p ∈ ℐ(𝓗)) = p ^ |L| * ℙ(V_p ∈ ℐ(∂*_L 𝓗))`, which drives the analysis of the
   algorithm.
-* `HypergraphContainers.card_le_of_pow_le_pow` : if `(1 - p) ^ |V| ≤ (1 - δ) ^ k` and
+* `HypergraphContainers.le_of_pow_le_pow` : if `(1 - p) ^ |V| ≤ (1 - δ) ^ k` and
   `0 < p ≤ δ < 1`, then `δ * k ≤ p * |V|`. This is where Bernoulli's inequality enters.
+* `HypergraphContainers.prob_inter_le_mul` : Harris' inequality, an increasing and a decreasing
+  family are negatively correlated. It follows from Mathlib's `fkg`.
 -/
+
+@[expose] public section
 
 open Finset
 
@@ -288,5 +295,91 @@ lemma le_of_pow_le_pow {δ : ℝ} {n k : ℕ} (hp₀ : 0 < p) (hpδ : p ≤ δ) 
     (Real.rpow_le_rpow_left_iff_of_base_lt_one hb (by linarith)).1 key
   calc δ * k ≤ δ * (p / δ * n) := by gcongr
     _ = p * n := by field_simp
+
+/-! ### Harris' inequality -/
+
+omit [DecidableEq α] in
+/-- Summing over the subsets of `V` is summing over the finsets of the subtype `V`. -/
+lemma sum_powerset_eq_sum_subtype (V : Finset α) (F : Finset α → ℝ) :
+    ∑ J ∈ V.powerset, F J = ∑ a : Finset V, F (a.map (.subtype (· ∈ V))) := by
+  classical
+  refine sum_nbij' (fun J ↦ J.subtype (· ∈ V)) (fun a ↦ a.map (.subtype _))
+    (fun _ _ ↦ mem_univ _) ?_ ?_ (fun a _ ↦ by ext; simp) ?_
+  · intro a _
+    rw [mem_powerset, ← coe_subset]
+    exact map_subtype_subset a
+  · intro J hJ
+    exact subtype_map_of_mem fun x hx ↦ mem_powerset.1 hJ hx
+  · intro J hJ
+    rw [subtype_map_of_mem fun x hx ↦ mem_powerset.1 hJ hx]
+
+/-- The weight of the subset of `V` coming from a finset of the subtype `V`. -/
+lemma pow_mul_pow_card_sdiff_map (a : Finset V) :
+    p ^ #(a.map (.subtype (· ∈ V))) * (1 - p) ^ #(V \ a.map (.subtype (· ∈ V))) =
+      p ^ #a * (1 - p) ^ #aᶜ := by
+  rw [card_sdiff_of_subset (by rw [← coe_subset]; exact map_subtype_subset a), card_map,
+    card_compl, Fintype.card_coe]
+
+/-- The probability of a family of subsets of `V` as a sum over the finsets of the subtype `V`. -/
+lemma prob_eq_sum_subtype (h𝓐V : 𝓐 ⊆ V.powerset) :
+    prob p V 𝓐 = ∑ a : Finset V,
+      p ^ #a * (1 - p) ^ #aᶜ * if a.map (.subtype (· ∈ V)) ∈ 𝓐 then 1 else 0 := by
+  have h : prob p V 𝓐 = ∑ J ∈ V.powerset,
+      if J ∈ 𝓐 then p ^ #J * (1 - p) ^ #(V \ J) else 0 := by
+    rw [sum_ite_mem, inter_eq_right.2 h𝓐V, prob_def]
+  rw [h, sum_powerset_eq_sum_subtype]
+  congr with a
+  rw [mul_ite, mul_one, mul_zero, pow_mul_pow_card_sdiff_map]
+
+/-- **Harris' inequality.** If `𝓐` is closed under taking supersets in `V` and `𝓑` is closed under
+taking subsets, then `ℙ(V_p ∈ 𝓐 ∩ 𝓑) ≤ ℙ(V_p ∈ 𝓐) ℙ(V_p ∈ 𝓑)`. -/
+lemma prob_inter_le_mul (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (h𝓐V : 𝓐 ⊆ V.powerset)
+    (h𝓑V : 𝓑 ⊆ V.powerset) (h𝓐 : ∀ J ∈ 𝓐, ∀ K ⊆ V, J ⊆ K → K ∈ 𝓐)
+    (h𝓑 : ∀ J ∈ 𝓑, ∀ K ⊆ J, K ∈ 𝓑) : prob p V (𝓐 ∩ 𝓑) ≤ prob p V 𝓐 * prob p V 𝓑 := by
+  have hsub : ∀ a : Finset V, a.map (.subtype (· ∈ V)) ⊆ V := fun a ↦ by
+    rw [← coe_subset]; exact map_subtype_subset a
+  set μ : Finset V → ℝ := fun a ↦ p ^ #a * (1 - p) ^ #aᶜ
+  set f : Finset V → ℝ := fun a ↦ if a.map (.subtype (· ∈ V)) ∈ 𝓐 then 1 else 0
+  set g : Finset V → ℝ := fun a ↦ 1 - if a.map (.subtype (· ∈ V)) ∈ 𝓑 then 1 else 0
+  have hμ₀ : 0 ≤ μ := fun a ↦ mul_nonneg (pow_nonneg hp₀ _) (pow_nonneg (by linarith) _)
+  have hfg := fkg (μ := μ) (f := f) (g := g) hμ₀ (fun a ↦ by dsimp [f]; split_ifs <;> norm_num)
+    (fun a ↦ by dsimp [g]; split_ifs <;> norm_num)
+    (fun a b hab ↦ by
+      dsimp [f]
+      by_cases ha : a.map (.subtype (· ∈ V)) ∈ 𝓐
+      · simp [ha, h𝓐 _ ha _ (hsub b) (map_subset_map.2 hab)]
+      · simp only [ha, ite_false]
+        split_ifs <;> norm_num)
+    (fun a b hab ↦ by
+      dsimp [g]
+      by_cases hb : b.map (.subtype (· ∈ V)) ∈ 𝓑
+      · simp [hb, h𝓑 _ hb _ (map_subset_map.2 hab)]
+      · simp only [hb, ite_false]
+        split_ifs <;> norm_num)
+    (fun a b ↦ by
+      apply le_of_eq
+      have h₁ := card_union_add_card_inter a b
+      have h₂ := card_union_add_card_inter aᶜ bᶜ
+      calc μ a * μ b = p ^ (#a + #b) * (1 - p) ^ (#aᶜ + #bᶜ) := by ring
+        _ = μ (a ⊓ b) * μ (a ⊔ b) := by
+          rw [← h₁, ← h₂]
+          simp only [μ, inf_eq_inter, sup_eq_union, compl_inter, compl_union]
+          ring)
+  have hone : ∑ a, μ a = 1 := by
+    rw [← prob_powerset p V, prob_eq_sum_subtype subset_rfl]
+    congr with a
+    simp [hsub a, μ]
+  have h𝓐 : ∑ a, μ a * f a = prob p V 𝓐 := (prob_eq_sum_subtype h𝓐V).symm
+  have h𝓑 : ∑ a, μ a * g a = 1 - prob p V 𝓑 := by
+    simp only [g, mul_sub, mul_one, sum_sub_distrib, hone]
+    rw [prob_eq_sum_subtype h𝓑V]
+  have h𝓐𝓑 : ∑ a, μ a * (f a * g a) = prob p V 𝓐 - prob p V (𝓐 ∩ 𝓑) := by
+    rw [prob_eq_sum_subtype h𝓐V, prob_eq_sum_subtype (inter_subset_left.trans h𝓐V),
+      ← sum_sub_distrib]
+    congr with a
+    simp only [μ, f, g, mem_inter]
+    split_ifs <;> simp_all
+  rw [h𝓐, h𝓑, hone, h𝓐𝓑] at hfg
+  linarith
 
 end HypergraphContainers

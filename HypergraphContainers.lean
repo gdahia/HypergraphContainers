@@ -1,10 +1,13 @@
-import HypergraphContainers.Challenge
-import HypergraphContainers.Cover
-import HypergraphContainers.Defs
-import HypergraphContainers.Interpolating
-import HypergraphContainers.InterpolatingAlgorithm
-import HypergraphContainers.Packaged
-import HypergraphContainers.Probability
-import HypergraphContainers.Sprinkle.Corollary
-import HypergraphContainers.Sprinkle.Cover
-import HypergraphContainers.Weight
+module
+
+public import HypergraphContainers.Challenge
+public import HypergraphContainers.Cover
+public import HypergraphContainers.CoverFromInterpolating
+public import HypergraphContainers.Defs
+public import HypergraphContainers.Interpolating
+public import HypergraphContainers.InterpolatingAlgorithm
+public import HypergraphContainers.Packaged
+public import HypergraphContainers.Probability
+public import HypergraphContainers.Sprinkle.Corollary
+public import HypergraphContainers.Sprinkle.Cover
+public import HypergraphContainers.Weight

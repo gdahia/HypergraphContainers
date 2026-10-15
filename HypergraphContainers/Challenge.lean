@@ -3,8 +3,11 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import HypergraphContainers.Interpolating
-import HypergraphContainers.Packaged
+module
+
+public import HypergraphContainers.CoverFromInterpolating
+public import HypergraphContainers.Interpolating
+public import HypergraphContainers.Packaged
 
 /-!
 # Hypergraph container lemmas
@@ -61,11 +64,20 @@ The proofs are the corresponding results of `HypergraphContainers.Cover`,
 `HypergraphContainers.Packaged` and `HypergraphContainers.Interpolating`, where these notions
 carry names.
 
+The paper's own cover container lemma, Theorem A, with fingerprints of `8 r² p |V|` elements and
+covers whose edges have at least two vertices, is
+`Combinatorics.Hypergraph.exists_containers_cover_two_le'`, derived from Theorem E in
+`HypergraphContainers.CoverFromInterpolating`. It is stated with the notions of
+`HypergraphContainers.Defs` (`Hypergraph.IsIndep`, `Hypergraph.IsUniform`, `Hypergraph.Covers`,
+`Hypergraph.induce` and `Hypergraph.weight`), which unfold to the conditions above.
+
 ## References
 
 * [M. Campos and W. Samotij, *Towards an optimal hypergraph container lemma*, Combinatorica 46,
   article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)
 -/
+
+@[expose] public section
 
 open scoped Hypergraph
 
@@ -230,3 +242,31 @@ theorem Combinatorics.Hypergraph.prob_indep_le_exp' {α : Type*} {H : Hypergraph
       rw [Hypergraph.weight_def]
       exact hcov G hGV hGne hGcov
   rwa [Hypergraph.indepProb_def, hset] at hmain
+
+/-- **The cover hypergraph container lemma** (Theorem A of Campos and Samotij).
+
+Let `H` be an `s`-uniform hypergraph with a finite vertex set `V` and let `0 < p ≤ 1 / (8 s²)`.
+There are a family `𝒮 ⊆ 2^V` of fingerprints and maps `g : ℐ(H) → 𝒮` and `f : 𝒮 → 2^V` such
+that:
+
+* `g I ∈ 𝒮` and `g I ⊆ I ⊆ f (g I)` for every independent set `I` of `H`;
+* every `S ∈ 𝒮` has at most `8 s² p |V|` elements;
+* for every `S ∈ 𝒮`, the container `C = f S` is a subset of `V` and carries a hypergraph `G` on
+  `C`, all of whose edges have at least two vertices, that covers `H[C]` and has `p`-weight at
+  most `p |C|`.
+
+It is derived from Theorem E as in Section 5 of the paper, and is stated with the notions of
+`HypergraphContainers.Defs`. -/
+theorem Combinatorics.Hypergraph.exists_containers_cover_two_le' {α : Type*} {H : Hypergraph α}
+    (hV : V(H).Finite) {s : ℕ} (hH : H.IsUniform s) {p : ℝ} (hp₀ : 0 < p)
+    (hp : p ≤ 1 / (8 * s ^ 2)) :
+    ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
+      (∀ I, H.IsIndep I → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
+      ∀ S ∈ 𝒮, S.ncard ≤ 8 * s ^ 2 * p * V(H).ncard ∧ f S ⊆ V(H) ∧
+        ∃ G : Hypergraph α, V(G) = f S ∧ (∀ e ∈ E(G), 2 ≤ e.ncard) ∧
+          G.Covers (H.induce (f S)) ∧ G.weight p ≤ p * (f S).ncard := by
+  obtain ⟨F, hF⟩ := Hypergraph.exists_containers_cover_two_le hV hH hp₀ hp
+  refine ⟨F.fingerprints, F.fingerprint, F.container,
+    fun I hI ↦ ⟨F.fingerprint_mem I hI, F.sandwich hI⟩, fun S hS ↦ ?_⟩
+  obtain ⟨hcard, hG⟩ := hF S hS
+  exact ⟨hcard, F.container_subset_vertexSet S hS, hG⟩

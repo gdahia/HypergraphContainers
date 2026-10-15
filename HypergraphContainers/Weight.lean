@@ -3,10 +3,12 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Data.Real.Basic
-import Mathlib.Tactic.Linarith
+module
+
+public import Mathlib.Algebra.BigOperators.Field
+public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Tactic.Linarith
 
 /-!
 # Weights, links and uniform parts of finite set families
@@ -23,6 +25,8 @@ For `𝓕 : Finset (Finset α)`, a real `p` and `L : Finset α`:
 * `HypergraphContainers.unif s 𝓕` is the family `𝓕^s` of members of `𝓕` of cardinality `s`.
 * `HypergraphContainers.link L 𝓕` is the *link* `∂_L 𝓕 = {E \ L : L ⊆ E ∈ 𝓕}`.
 -/
+
+@[expose] public section
 
 open Finset
 

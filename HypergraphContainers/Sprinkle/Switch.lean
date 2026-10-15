@@ -3,7 +3,9 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import HypergraphContainers.Sprinkle.Prob
+module
+
+public import HypergraphContainers.Sprinkle.Prob
 
 /-!
 # The switching estimate
@@ -40,6 +42,8 @@ It is injective because `F` can be recovered from the image: writing `Z = X ∪ 
 
 * `switching` : the switching inequality.
 -/
+
+@[expose] public section
 
 open Finset
 
@@ -143,7 +147,7 @@ lemma elt_subset (F : Finset α) : elt F ⊆ F := by
 omit [DecidableEq α] in
 lemma card_elt (h : F.Nonempty) : (elt F).card = 1 := by
   unfold elt
-  rw [dif_pos h, Finset.card_singleton]
+  rw [dite_eq_left h, Finset.card_singleton]
 
 omit [DecidableEq α] in
 lemma elt_nonempty (h : F.Nonempty) : (elt F).Nonempty :=
@@ -158,7 +162,7 @@ open scoped Classical in
 lemma gpick_spec (h : ∃ E ∈ 𝓖', F ⊆ E \ X ∧ E \ X ∈ minl (sdiffEdges X 𝓖')) :
     gpick X F 𝓖' ∈ 𝓖' ∧ F ⊆ gpick X F 𝓖' \ X ∧
       gpick X F 𝓖' \ X ∈ minl (sdiffEdges X 𝓖') := by
-  rw [gpick, dif_pos h]
+  rw [gpick, dite_eq_left h]
   exact h.choose_spec
 
 /-- The witness required by `gpick_spec` exists for every member of `refn X 𝓚 𝓖'`. -/

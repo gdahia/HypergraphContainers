@@ -3,8 +3,10 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
-import HypergraphContainers.Sprinkle.Prob
+module
+
+public import HypergraphContainers.Sprinkle.Prob
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 
 /-!
 # The density of a decreasing family bounds its probability from below
@@ -40,6 +42,8 @@ entropy. That in turn is concavity of `H` together with `H 0 = 0`: `u ≤ p` giv
 The downstream lower bound on the independence probability is derived in
 `HypergraphContainers.Sprinkle.card_sing_le`.
 -/
+
+@[expose] public section
 
 open Finset
 
@@ -81,8 +85,9 @@ lemma add_mul_log_add {A B : ℝ} (hA : 0 < A) (hB : 0 < B) :
   have h1 : 1 - B / (A + B) = A / (A + B) := by
     field_simp
     ring
-  rw [Real.binEntropy, h1, Real.log_inv, Real.log_inv, Real.log_div hB.ne' hZ.ne',
-    Real.log_div hA.ne' hZ.ne']
+  rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, Real.negMulLog_def]
+  dsimp only
+  rw [h1, Real.log_div hB.ne' hZ.ne', Real.log_div hA.ne' hZ.ne']
   field_simp
   all_goals ring
 
@@ -308,7 +313,7 @@ theorem log_mul_prob_ge (hp₀ : 0 < p) (hp₁ : p < 1) :
         Real.log_mul (by linarith) hZ₀pos.ne'
       have hlogB : Real.log B = Real.log p + Real.log Z₁ := Real.log_mul hp₀.ne' hz1.ne'
       have hbinp : Real.binEntropy p = -(p * Real.log p) - (1 - p) * Real.log (1 - p) := by
-        rw [Real.binEntropy, Real.log_inv, Real.log_inv]
+        rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, Real.negMulLog_def]
         ring
       have hentZ : Z₁ * Real.binEntropy p ≤ (A + B) * Real.binEntropy (B / (A + B)) := by
         have hmul := mul_le_mul_of_nonneg_left hent (div_pos hABpos hp₀).le

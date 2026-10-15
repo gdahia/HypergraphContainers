@@ -3,7 +3,9 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import HypergraphContainers.Sprinkle.Cover
+module
+
+public import HypergraphContainers.Sprinkle.Cover
 
 /-!
 # A hypergraph with no small cover has few independent sets
@@ -30,6 +32,8 @@ The proof has three steps.
 
 * `HypergraphContainers.Sprinkle.prob_indep_le_exp`.
 -/
+
+@[expose] public section
 
 open Finset
 

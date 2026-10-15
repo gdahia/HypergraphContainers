@@ -3,7 +3,9 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import HypergraphContainers.Sprinkle.Round
+module
+
+public import HypergraphContainers.Sprinkle.Round
 
 /-!
 # Iterating the rounds
@@ -20,6 +22,8 @@ that `O(L log k)` rounds suffice.
 * `exists_cover_of_iterate` : the cover produced by `m` rounds, with `q`-weight at most
   `20 m q δ |C|` when the process starts from the empty sample.
 -/
+
+@[expose] public section
 
 open Finset
 

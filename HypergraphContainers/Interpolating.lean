@@ -3,8 +3,10 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import HypergraphContainers.Defs
-import HypergraphContainers.InterpolatingAlgorithm
+module
+
+public import HypergraphContainers.Defs
+public import HypergraphContainers.InterpolatingAlgorithm
 
 /-!
 # The interpolating hypergraph container lemma
@@ -34,6 +36,8 @@ statement for finite families of finite sets, by transferring the finite vertex 
   article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)
 -/
 
+@[expose] public section
+
 open scoped Hypergraph
 
 namespace HypergraphContainers
@@ -60,7 +64,7 @@ private lemma exists_coe_of_isIndep (h𝓖 : ∀ E ∈ 𝓖, E ⊆ Vf) {J : Set 
   classical
   refine ⟨{v ∈ Vf | v ∈ J}, ?_⟩
   ext x
-  simp only [Finset.coe_filter, Set.mem_setOf_eq]
+  simp only [Finset.coe_filter, Set.mem_ofPred_eq]
   exact ⟨And.right, fun hx ↦ ⟨Finset.mem_coe.1 (hJ.1 hx), hx⟩⟩
 
 /-- The probability that the `p`-random subset of the vertex set contains `L` and is independent,
@@ -109,7 +113,7 @@ private theorem exists_containers_interpolating_raw {α : Type*} {H : Hypergraph
   have htoF : ∀ s ⊆ V(H), ((toF s : Finset α) : Set α) = s := by
     intro s hs
     ext x
-    simp only [htoFdef, Finset.coe_filter, Set.mem_setOf_eq, ← Finset.mem_coe, hVcoe]
+    simp only [htoFdef, Finset.coe_filter, Set.mem_ofPred_eq, ← Finset.mem_coe, hVcoe]
     exact ⟨And.right, fun hx ↦ ⟨hs hx, hx⟩⟩
   have htoFfin : ∀ K : Finset α, K ⊆ V → toF (K : Set α) = K := by
     intro K hK

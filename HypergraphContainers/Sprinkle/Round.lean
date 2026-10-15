@@ -3,9 +3,11 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import HypergraphContainers.Sprinkle.Entropy
-import HypergraphContainers.Sprinkle.Switch
-import HypergraphContainers.Weight
+module
+
+public import HypergraphContainers.Sprinkle.Entropy
+public import HypergraphContainers.Sprinkle.Switch
+public import HypergraphContainers.Weight
 
 /-!
 # One round of sprinkling
@@ -22,6 +24,8 @@ edges with at most `k` vertices each, one can choose a further sample `X` such t
   `δ|C| + (2δ/p)|U|`. This is where the hardcore condition and Proposition 2.2 are used.
 * `exists_round` : the choice of `X`, by averaging.
 -/
+
+@[expose] public section
 
 open Finset
 

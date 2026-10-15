@@ -3,7 +3,9 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import HypergraphContainers.Cover
+module
+
+public import HypergraphContainers.Cover
 
 /-!
 # The traditional (packaged) hypergraph container theorem
@@ -43,6 +45,8 @@ maximum degree being less than twice its average degree, and gives fingerprints 
 * [M. Campos and W. Samotij, *Towards an optimal hypergraph container lemma*, Combinatorica 46,
   article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)
 -/
+
+@[expose] public section
 
 open scoped Hypergraph
 
@@ -116,9 +120,9 @@ private lemma no_balanced_subhypergraph_of_cover {α : Type*} {H G : Hypergraph 
     intro E
     simp only [hwdef]
     by_cases h : E.ncard = 1
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       linarith
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       exact pow_pos hq₀ _
   have hstep1 : 𝓢.card ≤ ∑ E ∈ 𝓖, {F ∈ 𝓢 | E ⊆ F}.card := by
     apply card_le_sum_filter_of_cover 𝓢 𝓖 (· ⊆ ·)
@@ -136,14 +140,14 @@ private lemma no_balanced_subhypergraph_of_cover {α : Type*} {H G : Hypergraph 
       rcases (hcardE E hE).lt_or_eq with h2 | h1
       · have hw : w E = q ^ (E.ncard - 1) := by
           simp only [hwdef]
-          rw [if_neg h2.ne']
+          rw [ite_eq_right h2.ne']
         rw [hw]
         exact lt_of_le_of_lt
           (Nat.cast_le.2 (Hypergraph.degree_le_maxDegree hVsfin hEHₛ rfl))
           (hbal E.ncard h2 hle)
       · have hw : w E = τ := by
           simp only [hwdef]
-          rw [if_pos h1.symm]
+          rw [ite_eq_left h1.symm]
         rw [hw]
         exact lt_of_le_of_lt
           (Nat.cast_le.2 (Hypergraph.degree_le_maxDegree hVsfin hEHₛ h1.symm)) hbal₁
@@ -185,9 +189,9 @@ private lemma no_balanced_subhypergraph_of_cover {α : Type*} {H G : Hypergraph 
       intro E _
       simp only [hwdef]
       by_cases h : E.ncard = 1
-      · rw [if_pos h, h]
+      · rw [ite_eq_left h, h]
         norm_num
-      · rw [if_neg h, if_neg h]
+      · rw [ite_eq_right h, ite_eq_right h]
         ring
     rw [Finset.sum_congr rfl hpt, Finset.sum_add_distrib, ← Finset.sum_filter,
       Finset.sum_const, nsmul_eq_mul]

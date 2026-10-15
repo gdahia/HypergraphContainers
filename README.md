@@ -45,12 +45,24 @@ $\mathbb{P}(V_p \in \mathcal{I}(\mathcal{H})) \le \exp(-\delta p|V|/2)$. Every c
 misses at least $\delta|V|$ vertices, so each of the few fingerprints contributes at most
 $\exp(-\delta p|V|)$ to the union bound.
 
-All four are also restated using only Mathlib's hypergraph API, with every auxiliary notion
+Finally, the paper's own cover container lemma, Theorem A, is derived from Theorem E by the
+second-moment argument of Section 5.3 of the paper: `Hypergraph.exists_containers_cover_two_le`.
+For an $r$-uniform hypergraph and $0 < p \le 1/(8r^2)$, the fingerprints have at most
+$8r^2p|V|$ elements and every container $C$ carries a cover of $\mathcal{H}[C]$ by edges of size
+at least two and $p$-weight at most $p|C|$. The cover keeps the inclusion-minimal edges of the
+cover of Theorem E with at most $r$ vertices. The second-moment estimate uses the factor
+$(2r)^t$ and the bound $(1 + 1/(2r))^r < e^{1/2} < 7/4$, where the paper prints $(8r)^t$ and
+$3/2$; the contradiction survives. This is the form of the container lemma used in
+[*An exponential upper bound for induced Ramsey numbers*](https://arxiv.org/abs/2509.22629),
+whose formalization depends on this repository.
+
+The first four are also restated using only Mathlib's hypergraph API, with every auxiliary notion
 spelled out inline, in [`Challenge.lean`](HypergraphContainers/Challenge.lean)
 (`Combinatorics.Hypergraph.exists_containers_cover'`,
 `Combinatorics.Hypergraph.exists_containers_packaged'`,
 `Combinatorics.Hypergraph.exists_containers_interpolating'` and
-`Combinatorics.Hypergraph.prob_indep_le_exp'`).
+`Combinatorics.Hypergraph.prob_indep_le_exp'`), and Theorem A is restated there with the project's
+notions as `Combinatorics.Hypergraph.exists_containers_cover_two_le'`.
 
 ## Container API
 

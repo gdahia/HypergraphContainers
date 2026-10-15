@@ -28,9 +28,11 @@ status:
     The traditional packaged container theorem (Theorem D of the paper) is in turn derived from
     the logarithmic cover container lemma, in a form carrying an extra parameter that bounds the
     maximum vertex degree of the excluded subhypergraph. The paper's own cover container lemma
-    (Theorem A), whose fingerprint bound is quadratic in the uniformity, is superseded and is not
-    formalized. All four results are restated using only Mathlib's hypergraph API, with the
-    auxiliary notions expanded inline.
+    (Theorem A), whose fingerprint bound is quadratic in the uniformity and whose covers have
+    edges of size at least two, is derived from Theorem E by the second-moment argument of
+    Section 5.3 of the paper. The first four results are restated using only Mathlib's
+    hypergraph API, with the auxiliary notions expanded inline; Theorem A is restated with the
+    project's notions.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -91,6 +93,18 @@ status:
         - propext
         - Classical.choice
         - Quot.sound
+    - declaration: Combinatorics.Hypergraph.exists_containers_cover_two_le'
+      file: HypergraphContainers/Challenge.lean
+      description: >-
+        Theorem A: for an s-uniform hypergraph and 0 < p <= 1/(8 s^2), independent sets admit
+        fingerprints of size at most 8 s^2 p |V| whose containers C have a cover of H[C] by edges
+        of size at least two and p-weight at most p |C|. Derived from Theorem E as in Section 5.3
+        of the paper.
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
 
 automation:
   methods:
@@ -117,7 +131,11 @@ fidelity:
     degree of a single vertex, so some such condition is unavoidable; it is vacuous for tau ≤ r,
     since the degrees sum to r*e, and tau = 2r asks the subhypergraph to have maximum degree less
     than twice its average degree, giving fingerprints of size O(r*q*log|V|*log r*|V|) against the
-    8*r^2*p*|V| of the paper. The paper's hypothesis 2 ≤ r, left implicit there, is not needed in
+    8*r^2*p*|V| of the paper. In the derivation of Theorem A from Theorem E, the output cover
+    keeps the inclusion-minimal edges of the cover of Theorem E with at most r vertices, which
+    still cover H[C]; the second-moment estimate of Section 5.3 is carried out with the factor
+    (2r)^t and the bound (1 + 1/(2r))^r < exp(1/2) < 7/4 in place of the paper's printed (8r)^t
+    and 3/2. The paper's hypothesis 2 ≤ r, left implicit there, is not needed in
     this form, since the condition on Delta_1 supplies the positivity that the range ℓ ∈ {2, …, r}
     otherwise would. The challenge-file statements expand the project's named auxiliary notions
     inline but are otherwise equivalent to the corresponding project theorems. In Theorem E, the
@@ -152,6 +170,10 @@ review:
 alignment:
   namespace: Combinatorics.Hypergraph
   statements:
+    - source: Theorem A
+      lean: Combinatorics.Hypergraph.exists_containers_cover_two_le'
+      module: HypergraphContainers.Challenge
+      status: proved
     - source: Theorem D
       lean: Combinatorics.Hypergraph.exists_containers_packaged'
       module: HypergraphContainers.Challenge

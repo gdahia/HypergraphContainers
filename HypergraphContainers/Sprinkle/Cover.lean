@@ -3,9 +3,11 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import HypergraphContainers.InterpolatingAlgorithm
-import HypergraphContainers.Sprinkle.Rounds
-import Mathlib.Analysis.Complex.ExponentialBounds
+module
+
+public import HypergraphContainers.InterpolatingAlgorithm
+public import HypergraphContainers.Sprinkle.Rounds
+public import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # The cover container lemma with logarithmic dependence on the uniformity
@@ -24,6 +26,8 @@ the way is the cover.
 * `HypergraphContainers.Sprinkle.exists_containers_cover_finset` : the container lemma for
   finite families of finite sets, with the number of rounds made explicit.
 -/
+
+@[expose] public section
 
 open Finset
 

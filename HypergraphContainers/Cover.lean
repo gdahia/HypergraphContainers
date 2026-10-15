@@ -3,8 +3,10 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import HypergraphContainers.Defs
-import HypergraphContainers.Sprinkle.Corollary
+module
+
+public import HypergraphContainers.Defs
+public import HypergraphContainers.Sprinkle.Corollary
 
 /-!
 # The cover hypergraph container lemma
@@ -38,6 +40,8 @@ required to consist of nonempty sets rather than of edges with at least two vert
   article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)
 -/
 
+@[expose] public section
+
 open scoped Hypergraph
 
 open HypergraphContainers HypergraphContainers.Sprinkle
@@ -62,7 +66,7 @@ private theorem exists_containers_cover_raw {α : Type*} {H : Hypergraph α}
   have htoF : ∀ s ⊆ V(H), ((toF s : Finset α) : Set α) = s := by
     intro s hs
     ext x
-    simp only [htoFdef, Finset.coe_filter, Set.mem_setOf_eq, ← Finset.mem_coe, hVcoe]
+    simp only [htoFdef, Finset.coe_filter, Set.mem_ofPred_eq, ← Finset.mem_coe, hVcoe]
     exact ⟨And.right, fun hx ↦ ⟨hs hx, hx⟩⟩
   have htoFfin : ∀ K : Finset α, K ⊆ V → toF (K : Set α) = K := by
     intro K hK
@@ -214,7 +218,7 @@ theorem prob_indep_le_exp {α : Type*} {H : Hypergraph α} (hV : V(H).Finite) {r
   have htoF : ∀ s ⊆ V(H), ((toF s : Finset α) : Set α) = s := by
     intro s hs
     ext x
-    simp only [htoFdef, Finset.coe_filter, Set.mem_setOf_eq, ← Finset.mem_coe, hVcoe]
+    simp only [htoFdef, Finset.coe_filter, Set.mem_ofPred_eq, ← Finset.mem_coe, hVcoe]
     exact ⟨And.right, fun hx ↦ ⟨hs hx, hx⟩⟩
   set 𝓗₀ : Finset (Finset α) := {E ∈ V.powerset | (E : Set α) ∈ E(H)} with h𝓗₀def
   have hmem𝓗₀ : ∀ E : Finset α, E ∈ 𝓗₀ ↔ (E : Set α) ∈ E(H) := by

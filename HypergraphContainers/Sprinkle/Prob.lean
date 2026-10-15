@@ -3,7 +3,9 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import HypergraphContainers.Probability
+module
+
+public import HypergraphContainers.Probability
 
 /-!
 # Further estimates for the `p`-random subset of a finite set
@@ -28,6 +30,8 @@ the *sprinkling* argument of `HypergraphContainers.Sprinkle.Cover` needs.
 * `exists_le_of_sum_le` : the averaging principle used to replace the random sample by a single
   good one.
 -/
+
+@[expose] public section
 
 open Finset
 

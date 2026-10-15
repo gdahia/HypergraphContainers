@@ -3,10 +3,12 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import Mathlib.Algebra.BigOperators.Finprod
-import Mathlib.Combinatorics.Hypergraph.Basic
-import Mathlib.Data.Real.Basic
-import Mathlib.Order.Lattice.Nat
+module
+
+public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Combinatorics.Hypergraph.Basic
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Order.Lattice.Nat
 
 /-!
 # Notions used by the hypergraph container lemmas
@@ -46,6 +48,8 @@ a hypergraph with a finite vertex set form a finite family. For the same reason 
 and `Hypergraph.maxDegree` are defined by `Set.ncard` and `sSup` rather than by `Finset.card` and
 `Finset.max`.
 -/
+
+@[expose] public section
 
 open scoped Hypergraph
 

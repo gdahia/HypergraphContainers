@@ -3,7 +3,9 @@ Copyright (c) 2026 Gabriel Dahia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Dahia
 -/
-import HypergraphContainers.Probability
+module
+
+public import HypergraphContainers.Probability
 
 /-!
 # The interpolating container algorithm of Campos and Samotij
@@ -38,6 +40,8 @@ nowhere in the analysis, so the algorithm below selects an arbitrary admissible 
 * `HypergraphContainers.exists_containers_interpolating_finset` is Theorem E in the language of
   finite families of finite sets.
 -/
+
+@[expose] public section
 
 open Finset
 
@@ -150,7 +154,7 @@ lemma run_succ (I : Finset α) (𝓗₀ : Finset (Finset α)) (i : ℕ) :
   Function.iterate_succ_apply' _ _ _
 
 lemma step_of_stopped {st : Finset (Finset α) × Finset α} (I : Finset α)
-    (h : P.Stopped st.1 st.2) : P.step I st = st := by rw [step, if_pos h]
+    (h : P.Stopped st.1 st.2) : P.step I st = st := by rw [step, ite_eq_left h]
 
 /-- The invariants maintained by the state of the algorithm. -/
 structure RunInv (P : Params α) (𝓗₀ : Finset (Finset α)) (I : Finset α)
@@ -187,9 +191,9 @@ lemma step (hp₀ : 0 < P.p) (hpδ : P.p ≤ P.δ) (hδ : P.δ < 1) (h : P.RunIn
   have hLV : L ⊆ P.V := hLVS.trans Finset.sdiff_subset
   have hLne : L.Nonempty := Params.Selectable.nonempty ⟨hLVS, hLindep, hLprob⟩
   have hLdisj : Disjoint st.2 L := Params.Selectable.disjoint ⟨hLVS, hLindep, hLprob⟩
-  rw [Params.step, if_neg hstop]
+  rw [Params.step, ite_eq_right hstop]
   by_cases hLI : L ⊆ I
-  · rw [if_pos hLI]
+  · rw [ite_eq_left hLI]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rintro F hF
       obtain ⟨E, hE, rfl⟩ := mem_sdiffEdges.1 hF
@@ -221,7 +225,7 @@ lemma step (hp₀ : 0 < P.p) (hpδ : P.p ≤ P.δ) (hδ : P.δ < 1) (h : P.RunIn
             mul_le_mul_of_nonneg_left h.prob_le
               (mul_nonneg (pow_nonneg (by linarith) _) (pow_nonneg hp₀.le _))
         _ = P.p ^ L.card * ((1 - P.δ) ^ st.2.card * (1 - P.δ) ^ L.card) := by ring
-  · rw [if_neg hLI]
+  · rw [ite_eq_right hLI]
     refine ⟨?_, ?_, ?_, ?_, h.fing_subset, ?_, ?_⟩
     · intro F hF
       rcases Finset.mem_insert.1 hF with rfl | hF
@@ -286,9 +290,9 @@ lemma cand_ssubset_step (I : Finset α) (hstop : ¬ P.Stopped st.1 st.2) :
   set L := P.pivot st.1 st.2 with hLdef
   have hLne : L.Nonempty := hsel.nonempty
   obtain ⟨hLVS, hLindep, -⟩ := hsel
-  rw [Params.step, if_neg hstop]
+  rw [Params.step, ite_eq_right hstop]
   by_cases hLI : L ⊆ I
-  · rw [if_pos hLI]
+  · rw [ite_eq_left hLI]
     refine (Finset.ssubset_iff_of_subset ?_).2 ⟨L, mem_cand.2 ⟨hLVS, hLindep⟩, ?_⟩
     · rintro K hK
       obtain ⟨hKVS, hKindep⟩ := mem_cand.1 hK
@@ -297,7 +301,7 @@ lemma cand_ssubset_step (I : Finset α) (hstop : ¬ P.Stopped st.1 st.2) :
     · intro hmem
       obtain ⟨v, hv⟩ := hLne
       exact (Finset.mem_sdiff.1 ((mem_cand.1 hmem).1 hv)).2 (Finset.mem_union_right _ hv)
-  · rw [if_neg hLI]
+  · rw [ite_eq_right hLI]
     refine (Finset.ssubset_iff_of_subset ?_).2 ⟨L, mem_cand.2 ⟨hLVS, hLindep⟩, ?_⟩
     · rintro K hK
       obtain ⟨hKVS, hKindep⟩ := mem_cand.1 hK
@@ -383,17 +387,17 @@ lemma run_congr (hp₀ : 0 < P.p) (hpδ : P.p ≤ P.δ) (hδ : P.δ < 1) {I' : F
       constructor
       · intro hLI
         have hmem : P.pivot (P.run I' 𝓗₀ i).1 (P.run I' 𝓗₀ i).2 ⊆ (P.run I 𝓗₀ (i + 1)).2 := by
-          rw [run_succ, ih, Params.step, if_neg hstop, if_pos hLI]
+          rw [run_succ, ih, Params.step, ite_eq_right hstop, ite_eq_left hLI]
           exact Finset.subset_union_right
         exact ((hmem.trans (fing_mono I 𝓗₀ (by omega : i + 1 ≤ P.V.powerset.card + 1))).trans
           hS.subset).trans (runInv_run hp₀ hpδ hδ hbase' _).fing_subset
       · intro hLI
         have hmem : P.pivot (P.run I' 𝓗₀ i).1 (P.run I' 𝓗₀ i).2 ⊆ (P.run I' 𝓗₀ (i + 1)).2 := by
-          rw [run_succ, Params.step, if_neg hstop, if_pos hLI]
+          rw [run_succ, Params.step, ite_eq_right hstop, ite_eq_left hLI]
           exact Finset.subset_union_right
         exact ((hmem.trans (fing_mono I' 𝓗₀ (by omega : i + 1 ≤ P.V.powerset.card + 1))).trans
           hS.symm.subset).trans (runInv_run hp₀ hpδ hδ hbase _).fing_subset
-    rw [Params.step, Params.step, if_neg hstop, if_neg hstop]
+    rw [Params.step, Params.step, ite_eq_right hstop, ite_eq_right hstop]
     simp only [hiff]
 
 /-! ### The cover produced by the algorithm -/
@@ -555,7 +559,7 @@ theorem exists_containers_interpolating_finset {α : Type*} [DecidableEq α] {V 
   set f : Finset α → Finset α :=
     fun S ↦ if h : ∃ I ∈ Ind, g I = S then P.cont (P.run h.choose 𝓗₀ N).1 else ∅ with hf
   have hfval : ∀ (S : Finset α) (h : ∃ I ∈ Ind, g I = S),
-      f S = P.cont (P.run h.choose 𝓗₀ N).1 := fun _ h ↦ dif_pos h
+      f S = P.cont (P.run h.choose 𝓗₀ N).1 := fun _ h ↦ dite_eq_left h
   have hbase : ∀ I ∈ Ind, P.RunInv 𝓗₀ I (𝓗₀, ∅) := fun I hI ↦ runInv_init hsub hp₀ hp₁ hI
   refine ⟨Ind.image g, g, f, ?_, ?_⟩
   · intro I hIV hIind
