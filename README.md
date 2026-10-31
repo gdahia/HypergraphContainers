@@ -1,100 +1,109 @@
-# HypergraphContainers
+# Hypergraph container lemmas
 
-This repository contains the Lean 4 formalization of
-[**Towards an optimal hypergraph container lemma**](https://link.springer.com/article/10.1007/s00493-026-00214-1),
-by Marcelo Campos and Wojciech Samotij, published in _Combinatorica_ 46, article 24 (2026).
-The [preprint](https://arxiv.org/abs/2408.06617) is also available on arXiv.
+Lean 4 formalization of Theorems A and E of
+[*Towards an optimal hypergraph container lemma*](https://link.springer.com/article/10.1007/s00493-026-00214-1)
+by Marcelo Campos and Wojciech Samotij, published in _Combinatorica_ 46, article 24 (2026), and of
+the two theorems of *A hypergraph container lemma with logarithmic dependence on the uniformity* by
+Marcelo Campos and Xinbu Cheng, a note that is not publicly available. The note attributes its
+argument to Marcelo Campos.
 
-The main proof is a *cover* container lemma, `Hypergraph.exists_containers_cover`, which is not a
-result of the paper but an unpublished argument of Marcelo Campos, obtained from the paper's
-Theorem E by sprinkling. For every $r$-uniform hypergraph and all $0 < q < \delta < 1/2$, the
-independent sets can be described by "fingerprints" of size at most
-$5000q(1+\log |V|)(1+\log r)|V|/\delta$ whose containers $C$ admit a cover of $\mathcal{H}[C]$ by
-nonempty edges of $q$-weight at most $\delta q|C|$. The additive ones in the logarithms cover small
-and empty vertex sets and small uniformities. The dependence on the uniformity is logarithmic,
-against the factor $r^2$ of the paper's own cover container lemma (Theorem A); the price is that
-the edges of the cover may be singletons rather than having at least two vertices. The proof in
-[`Sprinkle/`](HypergraphContainers/Sprinkle) derives the density inequality, switching estimate,
-and iterated cover construction from Theorem E. It uses $p=32q$ for the sampling parameter and an
-explicit integer round schedule.
+Hypergraphs are Mathlib's `Hypergraph`. The independent sets of a hypergraph $H$ are the subsets of
+$V(H)$ containing no edge of $H$, and $\mathcal{I}(H)$ is the family of independent sets. Each
+theorem below provides a family $\mathcal{S}$ of *fingerprints* and maps $g$ and $f$ with
+$g(I) \in \mathcal{S}$ and $g(I) \subseteq I \subseteq f(g(I))$ for every $I \in \mathcal{I}(H)$.
+The sets $f(S)$ are the *containers*.
 
-From it we prove the traditional "packaged" container theorem (stated as Theorem D in the paper),
-`Hypergraph.exists_containers_packaged`: no container carries a subhypergraph satisfying a balanced
-supersaturation condition. Because the cover above may contain singletons, whose degrees no
-condition on $\Delta_\ell$ for $\ell \ge 2$ controls, the excluded subhypergraphs $\mathcal{H}_s$
-are additionally required to satisfy $\Delta_1(\mathcal{H}_s) < \tau e(\mathcal{H}_s)/|C|$ for a
-parameter $\tau$, and the fingerprint bound becomes
-$5000\tau q(1+\log|V|)(1+\log r)|V|$. Since the degrees of $\mathcal{H}_s$ sum to
-$r\,e(\mathcal{H}_s)$, the statement is vacuous unless $r < \tau$; taking $\tau = 2r$ asks that
-$\mathcal{H}_s$ be nearly regular and gives fingerprints of size $O(rq(\log|V|)(\log r)|V|)$,
-against the $8r^2p|V|$ of the paper.
+## Results
 
-We also prove the paper's Theorem E, which interpolates between its cover container lemma
-(Theorem A) and its hardcore container lemma (Theorem B):
-`Hypergraph.exists_containers_interpolating`. For all $0 < p \le \delta < 1$ it produces
-fingerprints $S$ with $\delta|S| \le p|V|$ whose containers $C$ carry a cover $\mathcal{G}$ of
-$\mathcal{H}[C]$ on $C \setminus S$, by edges of size at least two, such that every independent
-set $L$ of $\mathcal{G}$ satisfies
-$\mathbb{P}(L \subseteq (C \setminus S)_p \mid (C \setminus S)_p \in \mathcal{I}(\mathcal{G}))
-\ge (1-\delta)^{|L|} p^{|L|}$.
+**Theorem 1** (`Hypergraph.exists_fingerprints_containers_interpolating`). Let $H$ be a hypergraph
+with a finite vertex set $V$ and let $0 < p \le \delta < 1$. Then there are fingerprints and
+containers such that every $S \in \mathcal{S}$ satisfies $\delta |S| \le p |V|$, and, writing
+$C = f(S)$ and $W = C \setminus S$, there is a hypergraph $G$ on $W$, all of whose edges have at
+least two vertices, that covers $H[C]$ and satisfies
 
-The same unpublished argument gives a probability corollary, `Hypergraph.prob_indep_le_exp`. If
-every cover of $\mathcal{H}$ by nonempty sets has $q$-weight at least $2\delta q|V|$, and
-$10000\,q(1+\log|V|)^2(1+\log r) \le p\delta^2$, then
-$\mathbb{P}(V_p \in \mathcal{I}(\mathcal{H})) \le \exp(-\delta p|V|/2)$. Every container then
-misses at least $\delta|V|$ vertices, so each of the few fingerprints contributes at most
-$\exp(-\delta p|V|)$ to the union bound.
+$$\mathbb{P}\bigl(L \subseteq W_p \mid W_p \in \mathcal{I}(G)\bigr) \ge (1 - \delta)^{|L|} p^{|L|} \quad \text{for every } L \in \mathcal{I}(G)$$
 
-Finally, the paper's own cover container lemma, Theorem A, is derived from Theorem E by the
-second-moment argument of Section 5.3 of the paper: `Hypergraph.exists_containers_cover_two_le`.
-For an $r$-uniform hypergraph and $0 < p \le 1/(8r^2)$, the fingerprints have at most
-$8r^2p|V|$ elements and every container $C$ carries a cover of $\mathcal{H}[C]$ by edges of size
-at least two and $p$-weight at most $p|C|$. The cover keeps the inclusion-minimal edges of the
-cover of Theorem E with at most $r$ vertices. The second-moment estimate uses the factor
-$(2r)^t$ and the bound $(1 + 1/(2r))^r < e^{1/2} < 7/4$, where the paper prints $(8r)^t$ and
-$3/2$; the contradiction survives. This is the form of the container lemma used in
-[*An exponential upper bound for induced Ramsey numbers*](https://arxiv.org/abs/2509.22629),
-whose formalization depends on this repository.
+where $H[C]$ consists of the edges of $H$ contained in $C$, $G$ covers $H[C]$ if every edge of $H[C]$
+contains an edge of $G$, and $W_p$ is the $p$-random subset of $W$.
 
-The first four are also restated using only Mathlib's hypergraph API, with every auxiliary notion
-spelled out inline, in [`Challenge.lean`](HypergraphContainers/Challenge.lean)
-(`Combinatorics.Hypergraph.exists_containers_cover'`,
-`Combinatorics.Hypergraph.exists_containers_packaged'`,
-`Combinatorics.Hypergraph.exists_containers_interpolating'` and
-`Combinatorics.Hypergraph.prob_indep_le_exp'`), and Theorem A is restated there with the project's
-notions as `Combinatorics.Hypergraph.exists_containers_cover_two_le'`.
+This is Theorem E of Campos and Samotij.
 
-## Container API
+**Theorem 2** (`Hypergraph.exists_fingerprints_containers_cover_two_le`). Let $H$ be an $s$-uniform
+hypergraph with a finite vertex set $V$ and let $0 < p \le 1 / (8 s^2)$. Then there are fingerprints
+and containers such that every $S \in \mathcal{S}$ has at most $8 s^2 p |V|$ elements, and, writing
+$C = f(S)$, there is a hypergraph $G$ on $C$, all of whose edges have at least two vertices, that
+covers $H[C]$ and satisfies
 
-The shared data and containment properties live in `HypergraphContainers.Defs`:
+$$w_p(G) \le p |C|$$
 
-* `Hypergraph.FingerprintCollection H` bundles fingerprints and a map choosing a fingerprint
-  contained in each independent set.
-* `Hypergraph.ContainerFamily H` bundles containers covering all independent sets.
-* `Hypergraph.ContainerFingerprintFamily H` extends the fingerprint collection with a container
-  map and the inclusion `I ⊆ container (fingerprint I)`. Its `toContainerFamily` forgets the
-  fingerprints, and `sandwich` gives both inclusions for an independent set.
+where $w_p(G) = \sum_{e \in E(G)} p^{|e|}$ is the $p$-weight of $G$.
 
-All three container theorems return `∃ F : Hypergraph.ContainerFingerprintFamily H, ...`, with the
-fingerprint size bound and the theorem-specific container property quantified over
-`S ∈ F.fingerprints`. For example,
-`obtain ⟨F, hF⟩ := Hypergraph.exists_containers_cover hV hH hq₀ hqδ hδ`
-provides the family; `F.fingerprint_mem I hI` and `F.sandwich hI` give its properties for an
-independent set. The finite-set algorithms remain the underlying implementation, and the
-expanded statements in `Challenge.lean` provide the unbundled mathematical formulation.
+This is Theorem A of Campos and Samotij. It is derived from Theorem 1 as in Section 5.3 of their
+paper.
 
-Theorem E measures almost independence with the `p`-random subset of a finite set. The relevant
-infrastructure lives in [`Probability.lean`](HypergraphContainers/Probability.lean), which defines
-`HypergraphContainers.prob p V 𝓐`, the probability that the `p`-random subset of `V` lies in `𝓐`,
-and in `Hypergraph.indepProb`, the probability that the random subset of `V(H)` contains a given
-set and is independent.
+**Theorem 3** (`Hypergraph.exists_fingerprints_containers_cover`). Let $H$ be an $r$-uniform
+hypergraph with a finite vertex set $V$ and let $0 < q < \delta < 1/2$. Then there are fingerprints
+and containers such that every $S \in \mathcal{S}$ has at most
+$5000 q (1 + \log |V|)(1 + \log r) |V| / \delta$ elements, and, writing $C = f(S)$, there is a
+hypergraph $G$ on $C$, all of whose edges are nonempty, that covers $H[C]$ and satisfies
+
+$$w_q(G) \le \delta q |C|.$$
+
+This is a version of Theorem 1.1 of the note of Campos and Cheng, derived from Theorem 1.
+
+**Theorem 4** (`Hypergraph.finsum_prob_indep_le_exp`). Let $H$ be a hypergraph with a finite vertex
+set $V$, all of whose edges have at most $r$ vertices, and let $0 < p < 1$ and
+$0 < q < \delta < 1/2$. If $10000 q (1 + \log |V|)^2 (1 + \log r) \le p \delta^2$ and every hypergraph
+$G$ on a subset of $V$ with nonempty edges that covers $H$ satisfies $w_q(G) \ge 2 \delta q |V|$, then
+
+$$\mathbb{P}\bigl(V_p \in \mathcal{I}(H)\bigr) \le \exp(-\delta p |V| / 2)$$
+
+where $V_p$ is the $p$-random subset of $V$.
+
+This is a version of Theorem 1.2 of the note of Campos and Cheng.
+
+[Solution.lean](HypergraphContainersPalomar/Solution.lean) proves each statement of
+[Challenge.lean](HypergraphContainersPalomar/Challenge.lean), which uses the library names with a
+prime, by the corresponding library theorem. These statements use Mathlib's `Hypergraph` API alone,
+with independence, covers, weights and probabilities written out.
+
+## Files
+
+| Files in `HypergraphContainers/` | Contents |
+| --- | --- |
+| `Defs.lean` | Independent sets, fingerprints, containers, covers, induced subhypergraphs, weights |
+| `Probability.lean` | The $p$-random subset of a finite set |
+| `Weight.lean` | Weights, links and uniform parts of finite set families |
+| `InterpolatingAlgorithm.lean`, `Interpolating.lean` | Theorem 1 |
+| `CoverFromInterpolating.lean` | Theorem 2 |
+| `Sprinkle/`, `Cover.lean` | Theorems 3 and 4 |
+
+[formalization.yaml](formalization.yaml) records the sources, the differences from them, the scope,
+and the use of AI coding agents.
+
+## Verification
+
+`Challenge.lean` imports only the Mathlib modules `Mathlib.Analysis.SpecialFunctions.Log.Basic` and
+`Mathlib.Combinatorics.Hypergraph.Basic`. It states Theorems 1 to 4 as `exists_fingerprints_containers_interpolating'`,
+`exists_fingerprints_containers_cover_two_le'`, `exists_fingerprints_containers_cover'` and
+`finsum_prob_indep_le_exp'` with `sorry`. `comparator.json` names these four theorems,
+`HypergraphContainersPalomar.Challenge` and `HypergraphContainersPalomar.Solution` as the modules to
+compare, and `propext`, `Classical.choice` and `Quot.sound` as the permitted axioms. The two modules
+sit in `HypergraphContainersPalomar/` rather than at the root, so that they do not clash with the
+`Challenge` and `Solution` modules of other Palomar submissions.
 
 ## Build
 
-Install the Lean toolchain specified by `lean-toolchain`, then build the project:
+The Lean and Mathlib versions are pinned in `lean-toolchain`, `lakefile.toml` and
+`lake-manifest.json`.
 
-```bash
+```sh
 lake exe cache get
 lake build
-lake lint
 ```
+
+The default build includes the library and the solution. `lake build Challenge` builds the
+statements, with the expected `sorry` warnings.
+
+CI also runs `scripts/check-lean-sources.py`, `scripts/validate-formalization.rb` and
+`scripts/verify-comparator.sh`. The last one needs Linux with `bwrap`.

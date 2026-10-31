@@ -1,6 +1,5 @@
 module
 
-public import HypergraphContainers.Challenge
 public import HypergraphContainers.Cover
 public import HypergraphContainers.CoverFromInterpolating
 public import HypergraphContainers.Defs

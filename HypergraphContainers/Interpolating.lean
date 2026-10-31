@@ -208,4 +208,29 @@ theorem exists_containers_interpolating {α : Type*} {H : Hypergraph α} (hV : V
     subset_container := fun I hI ↦ (hmain I hI).2.2
   }, fun S hS ↦ (hrest S hS).2.2⟩
 
+/-- `Hypergraph.exists_containers_interpolating`, stated with Mathlib's `Hypergraph` API alone. -/
+theorem exists_fingerprints_containers_interpolating {α : Type*} {H : Hypergraph α}
+    (hV : V(H).Finite) {p δ : ℝ} (hp₀ : 0 < p) (hpδ : p ≤ δ) (hδ : δ < 1) :
+    ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
+      (∀ I ⊆ V(H), (∀ e ∈ E(H), ¬ e ⊆ I) → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
+      ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧ δ * S.ncard ≤ p * V(H).ncard ∧
+        ∃ G : Hypergraph α, V(G) = f S \ S ∧ (∀ e ∈ E(G), 2 ≤ e.ncard) ∧
+          (∀ e ∈ E(H), e ⊆ f S → ∃ e' ∈ E(G), e' ⊆ e) ∧
+          ∀ L ⊆ V(G), (∀ e ∈ E(G), ¬ e ⊆ L) →
+            (1 - δ) ^ L.ncard * p ^ L.ncard ≤
+              (∑ᶠ J ∈ {J | J ⊆ V(G) ∧ (∀ e ∈ E(G), ¬ e ⊆ J) ∧ L ⊆ J},
+                p ^ J.ncard * (1 - p) ^ (V(G) \ J).ncard) /
+              ∑ᶠ J ∈ {J | J ⊆ V(G) ∧ ∀ e ∈ E(G), ¬ e ⊆ J},
+                p ^ J.ncard * (1 - p) ^ (V(G) \ J).ncard := by
+  obtain ⟨F, hF⟩ := exists_containers_interpolating hV hp₀ hpδ hδ
+  refine ⟨F.fingerprints, F.fingerprint, F.container, ?_, ?_⟩
+  · intro I hIV hI
+    exact ⟨F.fingerprint_mem I ⟨hIV, hI⟩, F.sandwich ⟨hIV, hI⟩⟩
+  · intro S hS
+    obtain ⟨hcard, G, hGV, hG2, hGcov, -, hGprob⟩ := hF S hS
+    refine ⟨F.fingerprint_subset_vertexSet S hS, F.container_subset_vertexSet S hS, hcard, G, hGV,
+      hG2, fun e he hsub ↦ hGcov e ⟨he, hsub⟩, ?_⟩
+    intro L hLV hL
+    simpa [indepProb, IsIndep, and_assoc] using hGprob L ⟨hLV, hL⟩
+
 end Hypergraph

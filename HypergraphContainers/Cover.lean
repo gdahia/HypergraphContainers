@@ -292,4 +292,37 @@ theorem prob_indep_le_exp {α : Type*} {H : Hypergraph α} (hV : V(H).Finite) {r
   rw [hnc] at hq
   exact HypergraphContainers.Sprinkle.prob_indep_le_exp hsub hrank hp₀ hp₁ hq₀ hqδ hδ hq hcovF
 
+/-- `Hypergraph.exists_containers_cover`, stated with Mathlib's `Hypergraph` API alone. -/
+theorem exists_fingerprints_containers_cover {α : Type*} {H : Hypergraph α}
+    (hV : V(H).Finite) {r : ℕ} (hH : ∀ e ∈ E(H), e.ncard = r) {q δ : ℝ}
+    (hq₀ : 0 < q) (hqδ : q < δ) (hδ : δ < 1 / 2) :
+    ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
+      (∀ I ⊆ V(H), (∀ e ∈ E(H), ¬ e ⊆ I) → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
+      ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧
+        S.ncard ≤ 5000 * q * (1 + Real.log V(H).ncard) * (1 + Real.log r) * V(H).ncard / δ ∧
+        ∃ G : Hypergraph α, V(G) = f S ∧ (∀ e ∈ E(G), e.Nonempty) ∧
+          (∀ e ∈ E(H), e ⊆ f S → ∃ e' ∈ E(G), e' ⊆ e) ∧
+          ∑ᶠ e ∈ E(G), q ^ e.ncard ≤ δ * q * (f S).ncard := by
+  obtain ⟨F, hF⟩ := exists_containers_cover hV hH hq₀ hqδ hδ
+  refine ⟨F.fingerprints, F.fingerprint, F.container, ?_, ?_⟩
+  · intro I hIV hI
+    exact ⟨F.fingerprint_mem I ⟨hIV, hI⟩, F.sandwich ⟨hIV, hI⟩⟩
+  · intro S hS
+    obtain ⟨hcard, G, hGV, hGne, hGcov, hGwt⟩ := hF S hS
+    exact ⟨F.fingerprint_subset_vertexSet S hS, F.container_subset_vertexSet S hS, hcard, G, hGV,
+      hGne, fun e he hsub ↦ hGcov e ⟨he, hsub⟩, hGwt⟩
+
+/-- `Hypergraph.prob_indep_le_exp`, stated with Mathlib's `Hypergraph` API alone. -/
+theorem finsum_prob_indep_le_exp {α : Type*} {H : Hypergraph α} (hV : V(H).Finite) {r : ℕ}
+    (hH : ∀ e ∈ E(H), e.ncard ≤ r) {p q δ : ℝ}
+    (hp₀ : 0 < p) (hp₁ : p < 1) (hq₀ : 0 < q) (hqδ : q < δ) (hδ : δ < 1 / 2)
+    (hq : 10000 * q * (1 + Real.log V(H).ncard) ^ 2 * (1 + Real.log r) ≤ p * δ ^ 2)
+    (hcov : ∀ G : Hypergraph α, V(G) ⊆ V(H) → (∀ e ∈ E(G), e.Nonempty) →
+      (∀ e ∈ E(H), ∃ e' ∈ E(G), e' ⊆ e) →
+      2 * δ * q * V(H).ncard ≤ ∑ᶠ e ∈ E(G), q ^ e.ncard) :
+    ∑ᶠ J ∈ {J : Set α | J ⊆ V(H) ∧ ∀ e ∈ E(H), ¬ e ⊆ J},
+        p ^ J.ncard * (1 - p) ^ (V(H) \ J).ncard ≤
+      Real.exp (-(δ * p * V(H).ncard / 2)) := by
+  simpa [indepProb, IsIndep] using prob_indep_le_exp hV hH hp₀ hp₁ hq₀ hqδ hδ hq hcov
+
 end Hypergraph

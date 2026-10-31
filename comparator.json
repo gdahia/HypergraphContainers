@@ -1,0 +1,13 @@
+{
+  "challenge_module": "HypergraphContainersPalomar.Challenge",
+  "solution_module": "HypergraphContainersPalomar.Solution",
+  "theorem_names": [
+    "Hypergraph.exists_fingerprints_containers_interpolating'",
+    "Hypergraph.exists_fingerprints_containers_cover_two_le'",
+    "Hypergraph.exists_fingerprints_containers_cover'",
+    "Hypergraph.finsum_prob_indep_le_exp'"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "enable_nanoda": true
+}

@@ -1,7 +1,7 @@
 name = "HypergraphContainers"
 version = "0.1.0"
 keywords = ["math"]
-defaultTargets = ["HypergraphContainers"]
+defaultTargets = ["HypergraphContainers", "Solution"]
 lintDriver = "batteries/runLinter"
 lintDriverArgs = ["HypergraphContainers"]
 
@@ -16,5 +16,17 @@ name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.35.0"
 
+# The proof development; `Solution.lean` imports it.
 [[lean_lib]]
 name = "HypergraphContainers"
+
+# The statement-only surface a reader audits. Not a default target, so that `lake build` does not
+# build its `sorry`; the comparator job builds it by name.
+[[lean_lib]]
+name = "Challenge"
+roots = ["HypergraphContainersPalomar.Challenge"]
+
+# Proves the declarations stated in `Challenge.lean`; Comparator checks the two agree.
+[[lean_lib]]
+name = "Solution"
+roots = ["HypergraphContainersPalomar.Solution"]
