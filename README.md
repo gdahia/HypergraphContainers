@@ -17,11 +17,14 @@ The sets $f(S)$ are the *containers*.
 
 **Theorem 1** (`Hypergraph.exists_fingerprints_containers_interpolating`). Let $H$ be a hypergraph
 with a finite vertex set $V$ and let $0 < p \le \delta < 1$. Then there are fingerprints and
-containers such that every $S \in \mathcal{S}$ satisfies $\delta |S| \le p |V|$, and, writing
-$C = f(S)$ and $W = C \setminus S$, there is a hypergraph $G$ on $W$, all of whose edges have at
-least two vertices, that covers $H[C]$ and satisfies
+containers such that every $S \in \mathcal{S}$ satisfies
+$\delta \left\lvert S\right\rvert \le p \left\lvert V\right\rvert$, and, writing $C = f(S)$ and
+$W = C \setminus S$, there is a hypergraph $G$ on $W$, all of whose edges have at least two
+vertices, that covers $H[C]$ and satisfies
 
-$$\mathbb{P}\bigl(L \subseteq W_p \mid W_p \in \mathcal{I}(G)\bigr) \ge (1 - \delta)^{|L|} p^{|L|} \quad \text{for every } L \in \mathcal{I}(G)$$
+$$\mathbb{P}\bigl(L \subseteq W_p \mid W_p \in \mathcal{I}(G)\bigr) \ge
+(1 - \delta)^{\left\lvert L\right\rvert} p^{\left\lvert L\right\rvert}
+\quad \text{for every } L \in \mathcal{I}(G)$$
 
 where $H[C]$ consists of the edges of $H$ contained in $C$, $G$ covers $H[C]$ if every edge of $H[C]$
 contains an edge of $G$, and $W_p$ is the $p$-random subset of $W$.
@@ -30,13 +33,13 @@ This is Theorem E of Campos and Samotij.
 
 **Theorem 2** (`Hypergraph.exists_fingerprints_containers_cover_two_le`). Let $H$ be an $s$-uniform
 hypergraph with a finite vertex set $V$ and let $0 < p \le 1 / (8 s^2)$. Then there are fingerprints
-and containers such that every $S \in \mathcal{S}$ has at most $8 s^2 p |V|$ elements, and, writing
-$C = f(S)$, there is a hypergraph $G$ on $C$, all of whose edges have at least two vertices, that
-covers $H[C]$ and satisfies
+and containers such that every $S \in \mathcal{S}$ has at most $8 s^2 p \left\lvert V\right\rvert$
+elements, and, writing $C = f(S)$, there is a hypergraph $G$ on $C$, all of whose edges have at
+least two vertices, that covers $H[C]$ and satisfies
 
-$$w_p(G) \le p |C|$$
+$$w_p(G) \le p \left\lvert C\right\rvert$$
 
-where $w_p(G) = \sum_{e \in E(G)} p^{|e|}$ is the $p$-weight of $G$.
+where $w_p(G) = \sum_{e \in E(G)} p^{\left\lvert e\right\rvert}$ is the $p$-weight of $G$.
 
 This is Theorem A of Campos and Samotij. It is derived from Theorem 1 as in Section 5.3 of their
 paper.
@@ -44,19 +47,22 @@ paper.
 **Theorem 3** (`Hypergraph.exists_fingerprints_containers_cover`). Let $H$ be an $r$-uniform
 hypergraph with a finite vertex set $V$ and let $0 < q < \delta < 1/2$. Then there are fingerprints
 and containers such that every $S \in \mathcal{S}$ has at most
-$5000 q (1 + \log |V|)(1 + \log r) |V| / \delta$ elements, and, writing $C = f(S)$, there is a
-hypergraph $G$ on $C$, all of whose edges are nonempty, that covers $H[C]$ and satisfies
+$5000 q (1 + \log \left\lvert V\right\rvert)(1 + \log r) \left\lvert V\right\rvert / \delta$
+elements, and, writing $C = f(S)$, there is a hypergraph $G$ on $C$, all of whose edges are
+nonempty, that covers $H[C]$ and satisfies
 
-$$w_q(G) \le \delta q |C|.$$
+$$w_q(G) \le \delta q \left\lvert C\right\rvert.$$
 
 This is a version of Theorem 1.1 of the note of Campos and Cheng, derived from Theorem 1.
 
 **Theorem 4** (`Hypergraph.finsum_prob_indep_le_exp`). Let $H$ be a hypergraph with a finite vertex
 set $V$, all of whose edges have at most $r$ vertices, and let $0 < p < 1$ and
-$0 < q < \delta < 1/2$. If $10000 q (1 + \log |V|)^2 (1 + \log r) \le p \delta^2$ and every hypergraph
-$G$ on a subset of $V$ with nonempty edges that covers $H$ satisfies $w_q(G) \ge 2 \delta q |V|$, then
+$0 < q < \delta < 1/2$. If
+$10000 q (1 + \log \left\lvert V\right\rvert)^2 (1 + \log r) \le p \delta^2$ and every hypergraph
+$G$ on a subset of $V$ with nonempty edges that covers $H$ satisfies
+$w_q(G) \ge 2 \delta q \left\lvert V\right\rvert$, then
 
-$$\mathbb{P}\bigl(V_p \in \mathcal{I}(H)\bigr) \le \exp(-\delta p |V| / 2)$$
+$$\mathbb{P}\bigl(V_p \in \mathcal{I}(H)\bigr) \le \exp(-\delta p \left\lvert V\right\rvert / 2)$$
 
 where $V_p$ is the $p$-random subset of $V$.
 
