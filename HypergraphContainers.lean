@@ -1,12 +1,15 @@
 module
 
+public import HypergraphContainers.Container.Basic
 public import HypergraphContainers.Cover
 public import HypergraphContainers.CoverFromInterpolating
-public import HypergraphContainers.Defs
+public import HypergraphContainers.Hypergraph.Image
 public import HypergraphContainers.Interpolating
-public import HypergraphContainers.InterpolatingAlgorithm
+public import HypergraphContainers.Interpolating.Algorithm
 public import HypergraphContainers.Packaged
-public import HypergraphContainers.Probability
-public import HypergraphContainers.Sprinkle.Corollary
 public import HypergraphContainers.Sprinkle.Cover
-public import HypergraphContainers.Weight
+public import HypergraphContainers.Sprinkle.Entropy
+public import HypergraphContainers.Sprinkle.Iterate
+public import HypergraphContainers.Sprinkle.Round
+public import HypergraphContainers.Sprinkle.Rounds
+public import HypergraphContainers.Sprinkle.Switch

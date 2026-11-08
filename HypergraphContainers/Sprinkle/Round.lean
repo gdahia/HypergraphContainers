@@ -5,450 +5,274 @@ Authors: Gabriel Dahia
 -/
 module
 
-public import HypergraphContainers.Sprinkle.Entropy
 public import HypergraphContainers.Sprinkle.Switch
-public import HypergraphContainers.Weight
+import HypergraphContainers.Sprinkle.Entropy
+import ProofOfTheKahnKalaiConjecture.Hypergraph.RandomSet
+import ProofOfTheKahnKalaiConjecture.SetBernoulli.Basic
 
 /-!
 # One round of sprinkling
 
 This file assembles the estimates of `HypergraphContainers.Sprinkle.Switch` and
-`HypergraphContainers.Sprinkle.Entropy` into a single statement: given a hypergraph `𝓖` on a
-finite set `C` satisfying the hardcore condition of Theorem E and a subfamily `𝓖'` of the surviving
-edges with at most `k` vertices each, one can choose a further sample `X` such that the edges of
-`𝓖'` that are *not* reduced below `k'` vertices have small `q`-weight.
+`HypergraphContainers.Sprinkle.Entropy` into one round of sprinkling. Let `G` be a hypergraph
+satisfying the hardcore condition of Theorem E, let `U` be an independent set of `G`, and let `G'`
+be a hypergraph whose edges are edges of `∂*_U G` with at most `k` vertices. Averaging over the
+`p`-random independent sets `X` of `∂*_U G` produces an `X` for which the minimal fragments that
+refine `G'` and keep more than `k'` vertices have small `q`-weight, and which is itself not too
+large.
 
-## Main results
+## Main statements
 
-* `card_sing_le` : the number of singleton edges created by a sample `U` is at most
-  `δ|C| + (2δ/p)|U|`. This is where the hardcore condition and Proposition 2.2 are used.
-* `exists_round` : the choice of `X`, by averaging.
+* `HypergraphContainers.Sprinkle.sum_coeff_le`: the coefficients of the switching estimate.
+* `HypergraphContainers.Sprinkle.exists_round`: one round of sprinkling.
 -/
 
 @[expose] public section
 
-open Finset
+open MeasureTheory ProbabilityTheory Set
+
+namespace Hypergraph
+
+variable {α : Type*} {G : Hypergraph α} {T U X : Set α}
+
+/-- The empty set is not an edge of `∂*_U G` when `U` is independent in `G`. -/
+lemma IsIndep.empty_notMem_edgeSet_sdiff (hU : G.IsIndep U) : ∅ ∉ E(G.sdiff U) :=
+  fun ⟨_, he, heU⟩ ↦ hU.not_subset he (sdiff_eq_empty.1 heU)
+
+/-- A minimal fragment of `∂*_U G` with respect to `X` is an edge of `∂*_(X ∪ U) G`. -/
+lemma mem_edgeSet_sdiff_of_mem_minimalFragments_sdiff
+    (hT : T ∈ E((G.sdiff U).minimalFragments X)) : T ∈ E(G.sdiff (X ∪ U)) := by
+  obtain ⟨_, ⟨e, he, rfl⟩, rfl⟩ := exists_mem_sdiff_eq_of_mem_minimalFragments hT
+  exact ⟨e, he, by rw [sdiff_sdiff, union_comm]⟩
+
+end Hypergraph
 
 namespace HypergraphContainers.Sprinkle
 
-open HypergraphContainers
+open Hypergraph
 
-variable {α : Type*} [DecidableEq α] {p q δ : ℝ} {C U X : Finset α} {𝓖 𝓖' : Finset (Finset α)}
+variable {α : Type*} {G G' K : Hypergraph α} {p : unitInterval} {q δ : ℝ} {U X : Set α} {k k' : ℕ}
 
-/-! ### Counting small sets -/
-
-omit [DecidableEq α] in
-/-- There are at most `(n + 1) ^ j` subsets of an `n`-element set with at most `j` elements. -/
-lemma card_filter_card_le (C : Finset α) (j : ℕ) :
-    ({T ∈ C.powerset | T.card ≤ j}).card ≤ (C.card + 1) ^ j := by
-  classical
-  have hsub : {T ∈ C.powerset | T.card ≤ j} ⊆ (Finset.range (j + 1)).biUnion
-      (fun l ↦ C.powersetCard l) := by
-    intro T hT
-    obtain ⟨hTC, hTj⟩ := Finset.mem_filter.1 hT
-    exact Finset.mem_biUnion.2 ⟨T.card, Finset.mem_range.2 (by omega),
-      Finset.mem_powersetCard.2 ⟨Finset.mem_powerset.1 hTC, rfl⟩⟩
-  refine (Finset.card_le_card hsub).trans ?_
-  refine (Finset.card_biUnion_le).trans ?_
-  simp only [Finset.card_powersetCard]
-  clear hsub
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [Finset.sum_range_succ]
-    have h1 : C.card.choose (j + 1) ≤ C.card * (C.card + 1) ^ j :=
-      (Nat.choose_le_pow _ _).trans (by
-        rcases Nat.eq_zero_or_pos C.card with h | h
-        · simp [h]
-        · calc C.card ^ (j + 1) = C.card * C.card ^ j := by ring
-            _ ≤ C.card * (C.card + 1) ^ j :=
-              Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) j))
-    calc ∑ l ∈ Finset.range (j + 1), C.card.choose l + C.card.choose (j + 1)
-        ≤ (C.card + 1) ^ j + C.card * (C.card + 1) ^ j := Nat.add_le_add ih h1
-      _ = (C.card + 1) ^ (j + 1) := by ring
-
-/-! ### Two logarithm estimates -/
-
-lemma neg_log_one_sub_le (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1 / 2) : -Real.log (1 - δ) ≤ 2 * δ := by
-  rcases eq_or_lt_of_le hδ₀ with h | hδpos
-  · simp [← h]
-  have h1 : (0 : ℝ) < 1 - δ := by linarith
-  have hexp : Real.exp (-(2 * δ)) ≤ 1 - δ := by
-    have h2 : (0 : ℝ) < 1 + 2 * δ := by linarith
-    have h3 : Real.exp (-(2 * δ)) ≤ (1 + 2 * δ)⁻¹ := by
-      rw [Real.exp_neg, inv_le_inv₀ (Real.exp_pos _) h2]
-      linarith [Real.add_one_le_exp (2 * δ)]
-    refine h3.trans ?_
-    rw [inv_le_iff_one_le_mul₀ h2]
-    nlinarith
-  have := Real.log_le_log (Real.exp_pos _) hexp
-  rw [Real.log_exp] at this
-  linarith
-
-lemma le_neg_log_one_sub (hp₁ : p < 1) : p ≤ -Real.log (1 - p) := by
-  have h1 : (0 : ℝ) < 1 - p := by linarith
-  have hexp : (1 : ℝ) - p ≤ Real.exp (-p) := by
-    have := Real.add_one_le_exp (-p)
-    linarith
-  have := Real.log_le_log h1 hexp
-  rw [Real.log_exp] at this
-  linarith
-
-/-! ### The number of singleton edges created by a sample -/
-
-/-- **The hardcore condition controls the singleton edges.** Let `𝓖` be a hypergraph on `C` all of
-whose edges have at least two vertices, satisfying the hardcore condition of Theorem E with
-parameter `δ`. For every independent set `U`, the reduced family `∂*_U 𝓖` has at most
-`δ|C| + (2δ/p)|U|` singleton edges.
-
-The hardcore condition applied to singletons says that `C_p` is dense conditioned on being
-independent, so Proposition 2.2 makes `ℙ(C_p ∈ ℐ(𝓖))` at least `(1 - p) ^ (δ|C|)`; applied to `U`
-it says that `ℙ(C_p ∈ ℐ(∂*_U 𝓖))` is at least `(1 - δ) ^ |U|` times that, while a family with `σ`
-singleton edges has independence probability at most `(1 - p) ^ σ`. -/
-lemma card_sing_le (hp₀ : 0 < p) (hp₁ : p < 1) (hδ₀ : 0 < δ) (hδ : δ ≤ 1 / 2)
-    (h𝓖2 : ∀ E ∈ 𝓖, 2 ≤ E.card)
-    (hhc : ∀ L ∈ indep C 𝓖, (1 - δ) ^ L.card * p ^ L.card * prob p C (indep C 𝓖)
-            ≤ prob p C {J ∈ indep C 𝓖 | L ⊆ J})
-    (hU : U ∈ indep C 𝓖) :
-    ((sing C (sdiffEdges U 𝓖)).card : ℝ) ≤ δ * C.card + 2 * δ / p * U.card := by
-  classical
-  have hδ1 : δ < 1 := by linarith
-  have h1δ : (0 : ℝ) < 1 - δ := by linarith
-  have h1p : (0 : ℝ) < 1 - p := by linarith
-  have hempty : (∅ : Finset α) ∉ 𝓖 := fun h ↦ by simpa using h𝓖2 ∅ h
-  set Z := prob p C (indep C 𝓖) with hZdef
-  have hZpos : 0 < Z := prob_pos hp₀ hp₁ (indep_nonempty hempty)
-  have hℓ : Real.log (1 - p) < 0 := Real.log_neg h1p (by linarith)
-  -- the hardcore condition at singletons makes the conditioned sample dense
-  have hdens : (1 - δ) * p * C.card * Z ≤ ∑ J ∈ indep C 𝓖, wgt p C J * J.card := by
-    rw [sum_card_wgt_eq]
-    have hsingle : ∀ v ∈ C, ({v} : Finset α) ∈ indep C 𝓖 := by
-      intro v hv
-      refine mem_indep.2 ⟨Finset.singleton_subset_iff.2 hv, fun E hE hEv ↦ ?_⟩
-      have h1 := h𝓖2 E hE
-      have h2 := Finset.card_le_card hEv
-      rw [Finset.card_singleton] at h2
-      omega
-    have hterm : ∀ v ∈ C, (1 - δ) * p * Z ≤ ∑ J ∈ {J ∈ indep C 𝓖 | v ∈ J}, wgt p C J := by
-      intro v hv
-      have hv' := hhc {v} (hsingle v hv)
-      rw [Finset.card_singleton, pow_one, pow_one] at hv'
-      have hfil : {J ∈ indep C 𝓖 | ({v} : Finset α) ⊆ J} = {J ∈ indep C 𝓖 | v ∈ J} :=
-        Finset.filter_congr fun J _ ↦ by simp
-      rwa [hfil, prob_eq_sum_wgt] at hv'
-    calc (1 - δ) * p * C.card * Z = ∑ _v ∈ C, (1 - δ) * p * Z := by
-          rw [Finset.sum_const, nsmul_eq_mul]; ring
-      _ ≤ _ := Finset.sum_le_sum hterm
-  -- Proposition 2.2 turns density into a lower bound on the probability
-  have hprop := log_mul_prob_ge hp₀ hp₁ C (indep C 𝓖) (fun J hJ ↦ (mem_indep.1 hJ).1)
-    (fun J hJ _ _ ↦ indep_mono_subset hJ (Finset.erase_subset _ _)) (empty_mem_indep hempty)
-  have hpz : 0 < p * Z := mul_pos hp₀ hZpos
-  have hlogZ : δ * C.card * Real.log (1 - p) ≤ Real.log Z := by
-    have h1 : (C.card : ℝ) * (p * Z) - (∑ J ∈ indep C 𝓖, wgt p C J * J.card)
-        ≤ δ * (p * Z) * C.card := by nlinarith [hdens]
-    have h2 := mul_le_mul_of_nonpos_right h1 hℓ.le
-    have h3 : (p * Z) * (δ * (C.card : ℝ) * Real.log (1 - p)) ≤ (p * Z) * Real.log Z := by
-      calc (p * Z) * (δ * (C.card : ℝ) * Real.log (1 - p))
-          = δ * (p * Z) * (C.card : ℝ) * Real.log (1 - p) := by ring
-        _ ≤ ((C.card : ℝ) * (p * Z) - (∑ J ∈ indep C 𝓖, wgt p C J * J.card))
-              * Real.log (1 - p) := h2
-        _ ≤ (p * Z) * Real.log Z := hprop
-    exact le_of_mul_le_mul_left h3 hpz
-  -- the hardcore condition at `U` compares the two probabilities
-  have hUC : U ⊆ C := (mem_indep.1 hU).1
-  have hUhc := hhc U hU
-  rw [prob_indep_sdiffEdges hUC p 𝓖] at hUhc
-  have hkey : (1 - δ) ^ U.card * Z ≤ prob p C (indep C (sdiffEdges U 𝓖)) := by
-    refine le_of_mul_le_mul_left ?_ (pow_pos hp₀ U.card)
-    calc p ^ U.card * ((1 - δ) ^ U.card * Z)
-        = (1 - δ) ^ U.card * p ^ U.card * Z := by ring
-      _ ≤ _ := hUhc
-  have hkey2 : (1 - δ) ^ U.card * Z ≤ (1 - p) ^ (sing C (sdiffEdges U 𝓖)).card :=
-    hkey.trans (prob_indep_le_pow hp₀.le hp₁.le _ _)
-  set σ := (sing C (sdiffEdges U 𝓖)).card with hσ
-  have hlog := Real.log_le_log (by positivity) hkey2
-  rw [Real.log_mul (by positivity) hZpos.ne', Real.log_pow, Real.log_pow] at hlog
-  -- put the two estimates together
-  have hm : -Real.log (1 - δ) ≤ 2 * δ := neg_log_one_sub_le hδ₀.le hδ
-  have hpl : p ≤ -Real.log (1 - p) := le_neg_log_one_sub hp₁
-  have hchain : ((σ : ℝ) - δ * C.card) * (-Real.log (1 - p)) ≤ (U.card : ℝ) * (2 * δ) := by
-    have h1 : ((σ : ℝ) - δ * C.card) * (-Real.log (1 - p))
-        ≤ (U.card : ℝ) * (-Real.log (1 - δ)) := by nlinarith [hlog, hlogZ]
-    have h2 : (U.card : ℝ) * (-Real.log (1 - δ)) ≤ (U.card : ℝ) * (2 * δ) :=
-      mul_le_mul_of_nonneg_left hm (Nat.cast_nonneg _)
-    linarith
-  have hfinal : ((σ : ℝ) - δ * C.card) * p ≤ 2 * δ * U.card := by
-    rcases le_or_gt ((σ : ℝ) - δ * C.card) 0 with h | h
-    · have : ((σ : ℝ) - δ * C.card) * p ≤ 0 := mul_nonpos_of_nonpos_of_nonneg h hp₀.le
-      have : (0 : ℝ) ≤ 2 * δ * U.card := by positivity
-      linarith
-    · nlinarith [hchain, hpl, h]
-  have h2 : (σ : ℝ) - δ * C.card ≤ 2 * δ * U.card / p := (le_div_iff₀ hp₀).2 hfinal
-  have heq : 2 * δ / p * (U.card : ℝ) = 2 * δ * U.card / p := by ring
-  linarith [h2, heq.le, heq.ge]
-
-/-! ### Auxiliary identities -/
-
-omit [DecidableEq α] in
-/-- The `q`-weight of a uniform family. -/
-lemma wt_unif_eq {t : ℕ} (q : ℝ) (𝓕 : Finset (Finset α)) :
-    wt q (unif t 𝓕) = ((unif t 𝓕).card : ℝ) * q ^ t := by
-  rw [wt, Finset.sum_congr rfl (fun E hE ↦ by rw [(mem_unif.1 hE).2]), Finset.sum_const,
-    nsmul_eq_mul]
-
-/-- Passing to minimal edges does not change the singleton edges, unless `∅` is an edge. -/
-lemma sing_minl {𝓐 : Finset (Finset α)} (h : (∅ : Finset α) ∉ 𝓐) :
-    sing C (minl 𝓐) = sing C 𝓐 := by
-  ext v
-  simp only [mem_sing, mem_minl]
-  refine ⟨fun hv ↦ ⟨hv.1, hv.2.1⟩, fun hv ↦ ⟨hv.1, hv.2, fun F hF hFv ↦ ?_⟩⟩
-  have : F.card < 1 := by
-    rw [← Finset.card_singleton v]
-    exact Finset.card_lt_card hFv
-  have hF0 : F = ∅ := Finset.card_eq_zero.1 (by omega)
-  exact h (hF0 ▸ hF)
-
-/-- The empty set is not a reduced edge of an independent set. -/
-lemma empty_notMem_sdiffEdges (hU : U ∈ indep C 𝓖) : (∅ : Finset α) ∉ sdiffEdges U 𝓖 := by
-  intro h
-  obtain ⟨E, hE, hEU⟩ := mem_sdiffEdges.1 h
-  exact (mem_indep.1 hU).2 E hE (Finset.sdiff_eq_empty_iff_subset.1 hEU)
-
-/-! ### The coefficient of the switching estimate -/
-
-omit [DecidableEq α] in
-/-- With `p = 32q` the coefficients produced by `switching`, summed over the edge sizes that a
+/-- With `p = 32 * q`, the coefficients of the switching estimate, summed over the edge sizes that a
 single round removes, are at most `4 / 2 ^ k`. -/
-lemma sum_coeff_le {k k' : ℕ} (hq₀ : 0 < q) (hpq : p = 32 * q)
-    (hkk' : k' < k) (hd6 : 6 * (k - k') ≤ 3 * k + 3)
-    (hnk : (C.card + 1) ^ (k - k' - 1) ≤ 2 ^ (k - 1)) :
-    ∑ t ∈ Finset.Icc (k' + 1) k, (q / p) ^ (t - 1) * (((C.card + 1 : ℕ) : ℝ)) ^ (k - t)
-      ≤ 4 / 2 ^ k := by
-  have hqp : q / p = 1 / 32 := by rw [hpq]; field_simp
-  set N : ℝ := ((C.card + 1 : ℕ) : ℝ) with hN
-  have hN1 : (1 : ℝ) ≤ N := by
-    rw [hN]
-    push_cast
-    have : (0 : ℝ) ≤ (C.card : ℝ) := Nat.cast_nonneg _
-    linarith
-  set d := k - k' with hd
-  have hd1 : 1 ≤ d := by omega
+lemma sum_coeff_le {n : ℕ} (hkk' : k' < k) (hd6 : 6 * (k - k') ≤ 3 * k + 3)
+    (hnk : (n + 1) ^ (k - k' - 1) ≤ 2 ^ (k - 1)) :
+    ∑ t ∈ Finset.Icc (k' + 1) k, (1 / 32 : ℝ) ^ (t - 1) * (n + 1) ^ (k - t) ≤ 4 / 2 ^ k := by
   have hterm : ∀ t ∈ Finset.Icc (k' + 1) k,
-      (q / p) ^ (t - 1) * N ^ (k - t) ≤ (1 / 32 : ℝ) ^ k' * N ^ (d - 1) := by
+      (1 / 32 : ℝ) ^ (t - 1) * (n + 1) ^ (k - t) ≤ (1 / 32) ^ k' * 2 ^ (k - 1) := by
     intro t ht
-    obtain ⟨ht1, ht2⟩ := Finset.mem_Icc.1 ht
-    rw [hqp]
-    have h1 : ((1 : ℝ) / 32) ^ (t - 1) ≤ (1 / 32 : ℝ) ^ k' :=
-      pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
-    have h2 : N ^ (k - t) ≤ N ^ (d - 1) := pow_le_pow_right₀ hN1 (by omega)
-    exact mul_le_mul h1 h2 (by positivity) (by positivity)
-  have hcard : (Finset.Icc (k' + 1) k).card = d := by
-    rw [Nat.card_Icc]; omega
-  refine le_trans (Finset.sum_le_card_nsmul _ _ _ hterm) ?_
-  rw [hcard, nsmul_eq_mul]
-  have hNd : N ^ (d - 1) ≤ (2 : ℝ) ^ (k - 1) := by
-    have hcast : ((((C.card + 1) ^ (d - 1) : ℕ)) : ℝ) ≤ (((2 ^ (k - 1) : ℕ)) : ℝ) := by
-      exact_mod_cast hnk
-    rw [hN]
-    push_cast at hcast ⊢
-    exact hcast
-  have hd2 : (d : ℝ) ≤ (2 : ℝ) ^ d := by
-    have := Nat.lt_two_pow_self (n := d)
-    exact_mod_cast this.le
-  have h32 : ((1 : ℝ) / 32) ^ k' = 1 / 2 ^ (5 * k') := by
+    obtain ⟨ht₁, ht₂⟩ := Finset.mem_Icc.1 ht
+    refine mul_le_mul (pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)) ?_
+      (by positivity) (by positivity)
+    grw [pow_le_pow_right₀ (by simp : (1 : ℝ) ≤ n + 1) (by omega : k - t ≤ k - k' - 1)]
+    exact_mod_cast hnk
+  grw [Finset.sum_le_card_nsmul _ _ _ hterm, Nat.card_Icc, nsmul_eq_mul,
+    (by omega : k + 1 - (k' + 1) = k - k')]
+  have h32 : (1 / 32 : ℝ) ^ k' = 1 / 2 ^ (5 * k') := by
     rw [div_pow, one_pow, pow_mul]
     norm_num
-  have hpos1 : (0 : ℝ) < 2 ^ (5 * k') := by positivity
-  have hpos2 : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-  rw [h32, le_div_iff₀ hpos2,
-    show (d : ℝ) * (1 / 2 ^ (5 * k') * N ^ (d - 1)) * 2 ^ k
-      = ((d : ℝ) * N ^ (d - 1) * 2 ^ k) / 2 ^ (5 * k') by ring, div_le_iff₀ hpos1]
-  have hexp : d + (k - 1) + k ≤ 2 + 5 * k' := by omega
-  calc (d : ℝ) * N ^ (d - 1) * 2 ^ k
-      ≤ (2 : ℝ) ^ d * (2 : ℝ) ^ (k - 1) * 2 ^ k := by
-        have hNpos : (0 : ℝ) ≤ N ^ (d - 1) := by positivity
-        have h1 : (d : ℝ) * N ^ (d - 1) ≤ (2 : ℝ) ^ d * (2 : ℝ) ^ (k - 1) :=
-          mul_le_mul hd2 hNd hNpos (by positivity)
-        exact mul_le_mul_of_nonneg_right h1 (by positivity)
-  _ = (2 : ℝ) ^ (d + (k - 1) + k) := by rw [pow_add, pow_add]
-  _ ≤ (2 : ℝ) ^ (2 + 5 * k') := by
-        exact pow_le_pow_right₀ (by norm_num) hexp
-  _ = 4 * 2 ^ (5 * k') := by rw [pow_add]; norm_num
+  calc ((k - k' : ℕ) : ℝ) * ((1 / 32) ^ k' * 2 ^ (k - 1))
+      ≤ 2 ^ (k - k') * ((1 / 32) ^ k' * 2 ^ (k - 1)) := by
+        gcongr
+        exact_mod_cast Nat.lt_two_pow_self.le
+    _ = 2 ^ (k - k' + (k - 1) + k) / 2 ^ (5 * k') / 2 ^ k := by
+        rw [h32, pow_add, pow_add]
+        field_simp
+    _ ≤ 2 ^ (2 + 5 * k') / 2 ^ (5 * k') / 2 ^ k := by
+        gcongr ?_ / _ / _
+        exact pow_le_pow_right₀ (by norm_num) (by omega)
+    _ = 4 / 2 ^ k := by
+        rw [pow_add]
+        field_simp
+        norm_num
 
-/-! ### One round of sprinkling -/
+/-- A sum over a finite set is monotone in the summand. -/
+private lemma finsum_mem_le_finsum_mem {β : Type*} {s : Set β} (hs : s.Finite) {f g : β → ℝ}
+    (h : ∀ x ∈ s, f x ≤ g x) : ∑ᶠ x ∈ s, f x ≤ ∑ᶠ x ∈ s, g x := by
+  rw [finsum_mem_eq_finite_toFinset_sum _ hs, finsum_mem_eq_finite_toFinset_sum _ hs]
+  exact Finset.sum_le_sum fun x hx ↦ h x (hs.mem_toFinset.1 hx)
 
-/-- **One round.** Under the hypotheses of Theorem E, and with `𝓖'` a family of surviving edges of
-at most `k` vertices, there is a sample `X` for which the edges that survive with more than `k'`
-vertices have small total `q`-weight, and which is itself not too large.
+/-- A hypergraph with finitely many vertices has finitely many independent sets. -/
+private lemma finite_indepSets (hV : V(K).Finite) : K.indepSets.Finite :=
+  hV.finite_subsets.subset fun _ hX ↦ IsIndep.subset_vertexSet hX
+
+/-- The weight of a hypergraph whose edges all have `t` vertices. -/
+private lemma weight_slice (hG : E(G).Finite) (q : ℝ) (t : ℕ) :
+    (G.slice t).weight q = q ^ t * E(G.slice t).ncard := by
+  have hfin : E(G.slice t).Finite := hG.subset fun _ he ↦ (mem_edgeSet_slice.1 he).1
+  rw [weight, finsum_mem_congr (g := fun _ ↦ q ^ t) rfl
+    fun e he ↦ by rw [(mem_edgeSet_slice.1 he).2], finsum_mem_eq_finite_toFinset_sum _ hfin,
+    Finset.sum_const, nsmul_eq_mul, ncard_eq_toFinset_card _ hfin, mul_comm]
+
+/-- The refined fragments have at most `k` vertices when the edges of `G'` do. -/
+private lemma ncard_le_of_mem_refinedFragments (hV : V(K).Finite) (hG' : E(G') ⊆ E(K))
+    (hk : ∀ e ∈ E(G'), e.ncard ≤ k) {T : Set α} (hT : T ∈ E(refinedFragments K G' X)) :
+    T.ncard ≤ k := by
+  obtain ⟨-, T', hT', hTT'⟩ := hT
+  obtain ⟨e, he, rfl⟩ := exists_mem_sdiff_eq_of_mem_minimalFragments hT'
+  grw [ncard_le_ncard (hTT'.trans sdiff_subset)
+    (hV.subset (subset_vertexSet_of_mem_edgeSet (hG' he))), hk e he]
+
+/-- The `q`-weight of the refined fragments with more than `k'` vertices, split by size. -/
+private lemma weight_restrict_refinedFragments_le (hV : V(K).Finite) (hq₀ : 0 ≤ q)
+    (hG' : E(G') ⊆ E(K)) (hk : ∀ e ∈ E(G'), e.ncard ≤ k) (X : Set α) :
+    ((refinedFragments K G' X).restrict {e | k' < e.ncard}).weight q ≤
+      ∑ t ∈ Finset.Icc (k' + 1) k, q ^ t * E((refinedFragments K G' X).slice t).ncard := by
+  have hE : E(refinedFragments K G' X).Finite := finite_edgeSet (hV.subset sdiff_subset)
+  have hE' : E((refinedFragments K G' X).restrict {e | k' < e.ncard}).Finite :=
+    hE.subset fun _ he ↦ (mem_edgeSet_restrict.1 he).1
+  have hsize : ∀ e ∈ E((refinedFragments K G' X).restrict {e | k' < e.ncard}),
+      e.ncard ∈ Finset.Icc (k' + 1) k := by
+    rintro e ⟨he, hek'⟩
+    exact Finset.mem_Icc.2 ⟨hek', ncard_le_of_mem_refinedFragments hV hG' hk he⟩
+  rw [← sum_weight_slice hE' hsize]
+  refine Finset.sum_le_sum fun t _ ↦ ?_
+  rw [weight_slice hE']
+  refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg hq₀ t)
+  have hsub : E(((refinedFragments K G' X).restrict {e | k' < e.ncard}).slice t) ⊆
+      E((refinedFragments K G' X).slice t) := by
+    rintro e ⟨⟨he, -⟩, het⟩
+    exact ⟨he, het⟩
+  exact_mod_cast ncard_le_ncard hsub (hE.subset fun _ he ↦ (mem_edgeSet_slice.1 he).1)
+
+variable [Countable α]
+
+/-- The expectation of an affine function of the size of the `p`-random subset of `V(K)`, on the
+event that it is independent. -/
+private lemma finsum_mem_indepSets_mul_add_le (hV : V(K).Finite) (p : unitInterval) {c₀ c₁ : ℝ}
+    (hc₁ : 0 ≤ c₁) :
+    ∑ᶠ X ∈ K.indepSets, setBer(V(K), p).real {X} * (c₀ + c₁ * X.ncard) ≤
+      (c₀ + c₁ * (p * V(K).ncard)) * setBer(V(K), p).real K.indepSets := by
+  rw [finsum_mem_congr rfl fun X _ ↦ (by ring : setBer(V(K), p).real {X} * (c₀ + c₁ * X.ncard) =
+      setBer(V(K), p).real {X} * c₀ + c₁ * (X.ncard * setBer(V(K), p).real {X})),
+    finsum_mem_add_distrib (finite_indepSets hV), ← finsum_mem_mul, ← mul_finsum_mem,
+    ← setBernoulli_real_eq_finsum hV]
+  grw [finsum_mem_indepSets_ncard_mul_setBernoulli_real_le hV]
+  exact le_of_eq (by ring)
+
+/-- **Averaging.** If the expectation of `f` on the event that the `p`-random subset of `V(K)` is
+independent is at most `B` times its probability, then `f X ≤ B` for some independent set `X`. -/
+private lemma exists_isIndep_le_of_finsum_le (hV : V(K).Finite) (hp₀ : 0 < p) (hp₁ : p < 1)
+    (hK : ∅ ∉ E(K)) {f : Set α → ℝ} {B : ℝ}
+    (h : ∑ᶠ X ∈ K.indepSets, setBer(V(K), p).real {X} * f X ≤
+      B * setBer(V(K), p).real K.indepSets) :
+    ∃ X, K.IsIndep X ∧ f X ≤ B := by
+  have hfin := finite_indepSets hV
+  rw [setBernoulli_real_eq_finsum hV, mul_finsum_mem, finsum_mem_eq_finite_toFinset_sum _ hfin,
+    finsum_mem_eq_finite_toFinset_sum _ hfin] at h
+  have h₀ : K.IsIndep ∅ := ⟨empty_subset _, fun e he heI ↦ hK (subset_empty_iff.1 heI ▸ he)⟩
+  obtain ⟨X, hX, hXB⟩ := Finset.exists_le_of_sum_le ⟨∅, hfin.mem_toFinset.2 h₀⟩ h
+  rw [hfin.mem_toFinset] at hX
+  have hp₁' : (p : ℝ) < 1 := hp₁
+  have hpos : 0 < setBer(V(K), p).real {X} := by
+    rw [setBernoulli_real_singleton p (IsIndep.subset_vertexSet hX) hV]
+    exact mul_pos (pow_pos hp₀ _) (pow_pos (sub_pos.2 hp₁') _)
+  exact ⟨X, hX, le_of_mul_le_mul_left (hXB.trans_eq (mul_comm _ _)) hpos⟩
+
+/-- The singleton fragments left by a sample `X` after `U` are few. -/
+private lemma ncard_setOf_singleton_mem_minimalFragments_le (hV : V(G).Finite) (hp₀ : 0 < p)
+    (hp₁ : p < 1) (hδ₀ : 0 < δ) (hδ : δ ≤ 1 / 2) (hG2 : ∀ e ∈ E(G), 2 ≤ e.ncard)
+    (hhc : ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
+      setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J})
+    (hU : G.IsIndep U) (hX : (G.sdiff U).IsIndep X) :
+    {v | {v} ∈ E((G.sdiff U).minimalFragments X)}.ncard ≤
+      δ * V(G).ncard + 2 * δ / p * (U.ncard + X.ncard) := by
+  have hsub : {v | {v} ∈ E((G.sdiff U).minimalFragments X)} ⊆ {v | {v} ∈ E(G.sdiff (X ∪ U))} :=
+    fun _ hv ↦ mem_edgeSet_sdiff_of_mem_minimalFragments_sdiff hv
+  have hδp : 0 ≤ 2 * δ / p := div_nonneg (by linarith) (unitInterval.nonneg p)
+  have hXU : ((X ∪ U).ncard : ℝ) ≤ U.ncard + X.ncard := by
+    exact_mod_cast (ncard_union_le X U).trans_eq (add_comm _ _)
+  grw [ncard_le_ncard hsub (hV.subset fun v (hv : ({v} : Set α) ∈ E(G.sdiff (X ∪ U))) ↦
+      (subset_vertexSet_of_mem_edgeSet hv (mem_singleton v)).1),
+    ncard_setOf_singleton_mem_sdiff_le hV hp₀ hp₁ hδ₀ hδ hG2 hhc
+      ((isIndep_sdiff_iff hU.subset_vertexSet).1 hX).2, hXU]
+
+/-- The switching estimate, summed over the sizes of the refined fragments that a round keeps. -/
+private lemma finsum_mem_indepSets_mul_weight_le (hV : V(K).Finite) (hp₀ : 0 < p) (hq₀ : 0 ≤ q)
+    (hpq : (p : ℝ) = 32 * q) (hkk' : k' < k) (hd6 : 6 * (k - k') ≤ 3 * k + 3)
+    (hnk : (V(K).ncard + 1) ^ (k - k' - 1) ≤ 2 ^ (k - 1)) (hG' : E(G') ⊆ E(K))
+    (hk : ∀ e ∈ E(G'), e.ncard ≤ k) :
+    ∑ᶠ X ∈ K.indepSets, setBer(V(K), p).real {X} *
+        ((refinedFragments K G' X).restrict {e | k' < e.ncard}).weight q ≤
+      4 / 2 ^ k * ∑ᶠ J ∈ K.indepSets,
+        setBer(V(K), p).real {J} * (q * {v | {v} ∈ E(K.minimalFragments J)}.ncard) := by
+  have hfin := finite_indepSets hV
+  have hS₁ : 0 ≤ ∑ᶠ J ∈ K.indepSets,
+      setBer(V(K), p).real {J} * (q * {v | {v} ∈ E(K.minimalFragments J)}.ncard) :=
+    finsum_nonneg fun _ ↦ finsum_nonneg fun _ ↦ mul_nonneg measureReal_nonneg (by positivity)
+  have hswitch : ∀ t ∈ Finset.Icc (k' + 1) k, ∑ X ∈ hfin.toFinset, setBer(V(K), p).real {X} *
+      (q ^ t * E((refinedFragments K G' X).slice t).ncard) ≤
+        (1 / 32) ^ (t - 1) * (V(K).ncard + 1) ^ (k - t) * ∑ᶠ J ∈ K.indepSets,
+          setBer(V(K), p).real {J} * (q * {v | {v} ∈ E(K.minimalFragments J)}.ncard) := by
+    intro t ht
+    have h := switching hV p hq₀ hG' hk (by grind : 1 ≤ t)
+    rw [finsum_mem_eq_finite_toFinset_sum _ hfin] at h
+    have hcard : ({T | T ⊆ V(K) ∧ T.ncard ≤ k - t}.ncard : ℝ) ≤ (V(K).ncard + 1) ^ (k - t) := by
+      exact_mod_cast ncard_setOf_subset_ncard_le_le hV (k - t)
+    have hq : q ^ (t - 1) = p ^ (t - 1) * (1 / 32) ^ (t - 1) := by
+      rw [← mul_pow]
+      congr 1
+      linarith
+    refine le_of_mul_le_mul_left (h.trans ?_) (pow_pos hp₀ (t - 1))
+    rw [hq, mul_assoc, mul_assoc, mul_assoc]
+    gcongr
+    exact pow_nonneg (unitInterval.nonneg p) _
+  rw [finsum_mem_eq_finite_toFinset_sum _ hfin]
+  grw [Finset.sum_le_sum fun X _ ↦ mul_le_mul_of_nonneg_left
+    (weight_restrict_refinedFragments_le hV hq₀ hG' hk X) measureReal_nonneg]
+  simp_rw [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  grw [Finset.sum_le_sum hswitch, ← Finset.sum_mul, sum_coeff_le hkk' hd6 hnk]
+
+/-- **One round of sprinkling.** Let `G` satisfy the hardcore condition of Theorem E, let `U` be an
+independent set of `G` with `#U ≤ Ψ`, and let `G'` be a hypergraph whose edges are edges of
+`∂*_U G` with at most `k` vertices. There is an independent set `X` of `∂*_U G` for which the
+refined fragments with more than `k'` vertices have small `q`-weight, and which is itself not too
+large.
 
 The two competing effects are balanced by the auxiliary weight `κ`: a large sample makes the
 present round cheap but the later rounds expensive. -/
-theorem exists_round (hp₀ : 0 < p) (hp₁ : p < 1) (hq₀ : 0 < q) (hpq : p = 32 * q)
-    (hδ₀ : 0 < δ) (hδ : δ ≤ 1 / 2) {k k' : ℕ} (hkk' : k' < k)
-    (hd6 : 6 * (k - k') ≤ 3 * k + 3)
-    (hnk : (C.card + 1) ^ (k - k' - 1) ≤ 2 ^ (k - 1))
-    (h𝓖C : ∀ E ∈ 𝓖, E ⊆ C) (h𝓖2 : ∀ E ∈ 𝓖, 2 ≤ E.card)
-    (hhc : ∀ L ∈ indep C 𝓖, (1 - δ) ^ L.card * p ^ L.card * prob p C (indep C 𝓖)
-            ≤ prob p C {J ∈ indep C 𝓖 | L ⊆ J})
-    (hU : U ∈ indep C 𝓖) {Ψ : ℝ} (hΨ : (U.card : ℝ) ≤ Ψ)
-    (h𝓖'sub : 𝓖' ⊆ sdiffEdges U 𝓖) (h𝓖'k : ∀ E ∈ 𝓖', E.card ≤ k)
-    {κ : ℝ} (hκ : 0 ≤ κ) :
-    ∃ X ∈ indep C (sdiffEdges U 𝓖),
-      wt q {F ∈ refn X (sdiffEdges U 𝓖) 𝓖' | k' < F.card} + κ * X.card
-        ≤ 4 / 2 ^ k * (q * (3 * δ * C.card + 2 * δ / p * Ψ)) + κ * (p * C.card) := by
-  classical
-  set 𝓚 := sdiffEdges U 𝓖 with h𝓚def
-  have hUC : U ⊆ C := (mem_indep.1 hU).1
-  have h𝓚C : ∀ E ∈ 𝓚, E ⊆ C := fun E hE ↦ subset_of_mem_sdiffEdges h𝓖C hE
-  have hempty𝓚 : (∅ : Finset α) ∉ 𝓚 := empty_notMem_sdiffEdges hU
-  have hIne : (indep C 𝓚).Nonempty := indep_nonempty hempty𝓚
-  set Z := prob p C (indep C 𝓚) with hZdef
-  have hZpos : 0 < Z := prob_pos hp₀ hp₁ hIne
-  have hsumw : ∑ X ∈ indep C 𝓚, wgt p C X = Z := (prob_eq_sum_wgt p C _).symm
-  set Icc' := Finset.Icc (k' + 1) k with hIcc
-  -- every surviving edge that is kept has between `k' + 1` and `k` vertices
-  have hcards : ∀ X : Finset α, ∀ F ∈ {F ∈ refn X 𝓚 𝓖' | k' < F.card}, F.card ∈ Icc' := by
-    intro X F hF
-    obtain ⟨hFr, hFk'⟩ := Finset.mem_filter.1 hF
-    obtain ⟨-, F', hF', hFF'⟩ := mem_refn.1 hFr
-    obtain ⟨E, hE, rfl⟩ := mem_sdiffEdges.1 (minl_subset hF')
-    exact Finset.mem_Icc.2 ⟨hFk', (Finset.card_le_card hFF').trans
-      ((Finset.card_le_card Finset.sdiff_subset).trans (h𝓖'k E hE))⟩
-  -- the weight of the kept edges, split by size
-  have hwt : ∀ X : Finset α, wt q {F ∈ refn X 𝓚 𝓖' | k' < F.card}
-      = ∑ t ∈ Icc', (({F ∈ refn X 𝓚 𝓖' | F.card = t}).card : ℝ) * q ^ t := by
-    intro X
-    rw [← sum_wt_unif Icc' (hcards X)]
-    refine Finset.sum_congr rfl fun t ht ↦ ?_
-    have hunif : unif t {F ∈ refn X 𝓚 𝓖' | k' < F.card} = {F ∈ refn X 𝓚 𝓖' | F.card = t} := by
-      obtain ⟨ht1, -⟩ := Finset.mem_Icc.1 ht
-      ext F
-      simp only [mem_unif, Finset.mem_filter]
-      constructor
-      · rintro ⟨⟨hF, -⟩, hc⟩
-        exact ⟨hF, hc⟩
-      · rintro ⟨hF, hc⟩
-        exact ⟨⟨hF, by omega⟩, hc⟩
-    rw [wt_unif_eq, hunif]
-  -- the singleton count after the round
-  set S₁ := ∑ X ∈ indep C 𝓚, wgt p C X * (q * ((one (nextK X 𝓚)).card : ℝ)) with hS₁def
-  have hS₁nonneg : 0 ≤ S₁ :=
-    Finset.sum_nonneg fun X _ ↦ mul_nonneg (wgt_nonneg hp₀.le hp₁.le _ _) (by positivity)
-  have hS₁le : S₁ ≤ q * (3 * δ * C.card + 2 * δ / p * Ψ) * Z := by
-    have hpt : ∀ X ∈ indep C 𝓚, wgt p C X * (q * ((one (nextK X 𝓚)).card : ℝ))
-        ≤ wgt p C X * (q * (δ * C.card + 2 * δ / p * Ψ + 2 * δ / p * X.card)) := by
-      intro X hX
-      have hXU : X ∪ U ∈ indep C 𝓖 := ((mem_indep_sdiffEdges hUC).1 hX).2
-      have hUX : U ∪ X ∈ indep C 𝓖 := by rwa [Finset.union_comm] at hXU
-      have hone : ((one (nextK X 𝓚)).card : ℝ) = ((sing C (sdiffEdges (U ∪ X) 𝓖)).card : ℝ) := by
-        rw [card_one (fun E hE ↦ nextK_subset_ground h𝓚C hE), nextK, h𝓚def,
-          sdiffEdges_sdiffEdges, sing_minl (empty_notMem_sdiffEdges hUX)]
-      have hbound := card_sing_le hp₀ hp₁ hδ₀ hδ h𝓖2 hhc hUX
-      have hcardU : ((U ∪ X).card : ℝ) ≤ Ψ + X.card := by
-        have := Finset.card_union_le U X
-        have h2 : ((U ∪ X).card : ℝ) ≤ (U.card : ℝ) + (X.card : ℝ) := by exact_mod_cast this
-        linarith
-      have hcoef : (0 : ℝ) ≤ 2 * δ / p := by positivity
-      refine mul_le_mul_of_nonneg_left ?_ (wgt_nonneg hp₀.le hp₁.le _ _)
-      refine mul_le_mul_of_nonneg_left ?_ hq₀.le
-      rw [hone]
-      calc ((sing C (sdiffEdges (U ∪ X) 𝓖)).card : ℝ)
-          ≤ δ * C.card + 2 * δ / p * ((U ∪ X).card : ℝ) := hbound
-        _ ≤ δ * C.card + 2 * δ / p * (Ψ + X.card) := by
-            have := mul_le_mul_of_nonneg_left hcardU hcoef
-            linarith
-        _ = δ * C.card + 2 * δ / p * Ψ + 2 * δ / p * X.card := by ring
-    have hexpand : ∑ X ∈ indep C 𝓚,
-          wgt p C X * (q * (δ * C.card + 2 * δ / p * Ψ + 2 * δ / p * X.card))
-        = q * (δ * C.card + 2 * δ / p * Ψ) * (∑ X ∈ indep C 𝓚, wgt p C X)
-          + q * (2 * δ / p) * (∑ X ∈ indep C 𝓚, wgt p C X * X.card) := by
-      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun X _ ↦ by ring
-    have hcard := sum_card_wgt_le (p := p) hp₀.le hp₁ C 𝓚
-    rw [← hZdef] at hcard
-    have hqq : (0 : ℝ) ≤ q * (2 * δ / p) := by positivity
-    calc S₁ ≤ ∑ X ∈ indep C 𝓚,
-            wgt p C X * (q * (δ * C.card + 2 * δ / p * Ψ + 2 * δ / p * X.card)) :=
-          Finset.sum_le_sum hpt
-      _ = q * (δ * C.card + 2 * δ / p * Ψ) * (∑ X ∈ indep C 𝓚, wgt p C X)
-          + q * (2 * δ / p) * (∑ X ∈ indep C 𝓚, wgt p C X * X.card) := hexpand
-      _ ≤ q * (δ * C.card + 2 * δ / p * Ψ) * Z + q * (2 * δ / p) * (p * C.card * Z) := by
-          rw [hsumw]
-          have := mul_le_mul_of_nonneg_left hcard hqq
-          linarith
-      _ = q * (3 * δ * C.card + 2 * δ / p * Ψ) * Z := by field_simp; ring
-  -- the switching estimate, size by size
-  have hswitch : ∀ t ∈ Icc',
-      ∑ X ∈ indep C 𝓚, wgt p C X * ((({F ∈ refn X 𝓚 𝓖' | F.card = t}).card : ℝ) * q ^ t)
-        ≤ (q / p) ^ (t - 1) * (((C.card + 1 : ℕ) : ℝ)) ^ (k - t) * S₁ := by
-    intro t ht
-    obtain ⟨ht1, ht2⟩ := Finset.mem_Icc.1 ht
-    have ht1' : 1 ≤ t := by omega
-    have hsw := switching (C := C) (𝓚 := 𝓚) (𝓖' := 𝓖') (k := k) (t := t) hp₀ hp₁ hq₀.le
-      h𝓚C h𝓖'sub h𝓖'k ht1'
-    have hppos : (0 : ℝ) < p ^ (t - 1) := pow_pos hp₀ _
-    have hDcard : (({T ∈ C.powerset | T.card ≤ k - t}).card : ℝ)
-        ≤ (((C.card + 1 : ℕ) : ℝ)) ^ (k - t) := by
-      have := card_filter_card_le C (k - t)
-      calc (({T ∈ C.powerset | T.card ≤ k - t}).card : ℝ) ≤ (((C.card + 1) ^ (k - t) : ℕ) : ℝ) := by
-            exact_mod_cast this
-        _ = (((C.card + 1 : ℕ) : ℝ)) ^ (k - t) := by push_cast; ring
-    have hrw : ∑ X ∈ indep C 𝓚,
-        wgt p C X * ((({F ∈ refn X 𝓚 𝓖' | F.card = t}).card : ℝ) * q ^ t)
-        = ∑ X ∈ indep C 𝓚,
-            wgt p C X * (q ^ t * (({F ∈ refn X 𝓚 𝓖' | F.card = t}).card : ℝ)) :=
-      Finset.sum_congr rfl fun X _ ↦ by ring
-    rw [hrw]
-    refine le_of_mul_le_mul_left ?_ hppos
-    calc p ^ (t - 1) * ∑ X ∈ indep C 𝓚,
-            wgt p C X * (q ^ t * (({F ∈ refn X 𝓚 𝓖' | F.card = t}).card : ℝ))
-        ≤ q ^ (t - 1) * (({T ∈ C.powerset | T.card ≤ k - t}).card : ℝ) * S₁ := hsw
-      _ ≤ q ^ (t - 1) * ((((C.card + 1 : ℕ) : ℝ)) ^ (k - t)) * S₁ := by
-          have : (0 : ℝ) ≤ q ^ (t - 1) := by positivity
-          exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hDcard this) hS₁nonneg
-      _ = p ^ (t - 1) * ((q / p) ^ (t - 1) * (((C.card + 1 : ℕ) : ℝ)) ^ (k - t) * S₁) := by
-          rw [div_pow]
-          field_simp
-  -- combine
-  refine exists_le_of_sum_le hIne (fun i _ ↦ wgt_pos hp₀ hp₁ C i) ?_
-  rw [hsumw]
-  have hexp2 : ∑ X ∈ indep C 𝓚,
-        wgt p C X * (wt q {F ∈ refn X 𝓚 𝓖' | k' < F.card} + κ * X.card)
-      = (∑ t ∈ Icc', ∑ X ∈ indep C 𝓚,
-          wgt p C X * ((({F ∈ refn X 𝓚 𝓖' | F.card = t}).card : ℝ) * q ^ t))
-        + κ * (∑ X ∈ indep C 𝓚, wgt p C X * X.card) := by
-    have step1 : ∀ X : Finset α,
-        wgt p C X * (wt q {F ∈ refn X 𝓚 𝓖' | k' < F.card} + κ * X.card)
-        = (∑ t ∈ Icc', wgt p C X * ((({F ∈ refn X 𝓚 𝓖' | F.card = t}).card : ℝ) * q ^ t))
-          + κ * (wgt p C X * X.card) := by
-      intro X
-      rw [hwt X, mul_add, Finset.mul_sum]
-      ring
-    rw [Finset.sum_congr rfl (fun X (_ : X ∈ indep C 𝓚) ↦ step1 X), Finset.sum_add_distrib,
-      Finset.sum_comm, ← Finset.mul_sum]
-  rw [hexp2]
-  have hpart1 : (∑ t ∈ Icc', ∑ X ∈ indep C 𝓚,
-        wgt p C X * ((({F ∈ refn X 𝓚 𝓖' | F.card = t}).card : ℝ) * q ^ t))
-      ≤ 4 / 2 ^ k * (q * (3 * δ * C.card + 2 * δ / p * Ψ)) * Z := by
-    calc (∑ t ∈ Icc', ∑ X ∈ indep C 𝓚,
-            wgt p C X * ((({F ∈ refn X 𝓚 𝓖' | F.card = t}).card : ℝ) * q ^ t))
-        ≤ ∑ t ∈ Icc', (q / p) ^ (t - 1) * (((C.card + 1 : ℕ) : ℝ)) ^ (k - t) * S₁ :=
-          Finset.sum_le_sum hswitch
-      _ = (∑ t ∈ Icc', (q / p) ^ (t - 1) * (((C.card + 1 : ℕ) : ℝ)) ^ (k - t)) * S₁ :=
-          (Finset.sum_mul _ _ _).symm
-      _ ≤ (4 / 2 ^ k) * S₁ :=
-          mul_le_mul_of_nonneg_right (sum_coeff_le hq₀ hpq hkk' hd6 hnk) hS₁nonneg
-      _ ≤ (4 / 2 ^ k) * (q * (3 * δ * C.card + 2 * δ / p * Ψ) * Z) :=
-          mul_le_mul_of_nonneg_left hS₁le (by positivity)
-      _ = 4 / 2 ^ k * (q * (3 * δ * C.card + 2 * δ / p * Ψ)) * Z := by ring
-  have hpart2 : κ * (∑ X ∈ indep C 𝓚, wgt p C X * X.card) ≤ κ * (p * C.card) * Z := by
-    have := sum_card_wgt_le (p := p) hp₀.le hp₁ C 𝓚
-    rw [← hZdef] at this
-    calc κ * (∑ X ∈ indep C 𝓚, wgt p C X * X.card) ≤ κ * (p * C.card * Z) :=
-          mul_le_mul_of_nonneg_left this hκ
-      _ = κ * (p * C.card) * Z := by ring
-  calc _ ≤ 4 / 2 ^ k * (q * (3 * δ * C.card + 2 * δ / p * Ψ)) * Z + κ * (p * C.card) * Z :=
-        add_le_add hpart1 hpart2
-    _ = Z * (4 / 2 ^ k * (q * (3 * δ * C.card + 2 * δ / p * Ψ)) + κ * (p * C.card)) := by ring
+theorem exists_round (hV : V(G).Finite) (hp₀ : 0 < p) (hp₁ : p < 1) (hq₀ : 0 < q)
+    (hpq : (p : ℝ) = 32 * q) (hδ₀ : 0 < δ) (hδ : δ ≤ 1 / 2) (hkk' : k' < k)
+    (hd6 : 6 * (k - k') ≤ 3 * k + 3) (hnk : (V(G).ncard + 1) ^ (k - k' - 1) ≤ 2 ^ (k - 1))
+    (hG2 : ∀ e ∈ E(G), 2 ≤ e.ncard)
+    (hhc : ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
+      setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J})
+    (hU : G.IsIndep U) {Ψ : ℝ} (hΨ : U.ncard ≤ Ψ) (hG' : E(G') ⊆ E(G.sdiff U))
+    (hk : ∀ e ∈ E(G'), e.ncard ≤ k) {κ : ℝ} (hκ : 0 ≤ κ) :
+    ∃ X, (G.sdiff U).IsIndep X ∧
+      ((refinedFragments (G.sdiff U) G' X).restrict {e | k' < e.ncard}).weight q + κ * X.ncard ≤
+        4 / 2 ^ k * (q * (3 * δ * V(G).ncard + 2 * δ / p * Ψ)) + κ * (p * V(G).ncard) := by
+  have hVK : V(G.sdiff U).Finite := hV.subset sdiff_subset
+  have hcardℕ : V(G.sdiff U).ncard ≤ V(G).ncard := ncard_le_ncard sdiff_subset hV
+  have hcard : (V(G.sdiff U).ncard : ℝ) ≤ V(G).ncard := by exact_mod_cast hcardℕ
+  have hp : (0 : ℝ) < p := hp₀
+  have hδp : 0 ≤ 2 * δ / p := div_nonneg (by linarith) hp.le
+  have hS₁ : ∑ᶠ J ∈ (G.sdiff U).indepSets, setBer(V(G.sdiff U), p).real {J} *
+        (q * {v | {v} ∈ E((G.sdiff U).minimalFragments J)}.ncard) ≤
+      q * (3 * δ * V(G).ncard + 2 * δ / p * Ψ) *
+        setBer(V(G.sdiff U), p).real (G.sdiff U).indepSets := by
+    grw [finsum_mem_le_finsum_mem (finite_indepSets hVK)
+      (g := fun J ↦ setBer(V(G.sdiff U), p).real {J} *
+        (q * (δ * V(G).ncard + 2 * δ / p * Ψ) + q * (2 * δ / p) * J.ncard)) fun J hJ ↦ ?_,
+      finsum_mem_indepSets_mul_add_le hVK p (by positivity)]
+    · have : q * (2 * δ / p) * (p * V(G.sdiff U).ncard) = 2 * q * δ * V(G.sdiff U).ncard := by
+        field_simp
+      refine mul_le_mul_of_nonneg_right ?_ measureReal_nonneg
+      nlinarith [mul_le_mul_of_nonneg_left hcard (by positivity : 0 ≤ 2 * q * δ)]
+    · refine mul_le_mul_of_nonneg_left ?_ measureReal_nonneg
+      grw [ncard_setOf_singleton_mem_minimalFragments_le hV hp₀ hp₁ hδ₀ hδ hG2 hhc hU hJ, hΨ]
+      exact le_of_eq (by ring)
+  refine exists_isIndep_le_of_finsum_le hVK hp₀ hp₁ hU.empty_notMem_edgeSet_sdiff ?_
+  rw [finsum_mem_congr rfl fun X _ ↦ (by ring : setBer(V(G.sdiff U), p).real {X} *
+      (((refinedFragments (G.sdiff U) G' X).restrict {e | k' < e.ncard}).weight q + κ * X.ncard) =
+      setBer(V(G.sdiff U), p).real {X} *
+        ((refinedFragments (G.sdiff U) G' X).restrict {e | k' < e.ncard}).weight q +
+      setBer(V(G.sdiff U), p).real {X} * (0 + κ * X.ncard)),
+    finsum_mem_add_distrib (finite_indepSets hVK)]
+  grw [finsum_mem_indepSets_mul_weight_le hVK hp₀ hq₀.le hpq hkk' hd6
+      ((Nat.pow_le_pow_left (Nat.add_le_add_right hcardℕ 1) _).trans hnk) hG' hk,
+    hS₁, finsum_mem_indepSets_mul_add_le hVK p hκ, hcard]
+  exact le_of_eq (by ring)
 
 end HypergraphContainers.Sprinkle

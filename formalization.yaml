@@ -58,8 +58,15 @@ related_formalizations:
   - id: "https://github.com/leanprover-community/mathlib4"
     relationship: "builds-on"
     note: >-
-      Mathlib provides hypergraphs, Hypergraph α with V(H) and E(H), finite sums, Set.ncard, and
-      the real logarithm and exponential.
+      Mathlib provides hypergraphs, Hypergraph α with V(H) and E(H), finite sums, Set.ncard, the
+      p-random subset setBer, and the real logarithm and exponential.
+  - id: "https://github.com/gdahia/ProofOfTheKahnKalaiConjecture"
+    relationship: "builds-on"
+    note: >-
+      The formalization of the Kahn–Kalai conjecture by the same maintainer hosts the hypergraph
+      library used here: independent sets, covers, induced and restricted subhypergraphs, weights,
+      degrees, minimal fragments, and facts about the p-random subset of a finite set. This
+      project imports its definitions and lemmas but none of its main results.
 
 status:
   scope: >-
@@ -88,14 +95,24 @@ automation:
         hardware: "local machine"
       prompting_notes: >-
         Later, one instruction to adjust the repository to the Palomar submission standards of the
-        maintainer.
+        maintainer. Then a second, third and fourth instruction to compare the project with the
+        formalization of the Kahn–Kalai conjecture, to plan a hypergraph library shared by both
+        projects and hosted there, and to write the prompt for that refactor, and a fifth
+        instruction to port this project onto the shared library, keeping Challenge.lean
+        unchanged.
   spend_usd: "not tracked"
   notes: >-
     Claude Opus 5 planned the formalization and served as the primary implementation agent; Claude
     Sonnet 5 also contributed implementation work. Later, the agent moved Challenge.lean to
     HypergraphContainersPalomar/, reduced it to the statements of Theorems A and E and of the two
     theorems of the note, added Solution.lean, comparator.json and the library theorems that
-    Solution.lean cites, and rewrote the README and this file. Every proof is checked by Lean.
+    Solution.lean cites, and rewrote the README and this file. Later still, the agent ported the
+    library from finite set families to Mathlib hypergraphs and the shared hypergraph library of
+    the Kahn–Kalai formalization, with probabilities written through setBer. It stated the internal
+    results for hypergraphs on a countable type and transferred the statements of Solution.lean to
+    arbitrary types through the hypergraph on the subtype of vertices; subagents ported the
+    switching and entropy estimates and the derivation of Theorem A. Every proof is checked by
+    Lean.
 
 fidelity:
   divergences: >-

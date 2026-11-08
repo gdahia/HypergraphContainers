@@ -5,7 +5,10 @@ Authors: Gabriel Dahia
 -/
 module
 
-public import HypergraphContainers.Cover
+public import HypergraphContainers.Container.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import ProofOfTheKahnKalaiConjecture.Hypergraph.Degree
+import HypergraphContainers.Cover
 
 /-!
 # The traditional (packaged) hypergraph container theorem
@@ -88,7 +91,7 @@ private lemma no_balanced_subhypergraph_of_cover {α : Type*} {H G : Hypergraph 
         (({F ∈ 𝓢 | E ⊆ F} : Finset (Set α)) : Set (Set α)) := by
       ext F
       simp [hmem𝓢 F]
-    rw [Hypergraph.degree_def, hsep, Set.ncard_coe_finset]
+    rw [Hypergraph.degree, hsep, Set.ncard_coe_finset]
   -- the `ℓ = 1` condition already forces the container and the subhypergraph to be nonempty
   have hpos : (0 : ℝ) < τ * E(Hₛ).ncard / C.ncard :=
     lt_of_le_of_lt (Nat.cast_nonneg _) hbal₁
@@ -162,7 +165,7 @@ private lemma no_balanced_subhypergraph_of_cover {α : Type*} {H G : Hypergraph 
       exact div_pos (mul_pos (hwpos E) hepos) hcpos
   -- the total coefficient is at most `|C|`
   have hsumu : q * ∑ E ∈ 𝓖, q ^ (E.ncard - 1) = G.weight q := by
-    rw [weight_eq_finset_sum 𝓖 h𝓖coe, Finset.mul_sum]
+    rw [weight, ← h𝓖coe, finsum_mem_coe_finset, Finset.mul_sum]
     refine Finset.sum_congr rfl fun E hE ↦ ?_
     rw [← pow_succ', Nat.sub_add_cancel (hcardE E hE)]
   have hule : ∑ E ∈ 𝓖, q ^ (E.ncard - 1) ≤ δ * C.ncard := by

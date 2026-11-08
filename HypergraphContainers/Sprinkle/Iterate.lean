@@ -5,214 +5,137 @@ Authors: Gabriel Dahia
 -/
 module
 
-public import HypergraphContainers.Sprinkle.Round
+public import HypergraphContainers.Sprinkle.Rounds
+public import HypergraphContainers.Sprinkle.Switch
+import HypergraphContainers.Sprinkle.Round
 
 /-!
 # Iterating the rounds
 
 Repeating `HypergraphContainers.Sprinkle.exists_round` shrinks the surviving edges until none is
-left, and the edges discarded along the way form a cover of small `q`-weight.
+left, and the refined fragments set aside along the way form a cover of small `q`-weight. The bound
+on the number of vertices of a surviving edge decreases from `k` to `nextk L k` at each round.
 
-The bound on the number of surviving vertices decreases according to `nextk L k = k - 1 - (k-1)/L`,
-which removes a `1/L` fraction of `k` at each round while always removing at least one vertex, so
-that `O(L log k)` rounds suffice.
+## Main statements
 
-## Main results
-
-* `exists_cover_of_iterate` : the cover produced by `m` rounds, with `q`-weight at most
-  `20 m q δ |C|` when the process starts from the empty sample.
+* `HypergraphContainers.Sprinkle.refinedFragments_covers`: the refined fragments cover `K'`.
+* `HypergraphContainers.Sprinkle.exists_cover_of_iterate`: the cover produced by `m` rounds, with
+  `q`-weight at most `20 * m * (q * δ * #V(G))` when the process starts from the empty set.
 -/
 
 @[expose] public section
 
-open Finset
+open MeasureTheory ProbabilityTheory Set
 
 namespace HypergraphContainers.Sprinkle
 
-open HypergraphContainers
+open Hypergraph
 
-variable {α : Type*} [DecidableEq α] {p q δ : ℝ} {C U X : Finset α} {𝓖 𝓖' : Finset (Finset α)}
+variable {α : Type*} {G G' K : Hypergraph α} {p : unitInterval} {q δ : ℝ} {U : Set α}
 
-/-- The bound on the number of vertices of a surviving edge after one round. -/
-def nextk (L k : ℕ) : ℕ := k - 1 - (k - 1) / L
+/-- If `E(K') ⊆ E(K)` and `K` has finitely many edges, then the refined fragments of `K` and `K'`
+with respect to `X` cover `K'`. -/
+lemma refinedFragments_covers (hE : E(K).Finite) (hG' : E(G') ⊆ E(K)) (X : Set α) :
+    (refinedFragments K G' X).Covers G' := by
+  intro e he
+  obtain ⟨T', hT', hT'e⟩ := exists_mem_minimalFragments_subset (hE.subset hG') he X
+  obtain ⟨f, hf, rfl⟩ := exists_mem_sdiff_eq_of_mem_minimalFragments hT'
+  obtain ⟨T, hT, hTf⟩ := exists_mem_minimalFragments_subset hE (hG' hf) X
+  exact ⟨T, ⟨hT, f \ X, hT', subset_sdiff.2 ⟨hTf, disjoint_of_mem_minimalFragments hT⟩⟩,
+    (subset_sdiff.2 ⟨hTf, disjoint_of_mem_minimalFragments hT⟩).trans hT'e⟩
 
-lemma nextk_lt {L k : ℕ} (hk : 1 ≤ k) : nextk L k < k := by
-  unfold nextk
-  calc k - 1 - (k - 1) / L ≤ k - 1 := Nat.sub_le _ _
-    _ < k := by omega
-
-lemma nextk_zero (L : ℕ) : nextk L 0 = 0 := by simp [nextk]
-
-/-- The number of vertices removed in one round. -/
-lemma sub_nextk {L k : ℕ} (hk : 1 ≤ k) : k - nextk L k = 1 + (k - 1) / L := by
-  have h : (k - 1) / L ≤ k - 1 := Nat.div_le_self _ _
-  obtain ⟨j, hj⟩ : ∃ j, (k - 1) / L = j := ⟨_, rfl⟩
-  unfold nextk
-  rw [hj] at h ⊢
+/-- A round removes at most half of the vertices of a surviving edge, plus one. -/
+private lemma six_mul_sub_nextk_le {L k : ℕ} (hL : 3 ≤ L) (hk : 1 ≤ k) :
+    6 * (k - nextk L k) ≤ 3 * k + 3 := by
+  have := Nat.div_le_div_left (a := k - 1) hL (by norm_num)
+  rw [sub_nextk hk]
   omega
 
-/-! ### One round, structurally -/
+private lemma pow_sub_nextk_sub_one_le {L k n : ℕ} (hk : 1 ≤ k) (hLn : n + 1 ≤ 2 ^ L) :
+    (n + 1) ^ (k - nextk L k - 1) ≤ 2 ^ (k - 1) := by
+  rw [sub_nextk hk, add_tsub_cancel_left]
+  grw [hLn, ← pow_mul, Nat.mul_div_le]
 
-/-- The edges kept by a round have at least one and at most `k` vertices and lie in `C`. -/
-lemma mem_kept {k' : ℕ} (h𝓚C : ∀ E ∈ sdiffEdges U 𝓖, E ⊆ C)
-    {F : Finset α} (hF : F ∈ {F ∈ refn X (sdiffEdges U 𝓖) 𝓖' | k' < F.card}) :
-    F ⊆ C ∧ F.Nonempty := by
-  obtain ⟨hFr, hFk⟩ := Finset.mem_filter.1 hF
-  exact ⟨nextK_subset_ground h𝓚C (refn_subset hFr), Finset.card_pos.1 (by omega)⟩
+/-- If the edges of `G'` are edges of `∂*_U G` with no vertex, then `G'` has no edges. -/
+private lemma bot_covers_of_ncard_le_zero (hV : V(G).Finite) (hU : G.IsIndep U)
+    (hG' : E(G') ⊆ E(G.sdiff U)) (hk : ∀ e ∈ E(G'), e.ncard ≤ 0) :
+    (⊥ : Hypergraph α).Covers G' := by
+  intro e he
+  have he' := hG' he
+  rw [(ncard_eq_zero (hV.subset ((subset_vertexSet_of_mem_edgeSet he').trans sdiff_subset))).1
+    (Nat.le_zero.1 (hk e he))] at he'
+  exact absurd he' hU.empty_notMem_edgeSet_sdiff
 
-/-- Every edge of `𝓖'` contains one of the edges produced by a round. -/
-lemma exists_refn_subset (h𝓖'sub : 𝓖' ⊆ sdiffEdges U 𝓖) {E : Finset α} (hE : E ∈ 𝓖') :
-    ∃ F ∈ refn X (sdiffEdges U 𝓖) 𝓖', F ⊆ E := by
-  classical
-  set 𝓚 := sdiffEdges U 𝓖 with h𝓚
-  obtain ⟨F', hF', hF'E⟩ :=
-    exists_mem_minl_subset (𝓐 := sdiffEdges X 𝓖') (mem_sdiffEdges.2 ⟨E, hE, rfl⟩)
-  obtain ⟨E'', hE'', hE''X⟩ := mem_sdiffEdges.1 (minl_subset hF')
-  have hF'K : F' ∈ sdiffEdges X 𝓚 := mem_sdiffEdges.2 ⟨E'', h𝓖'sub hE'', hE''X⟩
-  obtain ⟨F, hF, hFF'⟩ := exists_mem_minl_subset hF'K
-  exact ⟨F, mem_refn.2 ⟨hF, F', hF', hFF'⟩, hFF'.trans (hF'E.trans Finset.sdiff_subset)⟩
+variable [Countable α]
 
-/-- The edges of `𝓖'` reduced below `k'` vertices are surviving edges of the enlarged sample. -/
-lemma small_subset_sdiffEdges {k' : ℕ} :
-    {F ∈ refn X (sdiffEdges U 𝓖) 𝓖' | F.card ≤ k'} ⊆ sdiffEdges (U ∪ X) 𝓖 := by
-  intro F hF
-  have := minl_subset (refn_subset (Finset.mem_filter.1 hF).1)
-  rwa [sdiffEdges_sdiffEdges] at this
-
-/-! ### The iteration -/
-
-/-- **The cover produced by `m` rounds.** If the size bound `k` reaches `0` after `m` applications
-of `nextk L₀`, then the surviving edges of `𝓖'` can be covered by a family of `q`-weight at most
-`20 m q δ |C|` plus a term proportional to the number of vertices sampled so far. -/
-theorem exists_cover_of_iterate (hp₀ : 0 < p) (hp₁ : p < 1) (hq₀ : 0 < q) (hpq : p = 32 * q)
-    (hδ₀ : 0 < δ) (hδ : δ ≤ 1 / 2) {L₀ : ℕ} (hL₀ : 3 ≤ L₀) (hL₀C : C.card + 1 ≤ 2 ^ L₀)
-    (h𝓖C : ∀ E ∈ 𝓖, E ⊆ C) (h𝓖2 : ∀ E ∈ 𝓖, 2 ≤ E.card)
-    (hhc : ∀ L ∈ indep C 𝓖, (1 - δ) ^ L.card * p ^ L.card * prob p C (indep C 𝓖)
-            ≤ prob p C {J ∈ indep C 𝓖 | L ⊆ J}) :
-    ∀ (m k : ℕ), (nextk L₀)^[m] k = 0 →
-      ∀ (U : Finset α) (Ψ : ℝ), U ∈ indep C 𝓖 → (U.card : ℝ) ≤ Ψ → 0 ≤ Ψ →
-      ∀ 𝓖' : Finset (Finset α), 𝓖' ⊆ sdiffEdges U 𝓖 → (∀ E ∈ 𝓖', E.card ≤ k) →
-      ∃ ℱ : Finset (Finset α), (∀ E ∈ ℱ, E ⊆ C ∧ E.Nonempty) ∧
-        (∀ E ∈ 𝓖', ∃ F ∈ ℱ, F ⊆ E) ∧
-        wt q ℱ ≤ 20 * m * (q * δ * C.card) + (4 - 4 / 2 ^ k) * (2 * q * δ / p) * Ψ := by
-  classical
-  intro m
-  induction m with
+/-- **The cover produced by `m` rounds.** Let `G` satisfy the hardcore condition of Theorem E, let
+`U` be an independent set of `G` with `#U ≤ Ψ`, and let `G'` be a hypergraph whose edges are edges
+of `∂*_U G` with at most `k` vertices. If `(nextk L)^[m] k = 0`, then `G'` is covered by a
+hypergraph on `V(G)` with nonempty edges and `q`-weight at most
+`20 * m * (q * δ * #V(G)) + (4 - 4 / 2 ^ k) * (2 * q * δ / p) * Ψ`. -/
+theorem exists_cover_of_iterate (hV : V(G).Finite) (hp₀ : 0 < p) (hp₁ : p < 1) (hq₀ : 0 < q)
+    (hpq : (p : ℝ) = 32 * q) (hδ₀ : 0 < δ) (hδ : δ ≤ 1 / 2) {L : ℕ} (hL : 3 ≤ L)
+    (hLV : V(G).ncard + 1 ≤ 2 ^ L) (hG2 : ∀ e ∈ E(G), 2 ≤ e.ncard)
+    (hhc : ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
+      setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J})
+    {m k : ℕ} (hm : (nextk L)^[m] k = 0) (hU : G.IsIndep U) {Ψ : ℝ} (hΨ : U.ncard ≤ Ψ)
+    (hΨ₀ : 0 ≤ Ψ) (hG' : E(G') ⊆ E(G.sdiff U)) (hk : ∀ e ∈ E(G'), e.ncard ≤ k) :
+    ∃ F : Hypergraph α, V(F) ⊆ V(G) ∧ (∀ e ∈ E(F), e.Nonempty) ∧ F.Covers G' ∧
+      F.weight q ≤ 20 * m * (q * δ * V(G).ncard) + (4 - 4 / 2 ^ k) * (2 * q * δ / p) * Ψ := by
+  have hp : (0 : ℝ) < p := hp₀
+  have hδp : 0 ≤ 2 * q * δ / p := by positivity
+  induction m generalizing k U Ψ G' with
   | zero =>
-    intro k hk U Ψ hU hΨ hΨ0 𝓖' h𝓖'sub h𝓖'k
-    simp only [Function.iterate_zero, id_eq] at hk
-    subst hk
-    have h𝓖'empty : 𝓖' = ∅ := by
-      rw [Finset.eq_empty_iff_forall_notMem]
-      intro E hE
-      have : E = ∅ := Finset.card_eq_zero.1 (by have := h𝓖'k E hE; omega)
-      exact empty_notMem_sdiffEdges hU (this ▸ h𝓖'sub hE)
-    refine ⟨∅, by simp, by simp [h𝓖'empty], ?_⟩
-    simp
+    rw [Function.iterate_zero_apply] at hm
+    subst hm
+    exact ⟨⊥, by simp, by simp, bot_covers_of_ncard_le_zero hV hU hG' hk, by norm_num⟩
   | succ m ih =>
-    intro k hk U Ψ hU hΨ hΨ0 𝓖' h𝓖'sub h𝓖'k
-    rw [Function.iterate_succ_apply] at hk
-    rcases Nat.eq_zero_or_pos k with rfl | hk1
-    · have h𝓖'empty : 𝓖' = ∅ := by
-        rw [Finset.eq_empty_iff_forall_notMem]
-        intro E hE
-        have : E = ∅ := Finset.card_eq_zero.1 (by have := h𝓖'k E hE; omega)
-        exact empty_notMem_sdiffEdges hU (this ▸ h𝓖'sub hE)
-      refine ⟨∅, by simp, by simp [h𝓖'empty], ?_⟩
-      have hz : (4 : ℝ) - 4 / 2 ^ (0 : ℕ) = 0 := by norm_num
-      rw [wt_empty, hz, zero_mul, zero_mul, add_zero]
-      positivity
-    -- the size bound decreases
-    set k' := nextk L₀ k with hk'
-    have hkk' : k' < k := nextk_lt hk1
-    have hd : k - k' = 1 + (k - 1) / L₀ := sub_nextk hk1
-    have hd6 : 6 * (k - k') ≤ 3 * k + 3 := by
-      have h3 : 3 * ((k - 1) / L₀) ≤ k - 1 := by
-        calc 3 * ((k - 1) / L₀) ≤ L₀ * ((k - 1) / L₀) := Nat.mul_le_mul_right _ hL₀
-          _ ≤ k - 1 := by rw [mul_comm]; exact Nat.div_mul_le_self _ _
-      omega
-    have hnk : (C.card + 1) ^ (k - k' - 1) ≤ 2 ^ (k - 1) := by
-      have hexp : L₀ * ((k - 1) / L₀) ≤ k - 1 := by
-        rw [mul_comm]; exact Nat.div_mul_le_self _ _
-      have hd1 : k - k' - 1 = (k - 1) / L₀ := by
-        obtain ⟨j, hj⟩ : ∃ j, (k - 1) / L₀ = j := ⟨_, rfl⟩
-        rw [hj] at hd ⊢
-        omega
-      calc (C.card + 1) ^ (k - k' - 1) ≤ (2 ^ L₀) ^ (k - k' - 1) :=
-            Nat.pow_le_pow_left hL₀C _
-        _ = 2 ^ (L₀ * ((k - 1) / L₀)) := by rw [← pow_mul, hd1]
-        _ ≤ 2 ^ (k - 1) := Nat.pow_le_pow_right (by norm_num) hexp
-    -- carry out the round
-    set κ : ℝ := (4 - 4 / 2 ^ k') * (2 * q * δ / p) with hκdef
-    have hκ0 : 0 ≤ κ := by
-      have h1 : (0 : ℝ) < 2 ^ k' := by positivity
-      have hone : (1 : ℝ) ≤ 2 ^ k' := one_le_pow₀ (by norm_num)
-      have h2 : (4 : ℝ) / 2 ^ k' ≤ 4 := div_le_self (by norm_num) hone
-      have : (0 : ℝ) ≤ 2 * q * δ / p := by positivity
-      nlinarith
-    obtain ⟨X, hX, hXbound⟩ := exists_round hp₀ hp₁ hq₀ hpq hδ₀ hδ hkk' hd6 hnk h𝓖C h𝓖2 hhc
-      hU hΨ h𝓖'sub h𝓖'k hκ0
-    have hUC : U ⊆ C := (mem_indep.1 hU).1
-    have hXU : X ∪ U ∈ indep C 𝓖 := ((mem_indep_sdiffEdges hUC).1 hX).2
-    have hUX : U ∪ X ∈ indep C 𝓖 := by rwa [Finset.union_comm] at hXU
-    -- recurse on the edges that were reduced below `k'`
-    have hcardUX : (((U ∪ X).card : ℝ)) ≤ Ψ + X.card := by
-      have h1 := Finset.card_union_le U X
-      have h2 : (((U ∪ X).card : ℝ)) ≤ (U.card : ℝ) + (X.card : ℝ) := by exact_mod_cast h1
+    obtain rfl | hk₁ := Nat.eq_zero_or_pos k
+    · exact ⟨⊥, by simp, by simp, bot_covers_of_ncard_le_zero hV hU hG' hk, by norm_num; positivity⟩
+    rw [Function.iterate_succ_apply] at hm
+    have hκ : 0 ≤ (4 - 4 / 2 ^ nextk L k) * (2 * q * δ / p) :=
+      mul_nonneg (sub_nonneg.2 (div_le_self (by norm_num) (one_le_pow₀ (by norm_num)))) hδp
+    obtain ⟨X, hX, hXw⟩ := exists_round hV hp₀ hp₁ hq₀ hpq hδ₀ hδ (nextk_lt hk₁)
+      (six_mul_sub_nextk_le hL hk₁) (pow_sub_nextk_sub_one_le hk₁ hLV) hG2 hhc hU hΨ hG' hk hκ
+    have hXU : ((X ∪ U).ncard : ℝ) ≤ Ψ + X.ncard := by
+      grw [← hΨ]
+      exact_mod_cast (ncard_union_le X U).trans_eq (add_comm _ _)
+    obtain ⟨F, hFV, hFne, hFcov, hFw⟩ := ih hm ((isIndep_sdiff_iff hU.subset_vertexSet).1 hX).2
+      hXU (by positivity)
+      (G' := (refinedFragments (G.sdiff U) G' X).restrict {e | e.ncard ≤ nextk L k})
+      (fun _ he ↦ mem_edgeSet_sdiff_of_mem_minimalFragments_sdiff he.1.1) fun _ he ↦ he.2
+    have hKV : V((refinedFragments (G.sdiff U) G' X).restrict {e | nextk L k < e.ncard}) ⊆ V(G) :=
+      sdiff_subset.trans sdiff_subset
+    refine ⟨F ⊔ (refinedFragments (G.sdiff U) G' X).restrict {e | nextk L k < e.ncard},
+      union_subset hFV hKV, ?_, ?_, ?_⟩
+    · rintro e (he | ⟨-, he⟩)
+      · exact hFne e he
+      · exact nonempty_of_ncard_ne_zero (by grind)
+    · intro e he
+      obtain ⟨T, hT, hTe⟩ :=
+        refinedFragments_covers (finite_edgeSet (hV.subset sdiff_subset)) hG' X e he
+      obtain hTk | hTk := le_or_gt T.ncard (nextk L k)
+      · obtain ⟨f, hf, hfT⟩ := hFcov T ⟨hT, hTk⟩
+        exact ⟨f, .inl hf, hfT.trans hTe⟩
+      · exact ⟨T, .inr ⟨hT, hTk⟩, hTe⟩
+    grw [weight_sup_le (finite_edgeSet (hV.subset hFV)) (finite_edgeSet (hV.subset hKV)) hq₀.le,
+      hFw]
+    have h2k : 2 * (4 / 2 ^ k : ℝ) ≤ 4 / 2 ^ nextk L k := by
+      have := pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (nextk_lt hk₁ : nextk L k + 1 ≤ k)
+      rw [pow_succ] at this
+      rw [← mul_div_assoc, div_le_div_iff₀ (by positivity) (by positivity)]
       linarith
-    obtain ⟨ℱ₂, hℱ₂mem, hℱ₂cov, hℱ₂wt⟩ := ih k' hk (U ∪ X) (Ψ + X.card) hUX hcardUX
-      (by positivity) {F ∈ refn X (sdiffEdges U 𝓖) 𝓖' | F.card ≤ k'} small_subset_sdiffEdges
-      (fun E hE ↦ (Finset.mem_filter.1 hE).2)
-    refine ⟨{F ∈ refn X (sdiffEdges U 𝓖) 𝓖' | k' < F.card} ∪ ℱ₂, ?_, ?_, ?_⟩
-    · intro E hE
-      rcases Finset.mem_union.1 hE with h | h
-      · exact mem_kept (fun E hE ↦ subset_of_mem_sdiffEdges h𝓖C hE) h
-      · exact hℱ₂mem E h
-    · intro E hE
-      obtain ⟨F, hF, hFE⟩ := exists_refn_subset h𝓖'sub hE
-      rcases lt_or_ge k' F.card with h | h
-      · exact ⟨F, Finset.mem_union_left _ (Finset.mem_filter.2 ⟨hF, h⟩), hFE⟩
-      · obtain ⟨F', hF', hF'F⟩ := hℱ₂cov F (Finset.mem_filter.2 ⟨hF, h⟩)
-        exact ⟨F', Finset.mem_union_right _ hF', hF'F.trans hFE⟩
-    · -- the weight bookkeeping
-      have hunion := wt_union_le (p := q) hq₀.le
-        {F ∈ refn X (sdiffEdges U 𝓖) 𝓖' | k' < F.card} ℱ₂
-      have hc : (0 : ℝ) < 2 ^ k := by positivity
-      have hc' : (0 : ℝ) < 2 ^ k' := by positivity
-      have hcoef : (4 : ℝ) / 2 ^ k + (4 - 4 / 2 ^ k') ≤ 4 - 4 / 2 ^ k := by
-        have hk2 : (2 : ℝ) * 2 ^ k' ≤ 2 ^ k := by
-          have h := pow_le_pow_right₀ (a := (2 : ℝ)) (by norm_num) (show k' + 1 ≤ k by omega)
-          rwa [pow_succ, mul_comm] at h
-        have h8 : (8 : ℝ) / 2 ^ k ≤ 4 / 2 ^ k' := by
-          rw [div_le_iff₀ hc, show (4 : ℝ) / 2 ^ k' * 2 ^ k = 4 * 2 ^ k / 2 ^ k' by ring,
-            le_div_iff₀ hc']
-          linarith
-        have h4 : (4 : ℝ) / 2 ^ k + 4 / 2 ^ k = 8 / 2 ^ k := by ring
-        linarith
-      have hcst : (4 : ℝ) / 2 ^ k ≤ 4 :=
-        div_le_self (by norm_num) (one_le_pow₀ (by norm_num))
-      have hα : (4 : ℝ) - 4 / 2 ^ k' ≤ 4 := by
-        have : (0 : ℝ) < 4 / 2 ^ k' := by positivity
-        linarith
-      have hpq' : (0 : ℝ) < p := hp₀
-      have hkey : 4 / 2 ^ k * (q * (3 * δ * C.card + 2 * δ / p * Ψ)) + κ * (p * C.card)
-            + (20 * (m : ℝ) * (q * δ * C.card) + (4 - 4 / 2 ^ k') * (2 * q * δ / p) * (Ψ + X.card))
-            - κ * X.card
-          ≤ 20 * ((m : ℝ) + 1) * (q * δ * C.card) + (4 - 4 / 2 ^ k) * (2 * q * δ / p) * Ψ := by
-        have hexp1 : κ * (p * C.card) = (4 - 4 / 2 ^ k') * (2 * q * δ * C.card) := by
-          rw [hκdef]; field_simp
-        have hexp2 : 4 / 2 ^ k * (q * (3 * δ * C.card + 2 * δ / p * Ψ))
-            = 3 * (4 / 2 ^ k) * (q * δ * C.card) + (4 / 2 ^ k) * (2 * q * δ / p) * Ψ := by
-          field_simp
-        have hcancel : κ * (X.card : ℝ) = (4 - 4 / 2 ^ k') * (2 * q * δ / p) * (X.card : ℝ) := by
-          rw [hκdef]
-        rw [hexp1, hexp2, hcancel]
-        have hqδC : (0 : ℝ) ≤ q * δ * C.card := by positivity
-        have hΨcoef : (0 : ℝ) ≤ 2 * q * δ / p := by positivity
-        have hBΨ : (0 : ℝ) ≤ 2 * q * δ / p * Ψ := mul_nonneg hΨcoef hΨ0
-        linarith [mul_nonneg (sub_nonneg.2 hcoef) hBΨ,
-          mul_nonneg (sub_nonneg.2 hcst) hqδC, mul_nonneg (sub_nonneg.2 hα) hqδC]
-      push_cast
-      linarith [hunion, hXbound, hℱ₂wt, hkey]
+    have h4k : (4 / 2 ^ k : ℝ) ≤ 4 := div_le_self (by norm_num) (one_le_pow₀ (by norm_num))
+    have h4k' : (0 : ℝ) ≤ 4 / 2 ^ nextk L k := by positivity
+    have hκp : (4 - 4 / 2 ^ nextk L k) * (2 * q * δ / p) * (p * V(G).ncard) =
+        2 * (4 - 4 / 2 ^ nextk L k) * (q * δ * V(G).ncard) := by
+      field_simp
+    push_cast
+    linear_combination hXw + hκp +
+      mul_nonpos_of_nonpos_of_nonneg (by linarith : 2 * (4 / 2 ^ k : ℝ) - 4 / 2 ^ nextk L k ≤ 0)
+        (mul_nonneg hδp hΨ₀) +
+      mul_nonpos_of_nonpos_of_nonneg
+        (by linarith : 3 * (4 / 2 ^ k : ℝ) - 2 * (4 / 2 ^ nextk L k) - 12 ≤ 0)
+        (by positivity : 0 ≤ q * δ * V(G).ncard)
 
 end HypergraphContainers.Sprinkle

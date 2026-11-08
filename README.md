@@ -77,12 +77,18 @@ with independence, covers, weights and probabilities written out.
 
 | Files in `HypergraphContainers/` | Contents |
 | --- | --- |
-| `Defs.lean` | Independent sets, fingerprints, containers, covers, induced subhypergraphs, weights |
-| `Probability.lean` | The $p$-random subset of a finite set |
-| `Weight.lean` | Weights, links and uniform parts of finite set families |
-| `InterpolatingAlgorithm.lean`, `Interpolating.lean` | Theorem 1 |
+| `Container/Basic.lean` | Fingerprints and containers, and their transfer along injective maps |
+| `Hypergraph/Image.lean` | Images of hypergraphs under injective maps, and the hypergraph on the subtype of vertices |
+| `Interpolating/Algorithm.lean`, `Interpolating.lean` | Theorem 1 |
 | `CoverFromInterpolating.lean` | Theorem 2 |
 | `Sprinkle/`, `Cover.lean` | Theorems 3 and 4 |
+| `Packaged.lean` | The packaged container theorem, derived from Theorem 3 |
+
+Independent sets, covers, induced subhypergraphs, weights, degrees, minimal fragments and the
+$p$-random subset of a finite set, which is Mathlib's `setBer`, come from the hypergraph library of
+[Proof of the Kahn–Kalai conjecture](https://github.com/gdahia/ProofOfTheKahnKalaiConjecture), a
+dependency of this project. The internal results are stated for hypergraphs on a countable type and
+transferred to arbitrary types through the hypergraph on the subtype of vertices.
 
 [formalization.yaml](formalization.yaml) records the sources, the differences from them, the scope,
 and the use of AI coding agents.

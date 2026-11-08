@@ -1,4 +1,5 @@
 name = "HypergraphContainers"
+enableArtifactCache = true
 version = "0.1.0"
 keywords = ["math"]
 defaultTargets = ["HypergraphContainers", "Solution"]
@@ -15,6 +16,12 @@ maxSynthPendingDepth = 3
 name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.35.0"
+
+# The shared hypergraph library: independent sets, covers, weights, degrees, minimal fragments and
+# `p`-random sets of vertices.
+[[require]]
+name = "ProofOfTheKahnKalaiConjecture"
+path = "../ProofOfTheKahnKalaiConjecture"
 
 # The proof development; `Solution.lean` imports it.
 [[lean_lib]]

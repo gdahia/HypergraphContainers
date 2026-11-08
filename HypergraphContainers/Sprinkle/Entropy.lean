@@ -5,344 +5,277 @@ Authors: Gabriel Dahia
 -/
 module
 
-public import HypergraphContainers.Sprinkle.Prob
-public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+public import Mathlib.Probability.Distributions.SetBernoulli
+public import ProofOfTheKahnKalaiConjecture.Hypergraph.Basic
+import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+import ProofOfTheKahnKalaiConjecture.Hypergraph.RandomSet
+import ProofOfTheKahnKalaiConjecture.SetBernoulli.Basic
 
 /-!
 # The density of a decreasing family bounds its probability from below
 
 This file proves Proposition 2.2 of Campos and Samotij, *Towards an optimal hypergraph container
-lemma* ([Combinatorica 46, article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)):
-for a decreasing family `𝓘` of subsets of a finite set `C` and `p ∈ (0, 1)`,
-`log ℙ(C_p ∈ 𝓘) ≥ (|C| - 𝔼[|C_p| | C_p ∈ 𝓘] / p) · log(1 - p)`.
+lemma*, Combinatorica 46, article 24 (2026). Let `V_p` be the random subset `setBer(u, p)` of a
+finite set `u` and let `𝓘` be a lower set. Then
+`(#u - 𝔼[#V_p ; V_p ∈ 𝓘] / (p * ℙ(V_p ∈ 𝓘))) * log (1 - p) ≤ log ℙ(V_p ∈ 𝓘)`.
+If `V_p`, conditioned on lying in `𝓘`, is nearly as large as it is unconditionally, then it lies in
+`𝓘` with high probability.
 
-In words: if the `p`-random subset of `C`, conditioned on lying in `𝓘`, is nearly as large as it
-would be unconditionally, then it lies in `𝓘` with high probability. This is what turns the
-*hardcore* condition of Theorem E — every vertex is retained with conditional probability at least
-`(1 - δ)p` — into a lower bound `(1 - p) ^ (δ|C|)` on the probability of independence.
+Applied to the independent sets of a hypergraph `G`, this turns the hardcore condition of Theorem E
+into the lower bound `(1 - p) ^ (δ * #V(G)) ≤ ℙ(V_p ∈ ℐ(G))`. Comparing it with the hardcore
+condition at an independent set `U` bounds the number of singleton edges of `∂*_U G`.
+
+## Main statements
+
+* `ProbabilityTheory.mul_log_one_sub_le_mul_log_setBernoulli_real`: Proposition 2.2, with the
+  denominator cleared and the expected size written as `∑ᶠ v ∈ u, ℙ(v ∈ V_p ∈ 𝓘)`.
+* `HypergraphContainers.Sprinkle.ncard_setOf_singleton_mem_sdiff_le`: under the hardcore condition,
+  `∂*_U G` has at most `δ * #V(G) + 2 * δ / p * #U` singleton edges.
 
 ## Implementation notes
 
-The statement is used in the cleared-denominator form
-`(|C| · p · ℙ - 𝔼) · log(1 - p) ≤ p · ℙ · log ℙ`, which is what `log_mul_prob_ge` proves.
-
-The proof is by induction on `C`. Splitting on whether a vertex `v` is sampled writes
-`ℙ = A + B` with `A = (1-p)·ℙ₀` and `B = p·ℙ₁` the contributions of the two cases, and the identity
-
-`(A + B) log (A + B) = A log A + B log B + (A + B) · H(B / (A + B))`
-
-reduces the induction step to the fact that `H(u)/u` is nonincreasing, where `H` is the binary
-entropy. That in turn is concavity of `H` together with `H 0 = 0`: `u ≤ p` gives
-`u · H p ≤ p · H u`. Since `𝓘` is decreasing one has `ℙ₁ ≤ ℙ₀`, which is exactly the hypothesis
+The proof of Proposition 2.2 is by induction on `u`. Splitting on whether a vertex `v` lies in
+`V_p` writes `ℙ(V_p ∈ 𝓘) = A + B` with `A = (1 - p) * Z₀` and `B = p * Z₁`, where `Z₀` and `Z₁` are
+the probabilities of `𝓘` and of `{K | insert v K ∈ 𝓘}` on the smaller ground set. The identity
+`(A + B) * log (A + B) = A * log A + B * log B + (A + B) * binEntropy (B / (A + B))` reduces the
+induction step to the fact that `binEntropy u / u` is nonincreasing, which follows from the
+concavity of the binary entropy. Since `𝓘` is a lower set, `Z₁ ≤ Z₀`, which is exactly the bound
 `B / (A + B) ≤ p` needed to apply it.
-
-## Main results
-
-* `HypergraphContainers.Sprinkle.log_mul_prob_ge` : Proposition 2.2.
-The downstream lower bound on the independence probability is derived in
-`HypergraphContainers.Sprinkle.card_sing_le`.
 -/
 
-@[expose] public section
+public section
 
-open Finset
+open MeasureTheory ProbabilityTheory Set
 
-namespace HypergraphContainers.Sprinkle
+/-! ### The binary entropy and the induction step -/
 
-open HypergraphContainers
-
-variable {α : Type*} [DecidableEq α] {p : ℝ} {C : Finset α} {𝓘 : Finset (Finset α)}
-
-/-! ### Two facts about the binary entropy -/
-
-/-- Since the binary entropy is concave and vanishes at `0`, the ratio `H u / u` is
+/-- Since the binary entropy is concave and vanishes at `0`, the ratio `binEntropy u / u` is
 nonincreasing. -/
-lemma mul_binEntropy_le {u : ℝ} (hu₀ : 0 ≤ u) (hup : u ≤ p) (hp₁ : p ≤ 1) :
+private lemma mul_binEntropy_le {p u : ℝ} (hu₀ : 0 ≤ u) (hup : u ≤ p) (hp₁ : p ≤ 1) :
     u * Real.binEntropy p ≤ p * Real.binEntropy u := by
-  rcases eq_or_lt_of_le hu₀ with h | hu
-  · simp [← h]
-  have hp₀ : 0 < p := hu.trans_le hup
-  have hconv := Real.strictConcave_binEntropy.concaveOn
-  have hmem0 : (0 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
-  have hmemp : p ∈ Set.Icc (0 : ℝ) 1 := ⟨hp₀.le, hp₁⟩
-  have hb : 0 ≤ u / p := div_nonneg hu₀ hp₀.le
-  have ha : 0 ≤ 1 - u / p := by
-    have : u / p ≤ 1 := (div_le_one hp₀).2 hup
-    linarith
-  have hab : (1 - u / p) + u / p = 1 := by ring
-  have := hconv.2 hmem0 hmemp ha hb hab
-  simp only [smul_eq_mul, Real.binEntropy_zero, mul_zero, zero_add] at this
-  rw [div_mul_cancel₀ _ hp₀.ne'] at this
-  calc u * Real.binEntropy p = p * (u / p * Real.binEntropy p) := by
-        field_simp
-    _ ≤ p * Real.binEntropy u := by exact mul_le_mul_of_nonneg_left this hp₀.le
+  rcases hu₀.eq_or_lt with rfl | hu
+  · simp
+  have hp : 0 < p := hu.trans_le hup
+  have h := Real.strictConcave_binEntropy.concaveOn.2 (left_mem_Icc.2 zero_le_one) ⟨hp.le, hp₁⟩
+    (sub_nonneg.2 ((div_le_one hp).2 hup)) (div_nonneg hu₀ hp.le) (sub_add_cancel 1 (u / p))
+  simp only [smul_eq_mul, Real.binEntropy_zero, mul_zero, zero_add, div_mul_cancel₀ u hp.ne'] at h
+  rwa [div_mul_eq_mul_div, div_le_iff₀ hp, mul_comm _ p] at h
 
-/-- Splitting `A + B` into its two parts costs exactly the binary entropy of the split. -/
-lemma add_mul_log_add {A B : ℝ} (hA : 0 < A) (hB : 0 < B) :
-    (A + B) * Real.log (A + B)
-      = A * Real.log A + B * Real.log B + (A + B) * Real.binEntropy (B / (A + B)) := by
-  have hZ : (0 : ℝ) < A + B := by linarith
-  have h1 : 1 - B / (A + B) = A / (A + B) := by
-    field_simp
-    ring
-  rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, Real.negMulLog_def]
-  dsimp only
-  rw [h1, Real.log_div hB.ne' hZ.ne', Real.log_div hA.ne' hZ.ne']
-  field_simp
-  all_goals ring
+/-- Splitting `a + b` into its two parts costs exactly the binary entropy of the split. -/
+private lemma negMulLog_add_negMulLog {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    Real.negMulLog a + Real.negMulLog b =
+      Real.negMulLog (a + b) + (a + b) * Real.binEntropy (b / (a + b)) := by
+  rcases (add_nonneg ha hb).eq_or_lt with h | h
+  · obtain ⟨rfl, rfl⟩ : a = 0 ∧ b = 0 := ⟨by linarith, by linarith⟩
+    simp
+  have ha' := Real.negMulLog_mul (a + b) (a / (a + b))
+  have hb' := Real.negMulLog_mul (a + b) (b / (a + b))
+  rw [mul_div_cancel₀ _ h.ne'] at ha' hb'
+  rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, one_sub_div h.ne', add_sub_cancel_right]
+  linear_combination ha' + hb' +
+    Real.negMulLog (a + b) * (by field_simp : a / (a + b) + b / (a + b) = 1)
 
-/-! ### The two halves of a family along a vertex -/
+/-- If `0 ≤ Z₁ ≤ Z₀`, then the share `u = p * Z₁ / ((1 - p) * Z₀ + p * Z₁)` is at most `p`, so
+`u * binEntropy p ≤ p * binEntropy u`. This is that inequality multiplied by
+`(1 - p) * Z₀ + p * Z₁`. -/
+private lemma mul_binEntropy_le_mul_binEntropy_div {p Z₀ Z₁ : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1)
+    (hZ₁ : 0 ≤ Z₁) (hZ : Z₁ ≤ Z₀) :
+    p * Z₁ * Real.binEntropy p ≤
+      ((1 - p) * Z₀ + p * Z₁) * (p * Real.binEntropy (p * Z₁ / ((1 - p) * Z₀ + p * Z₁))) := by
+  have hs : 0 ≤ (1 - p) * Z₀ + p * Z₁ := by nlinarith
+  have hu : p * Z₁ ≤ p * ((1 - p) * Z₀ + p * Z₁) := by
+    nlinarith [mul_nonneg (mul_nonneg hp₀ (sub_nonneg.2 hp₁)) (sub_nonneg.2 hZ)]
+  have h := mul_le_mul_of_nonneg_left (mul_binEntropy_le (div_nonneg (mul_nonneg hp₀ hZ₁) hs)
+    (div_le_of_le_mul₀ hs hp₀ hu) hp₁) hs
+  rwa [← mul_assoc, mul_div_cancel_of_imp' fun h ↦ by nlinarith] at h
 
-section Split
-
-variable {v : α} {C' : Finset α}
-
-/-- The weight of a set avoiding a fresh vertex. -/
-lemma wgt_insert_of_notMem (hv : v ∉ C') {J : Finset α} (_hJ : J ⊆ C') (hvJ : v ∉ J) :
-    wgt p (insert v C') J = (1 - p) * wgt p C' J := by
-  have hsdiff : insert v C' \ J = insert v (C' \ J) := by
-    ext x
-    simp only [Finset.mem_sdiff, Finset.mem_insert]
-    constructor
-    · rintro ⟨hx | hx, hxJ⟩
-      · exact Or.inl hx
-      · exact Or.inr ⟨hx, hxJ⟩
-    · rintro (rfl | ⟨hx, hxJ⟩)
-      · exact ⟨Or.inl rfl, hvJ⟩
-      · exact ⟨Or.inr hx, hxJ⟩
-  have hvnot : v ∉ C' \ J := fun h ↦ hv (Finset.mem_sdiff.1 h).1
-  simp only [wgt, hsdiff, Finset.card_insert_of_notMem hvnot]
-  ring
-
-/-- The weight of a set containing a fresh vertex. -/
-lemma wgt_insert_of_mem (hv : v ∉ C') {J : Finset α} (_hJ : J ⊆ insert v C')
-    (hvJ : v ∈ J) :
-    wgt p (insert v C') J = p * wgt p C' (J.erase v) := by
-  have hcard : J.card = (J.erase v).card + 1 := by
-    have h1 : 1 ≤ J.card := Finset.card_pos.2 ⟨v, hvJ⟩
-    rw [Finset.card_erase_of_mem hvJ]
-    omega
-  have hsdiff : insert v C' \ J = C' \ J.erase v := by
-    ext x
-    simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_erase, not_and]
-    constructor
-    · rintro ⟨hx | hx, hxJ⟩
-      · exact absurd (hx ▸ hvJ) hxJ
-      · exact ⟨hx, fun _ ↦ hxJ⟩
-    · rintro ⟨hx, hxJ⟩
-      refine ⟨Or.inr hx, fun hxJ' ↦ ?_⟩
-      by_cases hxv : x = v
-      · exact hv (hxv ▸ hx)
-      · exact hxJ hxv hxJ'
-  simp only [wgt, hsdiff, hcard]
-  ring
-
-end Split
+/-- The induction step of Proposition 2.2: splitting on a vertex `v`, the probability is
+`(1 - p) * Z₀ + p * Z₁` and the expected size is `(1 - p) * M₀ + p * (M₁ + Z₁)`, where the
+subscripts `0` and `1` refer to the families of sets avoiding and containing `v`. -/
+private lemma mul_log_one_sub_le_mul_log_add {p n Z₀ Z₁ M₀ M₁ : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1)
+    (hZ₁ : 0 ≤ Z₁) (hZ : Z₁ ≤ Z₀)
+    (h₀ : (n * (p * Z₀) - M₀) * Real.log (1 - p) ≤ p * Z₀ * Real.log Z₀)
+    (h₁ : (n * (p * Z₁) - M₁) * Real.log (1 - p) ≤ p * Z₁ * Real.log Z₁) :
+    ((n + 1) * (p * ((1 - p) * Z₀ + p * Z₁)) - ((1 - p) * M₀ + p * (M₁ + Z₁))) *
+        Real.log (1 - p) ≤
+      p * ((1 - p) * Z₀ + p * Z₁) * Real.log ((1 - p) * Z₀ + p * Z₁) := by
+  have hI := negMulLog_add_negMulLog (mul_nonneg (sub_nonneg.2 hp₁) (hZ₁.trans hZ))
+    (mul_nonneg hp₀ hZ₁)
+  have hA := Real.negMulLog_mul (1 - p) Z₀
+  have hB := Real.negMulLog_mul p Z₁
+  have hH := Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub p
+  simp only [Real.negMulLog] at hI hA hB hH
+  linear_combination mul_le_mul_of_nonneg_left h₀ (sub_nonneg.2 hp₁) +
+    mul_le_mul_of_nonneg_left h₁ hp₀ + mul_binEntropy_le_mul_binEntropy_div hp₀ hp₁ hZ₁ hZ -
+    p * hI + p * hA + p * hB - p * Z₁ * hH
 
 /-! ### Proposition 2.2 -/
 
-/-- A nonempty family closed under removing an element contains the empty set. -/
-lemma empty_mem_of_erase_closed {𝓙 : Finset (Finset α)}
-    (hd : ∀ J ∈ 𝓙, ∀ u ∈ J, J.erase u ∈ 𝓙) :
-    ∀ (n : ℕ) (J : Finset α), J.card = n → J ∈ 𝓙 → ∅ ∈ 𝓙 := by
-  intro n
-  induction n with
-  | zero =>
-    intro J hJc hJ
-    rwa [Finset.card_eq_zero.1 hJc] at hJ
-  | succ n ihn =>
-    intro J hJc hJ
-    obtain ⟨u, hu⟩ : J.Nonempty := Finset.card_pos.1 (by omega)
-    have hc : (J.erase u).card = n := by
-      have := Finset.card_erase_of_mem hu
-      omega
-    exact ihn (J.erase u) hc (hd J hJ u hu)
+namespace ProbabilityTheory
 
-/-- **Proposition 2.2 of Campos–Samotij.** For a decreasing family `𝓘` of subsets of a finite set
-`C`, `log ℙ(C_p ∈ 𝓘) ≥ (|C| - 𝔼[|C_p| ; C_p ∈ 𝓘] / (p · ℙ(C_p ∈ 𝓘))) · log(1 - p)`, written here
-with the denominator cleared. -/
-theorem log_mul_prob_ge (hp₀ : 0 < p) (hp₁ : p < 1) :
-    ∀ (C : Finset α) (𝓘 : Finset (Finset α)), (∀ J ∈ 𝓘, J ⊆ C) →
-      (∀ J ∈ 𝓘, ∀ v ∈ J, J.erase v ∈ 𝓘) → ∅ ∈ 𝓘 →
-      ((C.card : ℝ) * (p * prob p C 𝓘) - ∑ J ∈ 𝓘, wgt p C J * J.card) * Real.log (1 - p)
-        ≤ (p * prob p C 𝓘) * Real.log (prob p C 𝓘) := by
-  classical
-  intro C
-  induction C using Finset.induction_on with
+variable {ι : Type*} [Countable ι] {w : Set ι} {v : ι}
+
+/-- Splitting on whether `v ∈ V_p`: for `v ∉ w`, the probability of `𝓐` under
+`setBer(insert v w, p)` is `(1 - p) * ℙ_w(𝓐) + p * ℙ_w({K | insert v K ∈ 𝓐})`. -/
+private lemma setBernoulli_real_insert (hw : w.Finite) (hv : v ∉ w) (p : unitInterval)
+    (𝓐 : Set (Set ι)) :
+    setBer(insert v w, p).real 𝓐 =
+      (1 - p) * setBer(w, p).real 𝓐 + p * setBer(w, p).real {K | insert v K ∈ 𝓐} := by
+  rw [← setBernoulli_real_inter_add_sdiff (hw.insert v) p 𝓐 {J | v ∈ J},
+    (by ext; simp : 𝓐 ∩ {J | v ∈ J} = {J ∈ 𝓐 | {v} ⊆ J}),
+    setBernoulli_real_sep_subset_eq_pow_mul (hw.insert v) (singleton_subset_iff.2 (mem_insert v w)),
+    insert_sdiff_self_of_notMem hv,
+    setBernoulli_real_congr (u := insert v w) (𝓑 := {J ∈ 𝓐 | J ⊆ w}) fun J hJ ↦ by grind,
+    setBernoulli_real_eq_pow_mul (hw.insert v) (subset_insert v w) (fun _ hJ ↦ hJ.2),
+    insert_sdiff_eq_singleton hv,
+    setBernoulli_real_congr (u := w) (𝓐 := {J ∈ 𝓐 | J ⊆ w}) (𝓑 := 𝓐) fun J hJ ↦ by grind]
+  simp [union_singleton, add_comm]
+
+/-- Splitting on whether `v ∈ V_p`, the expected size of `V_p` on `𝓘` becomes
+`(1 - p) * M₀ + p * (M₁ + Z₁)`, where `M₀` and `M₁` are the expected sizes of the `p`-random subset
+of `w` on `𝓘` and on `{K | insert v K ∈ 𝓘}`, and `Z₁` is the probability of the latter. -/
+private lemma finsum_setBernoulli_real_insert (hw : w.Finite) (hv : v ∉ w) (p : unitInterval)
+    (𝓘 : Set (Set ι)) :
+    ∑ᶠ x ∈ insert v w, setBer(insert v w, p).real {J ∈ 𝓘 | x ∈ J} =
+      (1 - p) * ∑ᶠ x ∈ w, setBer(w, p).real {J ∈ 𝓘 | x ∈ J} +
+        p * (∑ᶠ x ∈ w, setBer(w, p).real {J ∈ {K | insert v K ∈ 𝓘} | x ∈ J} +
+          setBer(w, p).real {K | insert v K ∈ 𝓘}) := by
+  rw [finsum_mem_insert _ hv hw, finsum_mem_congr rfl fun x _ ↦ setBernoulli_real_insert hw hv p _,
+    finsum_mem_add_distrib hw, ← mul_finsum_mem, ← mul_finsum_mem, setBernoulli_real_insert hw hv,
+    setBernoulli_real_congr (u := w) (𝓐 := {J ∈ 𝓘 | v ∈ J}) (𝓑 := ∅) fun J hJ ↦ by grind,
+    finsum_mem_congr rfl fun x _ ↦ setBernoulli_real_congr (u := w)
+      (𝓐 := {K | insert v K ∈ {J ∈ 𝓘 | x ∈ J}}) (𝓑 := {J ∈ {K | insert v K ∈ 𝓘} | x ∈ J})
+      fun K _ ↦ by grind]
+  simp
+  ring
+
+/-- **Proposition 2.2 of Campos and Samotij.** Let `𝓘` be a lower set and let `V_p` be the random
+subset `setBer(u, p)` of a finite set `u`. Then
+`(#u - 𝔼[#V_p ; V_p ∈ 𝓘] / (p * ℙ(V_p ∈ 𝓘))) * log (1 - p) ≤ log ℙ(V_p ∈ 𝓘)`. It is stated with
+the denominator cleared, and with the expected size of `V_p` on `𝓘` written as the sum over
+`v ∈ u` of `ℙ(v ∈ V_p ∈ 𝓘)`. -/
+theorem mul_log_one_sub_le_mul_log_setBernoulli_real {u : Set ι} (hu : u.Finite)
+    {𝓘 : Set (Set ι)} (h𝓘 : IsLowerSet 𝓘) (p : unitInterval) :
+    (u.ncard * ((p : ℝ) * setBer(u, p).real 𝓘) - ∑ᶠ v ∈ u, setBer(u, p).real {J ∈ 𝓘 | v ∈ J}) *
+        Real.log (1 - p) ≤
+      p * setBer(u, p).real 𝓘 * Real.log (setBer(u, p).real 𝓘) := by
+  induction u, hu using Set.Finite.induction_on generalizing 𝓘 with
   | empty =>
-    intro 𝓘 hsub _ hne
-    have h𝓘 : 𝓘 = {∅} := by
-      refine Finset.eq_singleton_iff_unique_mem.2 ⟨hne, fun J hJ ↦ ?_⟩
-      exact Finset.subset_empty.1 (hsub J hJ)
-    subst h𝓘
-    simp [prob_eq_sum_wgt, wgt]
-  | @insert v C' hv ih =>
-    intro 𝓘 hsub hdown hne
-    set 𝓘₀ : Finset (Finset α) := {J ∈ 𝓘 | v ∉ J} with h𝓘₀
-    set 𝓘v : Finset (Finset α) := {J ∈ 𝓘 | v ∈ J} with h𝓘v
-    set 𝓘₁ : Finset (Finset α) := 𝓘v.image (fun J ↦ J.erase v) with h𝓘₁
-    -- basic structure of the two halves
-    have h0sub : ∀ J ∈ 𝓘₀, J ⊆ C' := by
-      intro J hJ
-      obtain ⟨hJ𝓘, hvJ⟩ := Finset.mem_filter.1 hJ
-      intro x hx
-      rcases Finset.mem_insert.1 (hsub J hJ𝓘 hx) with rfl | hx'
-      · exact absurd hx hvJ
-      · exact hx'
-    have h0down : ∀ J ∈ 𝓘₀, ∀ u ∈ J, J.erase u ∈ 𝓘₀ := by
-      intro J hJ u hu
-      obtain ⟨hJ𝓘, hvJ⟩ := Finset.mem_filter.1 hJ
-      exact Finset.mem_filter.2 ⟨hdown J hJ𝓘 u hu, fun h ↦ hvJ (Finset.mem_of_mem_erase h)⟩
-    have h0ne : ∅ ∈ 𝓘₀ := Finset.mem_filter.2 ⟨hne, Finset.notMem_empty v⟩
-    have h1mem : ∀ K, K ∈ 𝓘₁ ↔ ∃ J ∈ 𝓘, v ∈ J ∧ J.erase v = K := by
-      intro K
-      simp only [h𝓘₁, h𝓘v, Finset.mem_image, Finset.mem_filter]
-      tauto
-    have h1sub : ∀ K ∈ 𝓘₁, K ⊆ C' := by
-      intro K hK
-      obtain ⟨J, hJ, hvJ, rfl⟩ := (h1mem K).1 hK
-      intro x hx
-      obtain ⟨hxv, hxJ⟩ := Finset.mem_erase.1 hx
-      rcases Finset.mem_insert.1 (hsub J hJ hxJ) with rfl | hx'
-      · exact absurd rfl hxv
-      · exact hx'
-    have h1down : ∀ K ∈ 𝓘₁, ∀ u ∈ K, K.erase u ∈ 𝓘₁ := by
-      intro K hK u hu
-      obtain ⟨J, hJ, hvJ, rfl⟩ := (h1mem K).1 hK
-      obtain ⟨huv, huJ⟩ := Finset.mem_erase.1 hu
-      refine (h1mem _).2 ⟨J.erase u, hdown J hJ u huJ,
-        Finset.mem_erase.2 ⟨fun h ↦ huv h.symm, hvJ⟩, ?_⟩
-      rw [Finset.erase_right_comm]
-    have h1ne : ∀ K ∈ 𝓘₁, K ∈ 𝓘₀ := by
-      intro K hK
-      obtain ⟨J, hJ, hvJ, rfl⟩ := (h1mem K).1 hK
-      exact Finset.mem_filter.2 ⟨hdown J hJ v hvJ, Finset.notMem_erase v J⟩
-    -- abbreviations
-    set Z := prob p (insert v C') 𝓘 with hZdef
-    set Z₀ := prob p C' 𝓘₀ with hZ₀def
-    set Z₁ := prob p C' 𝓘₁ with hZ₁def
-    set M := ∑ J ∈ 𝓘, wgt p (insert v C') J * J.card with hMdef
-    set M₀ := ∑ J ∈ 𝓘₀, wgt p C' J * J.card with hM₀def
-    set M₁ := ∑ K ∈ 𝓘₁, wgt p C' K * K.card with hM₁def
-    have herase_inj : ∀ J ∈ 𝓘v, ∀ K ∈ 𝓘v, J.erase v = K.erase v → J = K := by
-      intro J hJ K hK h
-      obtain ⟨-, hvJ⟩ := Finset.mem_filter.1 hJ
-      obtain ⟨-, hvK⟩ := Finset.mem_filter.1 hK
-      rw [← Finset.insert_erase hvJ, ← Finset.insert_erase hvK]
-      exact congrArg (insert v) h
-    -- the probability splits
-    have hZ : Z = (1 - p) * Z₀ + p * Z₁ := by
-      rw [hZdef, prob_eq_sum_wgt, ← Finset.sum_filter_add_sum_filter_not 𝓘 (fun J ↦ v ∉ J)]
-      have hfil : {J ∈ 𝓘 | ¬ v ∉ J} = 𝓘v := by
-        rw [h𝓘v]
-        exact Finset.filter_congr fun J _ ↦ by simp
-      rw [hfil, hZ₀def, hZ₁def, prob_eq_sum_wgt, prob_eq_sum_wgt, h𝓘₁,
-        Finset.sum_image herase_inj, Finset.mul_sum, Finset.mul_sum]
-      congr 1
-      · exact Finset.sum_congr rfl fun J hJ ↦
-          wgt_insert_of_notMem hv (h0sub J hJ) (Finset.mem_filter.1 hJ).2
-      · refine Finset.sum_congr rfl fun J hJ ↦ ?_
-        obtain ⟨hJ𝓘, hvJ⟩ := Finset.mem_filter.1 hJ
-        exact wgt_insert_of_mem hv (hsub J hJ𝓘) hvJ
-    have hM : M = (1 - p) * M₀ + p * (M₁ + Z₁) := by
-      rw [hMdef, ← Finset.sum_filter_add_sum_filter_not 𝓘 (fun J ↦ v ∉ J)]
-      have hfil : {J ∈ 𝓘 | ¬ v ∉ J} = 𝓘v := by
-        rw [h𝓘v]
-        exact Finset.filter_congr fun J _ ↦ by simp
-      rw [hfil, hM₀def, hM₁def, hZ₁def, prob_eq_sum_wgt, h𝓘₁,
-        Finset.sum_image herase_inj, Finset.sum_image herase_inj, Finset.mul_sum,
-        ← Finset.sum_add_distrib, Finset.mul_sum]
-      congr 1
-      · exact Finset.sum_congr rfl fun J hJ ↦ by
-          rw [wgt_insert_of_notMem hv (h0sub J hJ) (Finset.mem_filter.1 hJ).2]
-          ring
-      · refine Finset.sum_congr rfl fun J hJ ↦ ?_
-        obtain ⟨hJ𝓘, hvJ⟩ := Finset.mem_filter.1 hJ
-        have hcard : (J.card : ℝ) = ((J.erase v).card : ℝ) + 1 := by
-          have h1 : 1 ≤ J.card := Finset.card_pos.2 ⟨v, hvJ⟩
-          rw [Finset.card_erase_of_mem hvJ]
-          have : J.card - 1 + 1 = J.card := by omega
-          push_cast [Nat.cast_sub h1]
-          ring
-        rw [wgt_insert_of_mem hv (hsub J hJ𝓘) hvJ, hcard]
-        ring
-    -- positivity
-    have hZ₀pos : 0 < Z₀ := prob_pos hp₀ hp₁ ⟨∅, h0ne⟩
-    have hZ₁nonneg : 0 ≤ Z₁ := prob_nonneg hp₀.le hp₁.le _ _
-    have hZ₁le : Z₁ ≤ Z₀ := prob_mono hp₀.le hp₁.le h1ne
-    have hZpos : 0 < Z := by rw [hZ]; nlinarith
-    have hℓ : Real.log (1 - p) < 0 := Real.log_neg (by linarith) (by linarith)
-    have hcard : ((insert v C').card : ℝ) = (C'.card : ℝ) + 1 := by
-      rw [Finset.card_insert_of_notMem hv]
-      push_cast
-      ring
-    have hih₀ := ih 𝓘₀ h0sub h0down h0ne
-    rw [hcard]
-    rcases eq_or_lt_of_le hZ₁nonneg with hz1 | hz1
-    · -- the extra vertex is never sampled
-      have h𝓘₁empty : 𝓘₁ = ∅ := by
-        by_contra hne'
-        exact absurd hz1.symm (prob_pos hp₀ hp₁ (Finset.nonempty_iff_ne_empty.2 hne')).ne'
-      have hM₁ : M₁ = 0 := by rw [hM₁def, h𝓘₁empty, Finset.sum_empty]
-      have hZeq : Z = (1 - p) * Z₀ := by rw [hZ, ← hz1]; ring
-      have hMeq : M = (1 - p) * M₀ := by rw [hM, hM₁, ← hz1]; ring
-      rw [hZeq, hMeq, Real.log_mul (by linarith) hZ₀pos.ne']
-      nlinarith [hih₀, hℓ, hZ₀pos, sub_pos.2 hp₁]
-    · -- both branches occur
-      have h1empty : ∅ ∈ 𝓘₁ := by
-        obtain ⟨K, hK⟩ : 𝓘₁.Nonempty := by
-          rw [Finset.nonempty_iff_ne_empty]
-          intro hcon
-          rw [hZ₁def, hcon, prob_empty] at hz1
-          exact lt_irrefl 0 hz1
-        exact empty_mem_of_erase_closed h1down K.card K rfl hK
-      have hih₁ := ih 𝓘₁ h1sub h1down h1empty
-      set A := (1 - p) * Z₀ with hA
-      set B := p * Z₁ with hB
-      have hApos : 0 < A := by rw [hA]; exact mul_pos (by linarith) hZ₀pos
-      have hBpos : 0 < B := by rw [hB]; exact mul_pos hp₀ hz1
-      have hZAB : Z = A + B := hZ
-      have hABpos : (0 : ℝ) < A + B := by linarith
-      have hu : B / (A + B) ≤ p := by
-        rw [div_le_iff₀ hABpos, hA, hB]
-        have hpp : (0 : ℝ) ≤ p * (1 - p) := mul_nonneg hp₀.le (by linarith)
-        nlinarith [mul_le_mul_of_nonneg_left hZ₁le hpp]
-      have hent := mul_binEntropy_le (u := B / (A + B))
-        (div_nonneg hBpos.le hABpos.le) hu hp₁.le
-      have hlogA : Real.log A = Real.log (1 - p) + Real.log Z₀ :=
-        Real.log_mul (by linarith) hZ₀pos.ne'
-      have hlogB : Real.log B = Real.log p + Real.log Z₁ := Real.log_mul hp₀.ne' hz1.ne'
-      have hbinp : Real.binEntropy p = -(p * Real.log p) - (1 - p) * Real.log (1 - p) := by
-        rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, Real.negMulLog_def]
-        ring
-      have hentZ : Z₁ * Real.binEntropy p ≤ (A + B) * Real.binEntropy (B / (A + B)) := by
-        have hmul := mul_le_mul_of_nonneg_left hent (div_pos hABpos hp₀).le
-        calc Z₁ * Real.binEntropy p
-            = (A + B) / p * (B / (A + B) * Real.binEntropy p) := by
-              rw [hB]; field_simp
-          _ ≤ (A + B) / p * (p * Real.binEntropy (B / (A + B))) := hmul
-          _ = (A + B) * Real.binEntropy (B / (A + B)) := by field_simp
-      have hlogsplit : (A + B) * Real.log (A + B)
-          = A * (Real.log (1 - p) + Real.log Z₀) + B * (Real.log p + Real.log Z₁)
-            + (A + B) * Real.binEntropy (B / (A + B)) := by
-        rw [add_mul_log_add hApos hBpos, hlogA, hlogB]
-      rw [hZAB]
-      have expand : p * (A + B) * Real.log (A + B)
-          = p * A * Real.log (1 - p) + (1 - p) * (p * Z₀ * Real.log Z₀)
-            + p * (p * Z₁ * Real.log Z₁) + p * B * Real.log p
-            + p * ((A + B) * Real.binEntropy (B / (A + B))) := by
-        rw [hA, hB] at hlogsplit ⊢
-        linear_combination p * hlogsplit
-      have hfinal : p * A * Real.log (1 - p)
-            + (1 - p) * (((C'.card : ℝ) * (p * Z₀) - M₀) * Real.log (1 - p))
-            + p * (((C'.card : ℝ) * (p * Z₁) - M₁) * Real.log (1 - p))
-            + p * B * Real.log p + p * (Z₁ * Real.binEntropy p)
-          = (((C'.card : ℝ) + 1) * (p * (A + B)) - M) * Real.log (1 - p) := by
-        rw [hA, hB, hM, hbinp]
-        ring
-      have i1 := mul_le_mul_of_nonneg_left hih₀ (show (0 : ℝ) ≤ 1 - p by linarith)
-      have i2 := mul_le_mul_of_nonneg_left hih₁ hp₀.le
-      have i3 := mul_le_mul_of_nonneg_left hentZ hp₀.le
-      linarith [i1, i2, i3, expand, hfinal]
+    rw [setBernoulli_real_congr (𝓑 := {_J | ∅ ∈ 𝓘}) fun J hJ ↦ by simp [subset_empty_iff.1 hJ]]
+    by_cases h : ∅ ∈ 𝓘 <;> simp [h]
+  | @insert v w hv hw ih =>
+    rw [finsum_setBernoulli_real_insert hw hv, setBernoulli_real_insert hw hv,
+      ncard_insert_of_notMem hv hw]
+    push_cast
+    exact mul_log_one_sub_le_mul_log_add p.2.1 p.2.2 measureReal_nonneg
+      (setBernoulli_real_mono fun K _ hK ↦ h𝓘 (subset_insert v K) hK) (ih h𝓘)
+      (ih fun _ _ hKK' hK ↦ h𝓘 (insert_subset_insert hKK') hK)
+
+end ProbabilityTheory
+
+/-! ### Singleton edges under the hardcore condition -/
+
+/-- For `0 ≤ δ ≤ 1 / 2`, the estimate `-(2 * δ) ≤ log (1 - δ)` holds. -/
+private lemma neg_two_mul_le_log_one_sub {δ : ℝ} (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1 / 2) :
+    -(2 * δ) ≤ Real.log (1 - δ) := by
+  have h : (1 - δ)⁻¹ ≤ 1 + 2 * δ := by
+    rw [inv_le_iff_one_le_mul₀ (by linarith)]
+    nlinarith
+  linarith [Real.one_sub_inv_le_log_of_pos (by linarith : 0 < 1 - δ)]
+
+namespace HypergraphContainers.Sprinkle
+
+open Hypergraph
+
+variable {α : Type*} {G : Hypergraph α} {p : unitInterval} {δ : ℝ}
+
+/-- If `∅` is not an edge of `G` and `p < 1`, then `V_p` is independent with positive
+probability. -/
+private lemma setBernoulli_real_indepSets_pos [Countable α] (hV : V(G).Finite) (h : ∅ ∉ E(G))
+    (hp₁ : (p : ℝ) < 1) :
+    0 < setBer(V(G), p).real G.indepSets := by
+  have h₀ : ∅ ∈ G.indepSets := ⟨empty_subset _, fun e he he₀ ↦ h (subset_empty_iff.1 he₀ ▸ he)⟩
+  grw [← measureReal_mono (singleton_subset_iff.2 h₀),
+    setBernoulli_real_singleton p (empty_subset _) hV]
+  simp only [ncard_empty, pow_zero, one_mul, sdiff_empty]
+  exact pow_pos (sub_pos.2 hp₁) _
+
+/-- The hardcore condition at the singletons makes `V_p` dense conditioned on being independent:
+the expected size of `V_p` on `ℐ(G)` is at least `(1 - δ) * p * #V(G) * ℙ(ℐ(G))`. -/
+private lemma mul_le_finsum_setBernoulli_real_sep_mem (hV : V(G).Finite)
+    (hG2 : ∀ e ∈ E(G), 2 ≤ e.ncard)
+    (hhc : ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
+      setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J}) :
+    (1 - δ) * p * V(G).ncard * setBer(V(G), p).real G.indepSets ≤
+      ∑ᶠ v ∈ V(G), setBer(V(G), p).real {J ∈ G.indepSets | v ∈ J} := by
+  rw [finsum_mem_eq_finite_toFinset_sum _ hV, ncard_eq_toFinset_card _ hV]
+  have h := Finset.card_nsmul_le_sum hV.toFinset
+    (fun v ↦ setBer(V(G), p).real {J ∈ G.indepSets | v ∈ J})
+    ((1 - δ) * p * setBer(V(G), p).real G.indepSets) fun v hv ↦ ?_
+  · rw [nsmul_eq_mul] at h
+    linarith
+  have hv' : G.IsIndep {v} := ⟨singleton_subset_iff.2 (hV.mem_toFinset.1 hv), fun e he hev ↦ by
+    rcases subset_singleton_iff_eq.1 hev with rfl | rfl <;> simpa using hG2 _ he⟩
+  simpa using hhc {v} hv'
+
+/-- The hardcore condition and Proposition 2.2 bound the probability of independence from below:
+`(1 - p) ^ (δ * #V(G)) ≤ ℙ(V_p ∈ ℐ(G))`, written with logarithms. -/
+private lemma mul_log_one_sub_le_log_setBernoulli_real_indepSets [Countable α] (hV : V(G).Finite)
+    (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) (hG2 : ∀ e ∈ E(G), 2 ≤ e.ncard)
+    (hhc : ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
+      setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J}) :
+    δ * V(G).ncard * Real.log (1 - p) ≤ Real.log (setBer(V(G), p).real G.indepSets) := by
+  have hZ := setBernoulli_real_indepSets_pos hV (fun h ↦ by simpa using hG2 ∅ h) hp₁
+  refine le_of_mul_le_mul_left ?_ (mul_pos hp₀ hZ)
+  nlinarith [mul_le_finsum_setBernoulli_real_sep_mem hV hG2 hhc,
+    mul_log_one_sub_le_mul_log_setBernoulli_real hV G.isLowerSet_indepSets p,
+    Real.log_neg (sub_pos.2 hp₁) (by linarith : 1 - (p : ℝ) < 1)]
+
+/-- The hardcore condition at `U`, together with the singleton edges of `∂*_U G`, gives
+`(1 - δ) ^ #U * ℙ(V_p ∈ ℐ(G)) ≤ (1 - p) ^ #{v | {v} ∈ E(∂*_U G)}`. -/
+private lemma one_sub_pow_mul_setBernoulli_real_indepSets_le [Countable α] (hV : V(G).Finite)
+    (hp₀ : 0 < (p : ℝ))
+    (hhc : ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
+      setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J})
+    {U : Set α} (hU : G.IsIndep U) :
+    (1 - δ) ^ U.ncard * setBer(V(G), p).real G.indepSets ≤
+      (1 - p) ^ {v | {v} ∈ E(G.sdiff U)}.ncard := by
+  have h := hhc U hU
+  rw [setBernoulli_real_sep_indepSets_eq_pow_mul hV hU.subset_vertexSet, ← sdiff_vertexSet] at h
+  refine le_of_mul_le_mul_left ?_ (pow_pos hp₀ U.ncard)
+  grw [← setBernoulli_real_indepSets_le_one_sub_pow hV.sdiff]
+  linarith
+
+/-- **The hardcore condition controls the singleton edges.** Let `G` be a hypergraph all of whose
+edges have at least two vertices and which satisfies the hardcore condition of Theorem E with
+parameter `δ`. For every independent set `U`, the hypergraph `∂*_U G` has at most
+`δ * #V(G) + 2 * δ / p * #U` singleton edges.
+
+The hardcore condition applied to singletons says that `V_p` is dense conditioned on being
+independent, so Proposition 2.2 makes `ℙ(V_p ∈ ℐ(G))` at least `(1 - p) ^ (δ * #V(G))`. Applied to
+`U` it says that `ℙ(V_p ∈ ℐ(∂*_U G))` is at least `(1 - δ) ^ #U` times that, while a hypergraph
+with `σ` singleton edges has independence probability at most `(1 - p) ^ σ`. -/
+lemma ncard_setOf_singleton_mem_sdiff_le [Countable α] {G : Hypergraph α} (hV : V(G).Finite)
+    {p : unitInterval} {δ : ℝ} (hp₀ : 0 < p) (hp₁ : p < 1) (hδ₀ : 0 < δ) (hδ : δ ≤ 1 / 2)
+    (hG2 : ∀ e ∈ E(G), 2 ≤ e.ncard)
+    (hhc : ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
+      setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J})
+    {U : Set α} (hU : G.IsIndep U) :
+    {v | {v} ∈ E(G.sdiff U)}.ncard ≤ δ * V(G).ncard + 2 * δ / p * U.ncard := by
+  rw [← unitInterval.coe_pos] at hp₀
+  rw [← unitInterval.coe_lt_one] at hp₁
+  have hZ := setBernoulli_real_indepSets_pos hV (fun h ↦ by simpa using hG2 ∅ h) hp₁
+  have h := Real.log_le_log (mul_pos (pow_pos (by linarith) _) hZ)
+    (one_sub_pow_mul_setBernoulli_real_indepSets_le hV hp₀ hhc hU)
+  rw [Real.log_mul (pow_ne_zero _ (by linarith)) hZ.ne', Real.log_pow, Real.log_pow] at h
+  rw [div_mul_eq_mul_div, ← sub_le_iff_le_add', le_div_iff₀ hp₀]
+  rcases le_total ({v | {v} ∈ E(G.sdiff U)}.ncard : ℝ) (δ * V(G).ncard) with hσ | hσ
+  · nlinarith [mul_le_mul_of_nonneg_right hσ hp₀.le]
+  · nlinarith [mul_le_mul_of_nonneg_left (neg_two_mul_le_log_one_sub hδ₀.le hδ)
+      (Nat.cast_nonneg (α := ℝ) U.ncard), mul_le_mul_of_nonneg_left
+      (Real.log_le_sub_one_of_pos (sub_pos.2 hp₁)) (sub_nonneg.2 hσ),
+      mul_log_one_sub_le_log_setBernoulli_real_indepSets hV hp₀ hp₁ hG2 hhc]
 
 end HypergraphContainers.Sprinkle
+
+end
