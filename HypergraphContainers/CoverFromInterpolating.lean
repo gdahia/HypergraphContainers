@@ -11,8 +11,8 @@ import HypergraphContainers.Interpolating
 import HypergraphContainers.Interpolating.Algorithm
 import Mathlib.Analysis.Complex.ExponentialBounds
 import ExpectationThresholds.Hypergraph.Degree
-import ExpectationThresholds.SetBernoulli.Basic
-import ExpectationThresholds.SetBernoulli.Harris
+import MiscGD.Probability.Distributions.SetBernoulli
+import MiscGD.Probability.Distributions.SetBernoulli.Harris
 
 /-!
 # The cover container lemma from the interpolating one

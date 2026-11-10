@@ -65,8 +65,14 @@ related_formalizations:
     note: >-
       The formalization of the Kahn–Kalai conjecture by the same maintainer hosts the hypergraph
       library used here: independent sets, covers, induced and restricted subhypergraphs, weights,
-      degrees, minimal fragments, and facts about the p-random subset of a finite set. This
-      project imports its definitions and lemmas but none of its main results.
+      degrees, minimal fragments, and the probability that the p-random subset of the vertices is
+      independent. This project imports its definitions and lemmas but none of its main results.
+  - id: "https://github.com/gdahia/MiscGD"
+    relationship: "builds-on"
+    note: >-
+      The maintainer's package of shared infrastructure, structured like Mathlib for upstreaming.
+      The proofs use its lemmas on the p-random subset setBer of a finite set, among them explicit
+      sums, conditioning and Harris' inequality.
 
 status:
   scope: >-
@@ -99,7 +105,10 @@ automation:
         formalization of the Kahn–Kalai conjecture, to plan a hypergraph library shared by both
         projects and hosted there, and to write the prompt for that refactor, and a fifth
         instruction to port this project onto the shared library, keeping Challenge.lean
-        unchanged.
+        unchanged. A sixth instruction asked the agent to move the results that the maintainer's
+        combinatorics projects share, the lemmas on p-random sets, into a new package structured
+        like Mathlib so that they can be upstreamed, and to make the projects require it, with a
+        follow-up to name the package MiscGD.
   spend_usd: "not tracked"
   notes: >-
     Claude Opus 5 planned the formalization and served as the primary implementation agent; Claude
@@ -111,7 +120,9 @@ automation:
     the Kahn–Kalai formalization, with probabilities written through setBer. It stated the internal
     results for hypergraphs on a countable type and transferred the statements of Solution.lean to
     arbitrary types through the hypergraph on the subtype of vertices; subagents ported the
-    switching and entropy estimates and the derivation of Theorem A. Every proof is checked by
+    switching and entropy estimates and the derivation of Theorem A. When the lemmas on p-random
+    sets moved from the Kahn–Kalai formalization to MiscGD, the agent pointed the imports of the
+    library to MiscGD and left Challenge.lean and Solution.lean unchanged. Every proof is checked by
     Lean.
 
 fidelity:

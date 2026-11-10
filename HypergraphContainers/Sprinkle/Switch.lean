@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Distributions.SetBernoulli
 public import ExpectationThresholds.Hypergraph.Fragment
 public import ExpectationThresholds.Hypergraph.Weight
-import ExpectationThresholds.SetBernoulli.Basic
+import MiscGD.Probability.Distributions.SetBernoulli
 
 /-!
 # The switching estimate

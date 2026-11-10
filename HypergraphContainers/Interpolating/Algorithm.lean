@@ -8,8 +8,8 @@ module
 public import Mathlib.Probability.Distributions.SetBernoulli
 public import ExpectationThresholds.Hypergraph.Basic
 import ExpectationThresholds.Hypergraph.RandomSet
-import ExpectationThresholds.SetBernoulli.Basic
-import ExpectationThresholds.SetBernoulli.UpperSet
+import MiscGD.Analysis.Convex.SpecificFunctions.Basic
+import MiscGD.Probability.Distributions.SetBernoulli
 
 /-!
 # The interpolating container algorithm of Campos and Samotij

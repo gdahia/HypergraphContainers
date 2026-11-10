@@ -84,11 +84,10 @@ with independence, covers, weights and probabilities written out.
 | `Sprinkle/`, `Cover.lean` | Theorems 3 and 4 |
 | `Packaged.lean` | The packaged container theorem, derived from Theorem 3 |
 
-Independent sets, covers, induced subhypergraphs, weights, degrees, minimal fragments and the
-$p$-random subset of a finite set, which is Mathlib's `setBer`, come from the hypergraph library of
-[Expectation thresholds](https://github.com/gdahia/ExpectationThresholds), a dependency of this
-project. The internal results are stated for hypergraphs on a countable type and transferred to
-arbitrary types through the hypergraph on the subtype of vertices.
+Independent sets, covers, induced subhypergraphs, weights, degrees and minimal fragments come from
+the hypergraph library of [Expectation thresholds](https://github.com/gdahia/ExpectationThresholds),
+a dependency of this project. The internal results are stated for hypergraphs on a countable type
+and transferred to arbitrary types through the hypergraph on the subtype of vertices.
 
 [formalization.yaml](formalization.yaml) records the sources, the differences from them, the scope,
 and the use of AI coding agents.

@@ -8,7 +8,7 @@ module
 public import HypergraphContainers.Sprinkle.Switch
 import HypergraphContainers.Sprinkle.Entropy
 import ExpectationThresholds.Hypergraph.RandomSet
-import ExpectationThresholds.SetBernoulli.Basic
+import MiscGD.Probability.Distributions.SetBernoulli
 
 /-!
 # One round of sprinkling
