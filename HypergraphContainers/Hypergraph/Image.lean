@@ -5,7 +5,7 @@ Authors: Gabriel Dahia
 -/
 module
 
-public import ProofOfTheKahnKalaiConjecture.Hypergraph.Weight
+public import ExpectationThresholds.Hypergraph.Weight
 
 /-!
 # Images of hypergraphs under injective maps

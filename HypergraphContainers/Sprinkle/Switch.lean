@@ -6,9 +6,9 @@ Authors: Gabriel Dahia
 module
 
 public import Mathlib.Probability.Distributions.SetBernoulli
-public import ProofOfTheKahnKalaiConjecture.Hypergraph.Fragment
-public import ProofOfTheKahnKalaiConjecture.Hypergraph.Weight
-import ProofOfTheKahnKalaiConjecture.SetBernoulli.Basic
+public import ExpectationThresholds.Hypergraph.Fragment
+public import ExpectationThresholds.Hypergraph.Weight
+import ExpectationThresholds.SetBernoulli.Basic
 
 /-!
 # The switching estimate

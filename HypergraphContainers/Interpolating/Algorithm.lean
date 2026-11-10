@@ -6,10 +6,10 @@ Authors: Gabriel Dahia
 module
 
 public import Mathlib.Probability.Distributions.SetBernoulli
-public import ProofOfTheKahnKalaiConjecture.Hypergraph.Basic
-import ProofOfTheKahnKalaiConjecture.Hypergraph.RandomSet
-import ProofOfTheKahnKalaiConjecture.SetBernoulli.Basic
-import ProofOfTheKahnKalaiConjecture.SetBernoulli.UpperSet
+public import ExpectationThresholds.Hypergraph.Basic
+import ExpectationThresholds.Hypergraph.RandomSet
+import ExpectationThresholds.SetBernoulli.Basic
+import ExpectationThresholds.SetBernoulli.UpperSet
 
 /-!
 # The interpolating container algorithm of Campos and Samotij

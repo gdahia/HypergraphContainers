@@ -8,7 +8,7 @@ module
 public import HypergraphContainers.Container.Basic
 public import Mathlib.Probability.Distributions.SetBernoulli
 import HypergraphContainers.Interpolating.Algorithm
-import ProofOfTheKahnKalaiConjecture.SetBernoulli.Basic
+import ExpectationThresholds.SetBernoulli.Basic
 
 /-!
 # The interpolating hypergraph container lemma

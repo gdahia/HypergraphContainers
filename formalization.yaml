@@ -60,7 +60,7 @@ related_formalizations:
     note: >-
       Mathlib provides hypergraphs, Hypergraph α with V(H) and E(H), finite sums, Set.ncard, the
       p-random subset setBer, and the real logarithm and exponential.
-  - id: "https://github.com/gdahia/ProofOfTheKahnKalaiConjecture"
+  - id: "https://github.com/gdahia/ExpectationThresholds"
     relationship: "builds-on"
     note: >-
       The formalization of the Kahn–Kalai conjecture by the same maintainer hosts the hypergraph

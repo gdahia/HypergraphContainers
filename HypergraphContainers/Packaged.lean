@@ -7,7 +7,7 @@ module
 
 public import HypergraphContainers.Container.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import ProofOfTheKahnKalaiConjecture.Hypergraph.Degree
+public import ExpectationThresholds.Hypergraph.Degree
 import HypergraphContainers.Cover
 
 /-!

@@ -7,8 +7,8 @@ module
 
 public import HypergraphContainers.Sprinkle.Switch
 import HypergraphContainers.Sprinkle.Entropy
-import ProofOfTheKahnKalaiConjecture.Hypergraph.RandomSet
-import ProofOfTheKahnKalaiConjecture.SetBernoulli.Basic
+import ExpectationThresholds.Hypergraph.RandomSet
+import ExpectationThresholds.SetBernoulli.Basic
 
 /-!
 # One round of sprinkling

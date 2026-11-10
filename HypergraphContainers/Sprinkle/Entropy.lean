@@ -6,10 +6,10 @@ Authors: Gabriel Dahia
 module
 
 public import Mathlib.Probability.Distributions.SetBernoulli
-public import ProofOfTheKahnKalaiConjecture.Hypergraph.Basic
+public import ExpectationThresholds.Hypergraph.Basic
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
-import ProofOfTheKahnKalaiConjecture.Hypergraph.RandomSet
-import ProofOfTheKahnKalaiConjecture.SetBernoulli.Basic
+import ExpectationThresholds.Hypergraph.RandomSet
+import ExpectationThresholds.SetBernoulli.Basic
 
 /-!
 # The density of a decreasing family bounds its probability from below

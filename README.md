@@ -86,9 +86,9 @@ with independence, covers, weights and probabilities written out.
 
 Independent sets, covers, induced subhypergraphs, weights, degrees, minimal fragments and the
 $p$-random subset of a finite set, which is Mathlib's `setBer`, come from the hypergraph library of
-[Proof of the Kahn–Kalai conjecture](https://github.com/gdahia/ProofOfTheKahnKalaiConjecture), a
-dependency of this project. The internal results are stated for hypergraphs on a countable type and
-transferred to arbitrary types through the hypergraph on the subtype of vertices.
+[Expectation thresholds](https://github.com/gdahia/ExpectationThresholds), a dependency of this
+project. The internal results are stated for hypergraphs on a countable type and transferred to
+arbitrary types through the hypergraph on the subtype of vertices.
 
 [formalization.yaml](formalization.yaml) records the sources, the differences from them, the scope,
 and the use of AI coding agents.

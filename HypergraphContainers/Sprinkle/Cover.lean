@@ -6,7 +6,7 @@ Authors: Gabriel Dahia
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import ProofOfTheKahnKalaiConjecture.Hypergraph.Weight
+public import ExpectationThresholds.Hypergraph.Weight
 import HypergraphContainers.Interpolating.Algorithm
 import HypergraphContainers.Sprinkle.Iterate
 import Mathlib.Analysis.Complex.ExponentialBounds

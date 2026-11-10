@@ -20,8 +20,8 @@ rev = "v4.35.0"
 # The shared hypergraph library: independent sets, covers, weights, degrees, minimal fragments and
 # `p`-random sets of vertices.
 [[require]]
-name = "ProofOfTheKahnKalaiConjecture"
-path = "../ProofOfTheKahnKalaiConjecture"
+name = "ExpectationThresholds"
+path = "../ExpectationThresholds"
 
 # The proof development; `Solution.lean` imports it.
 [[lean_lib]]

@@ -10,9 +10,9 @@ public import Mathlib.Probability.Distributions.SetBernoulli
 import HypergraphContainers.Interpolating
 import HypergraphContainers.Interpolating.Algorithm
 import Mathlib.Analysis.Complex.ExponentialBounds
-import ProofOfTheKahnKalaiConjecture.Hypergraph.Degree
-import ProofOfTheKahnKalaiConjecture.SetBernoulli.Basic
-import ProofOfTheKahnKalaiConjecture.SetBernoulli.Harris
+import ExpectationThresholds.Hypergraph.Degree
+import ExpectationThresholds.SetBernoulli.Basic
+import ExpectationThresholds.SetBernoulli.Harris
 
 /-!
 # The cover container lemma from the interpolating one

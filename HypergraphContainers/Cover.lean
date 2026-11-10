@@ -9,7 +9,7 @@ public import HypergraphContainers.Container.Basic
 public import Mathlib.Probability.Distributions.SetBernoulli
 import HypergraphContainers.Sprinkle.Cover
 import HypergraphContainers.Sprinkle.Switch
-import ProofOfTheKahnKalaiConjecture.SetBernoulli.Basic
+import ExpectationThresholds.SetBernoulli.Basic
 
 /-!
 # The cover hypergraph container lemma with logarithmic dependence on the uniformity
