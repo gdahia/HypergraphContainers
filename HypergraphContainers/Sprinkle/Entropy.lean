@@ -9,7 +9,7 @@ public import Mathlib.Probability.Distributions.SetBernoulli
 public import ExpectationThresholds.Hypergraph.Basic
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import ExpectationThresholds.Hypergraph.RandomSet
-import MiscGD.Probability.Distributions.SetBernoulli
+import Math.Probability.Distributions.SetBernoulli
 
 /-!
 # The density of a decreasing family bounds its probability from below

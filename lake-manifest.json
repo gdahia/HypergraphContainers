@@ -3,10 +3,10 @@
  "packages":
  [{"type": "path",
    "scope": "",
-   "name": "MiscGD",
+   "name": "Math",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
-   "dir": "../MiscGD",
+   "dir": "../Math",
    "copy": false,
    "configFile": "lakefile.toml"},
   {"type": "path",

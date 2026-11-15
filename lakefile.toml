@@ -25,8 +25,8 @@ path = "../ExpectationThresholds"
 
 # The author's shared infrastructure, including the lemmas on `p`-random sets.
 [[require]]
-name = "MiscGD"
-path = "../MiscGD"
+name = "Math"
+path = "../Math"
 
 # The proof development; `Solution.lean` imports it.
 [[lean_lib]]

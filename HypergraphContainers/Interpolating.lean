@@ -8,7 +8,7 @@ module
 public import HypergraphContainers.Container.Basic
 public import Mathlib.Probability.Distributions.SetBernoulli
 import HypergraphContainers.Interpolating.Algorithm
-import MiscGD.Probability.Distributions.SetBernoulli
+import Math.Probability.Distributions.SetBernoulli
 
 /-!
 # The interpolating hypergraph container lemma
