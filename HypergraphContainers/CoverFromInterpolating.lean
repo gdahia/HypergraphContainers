@@ -352,7 +352,8 @@ private lemma setBernoulli_real_sep_exists_le [Countable α] (hV : V(G).Finite) 
   set 𝓐 := {J | ∃ f ∈ 𝓚, f \ L ⊆ J}
   have h𝓑 : IsLowerSet (G.indepSets \ 𝓐) :=
     fun J J' hJ'J hJ ↦ ⟨hJ.1.mono hJ'J, fun ⟨f, hf, hfJ'⟩ ↦ hJ.2 ⟨f, hf, hfJ'.trans hJ'J⟩⟩
-  have h := hhard.trans ((setBernoulli_real_mono (𝓑 := {J ∈ G.indepSets \ 𝓐 | L ⊆ J})
+  have h := hhard.trans ((setBernoulli_real_mono (𝓐 := {J ∈ G.indepSets | L ⊆ J})
+    (𝓑 := {J ∈ G.indepSets \ 𝓐 | L ⊆ J})
     fun J _ hJ ↦ ⟨⟨hJ.1, fun ⟨f, hf, hfJ⟩ ↦ hJ.1.not_subset (h𝓚 f hf)
       ((sdiff_subset_iff.1 hfJ).trans (union_subset hJ.2 subset_rfl))⟩, hJ.2⟩).trans
     (setBernoulli_real_sep_subset_le_pow_mul hV hLV h𝓑 q))

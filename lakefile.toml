@@ -12,16 +12,18 @@ relaxedAutoImplicit = false
 weak.linter.mathlibStandardSet = true
 maxSynthPendingDepth = 3
 
-[[require]]
-name = "mathlib"
-scope = "leanprover-community"
-rev = "v4.35.0"
-
 # The shared hypergraph library: independent sets, covers, weights, degrees, minimal fragments and
 # `p`-random sets of vertices.
 [[require]]
 name = "ExpectationThresholds"
-path = "../ExpectationThresholds"
+git = "https://github.com/gdahia/ExpectationThresholds"
+rev = "70084a15c05dc1b0ef0d978922adc4a62f06b526"
+
+# Last, so that its manifest pins the shared dependencies.
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
 
 # The proof development; `Solution.lean` imports it.
 [[lean_lib]]
