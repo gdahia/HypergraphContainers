@@ -308,7 +308,8 @@ theorem switching [Countable α] {K K' : Hypergraph α} (hV : V(K).Finite) (p : 
     _ ≤ ∑ᶠ y ∈ singletonPairs K ×ˢ {T | T ⊆ V(K) ∧ T.ncard ≤ k - (s + 1)},
           q ^ (s + 1) * setBer(V(K), p).real {y.1.1} := by
       refine finsum_mem_le_finsum_mem_of_injOn (hQ.prod hD)
-        (injOn_switch.mono fun _ hz ↦ hz.2.1) (mapsTo_switch hV hK' hk (by grind))
+        (injOn_switch.mono (s₁ := refinedPairs K K' (s + 1)) fun _ hz ↦ hz.2.1)
+        (mapsTo_switch hV hK' hk (by grind))
         (fun _ _ ↦ by positivity) ?_
       rintro ⟨X, F⟩ ⟨-, hF, hFt : F.ncard = s + 1⟩
       obtain ⟨u, hu, hFu⟩ := exists_mem_elt_eq (nonempty_of_ncard_ne_zero (by grind : F.ncard ≠ 0))

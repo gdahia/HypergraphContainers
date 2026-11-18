@@ -423,8 +423,10 @@ lemma setBernoulli_real_le_of_stopped [Countable α] (hV : V(H).Finite) (hp₁ :
   rw [← mem_indepSets, hind] at hL
   rw [hind]
   have hstop' := not_lt.1 fun hlt ↦ hstop L ⟨hL, hlt⟩
-  rw [setBernoulli_real_eq_pow_mul hGV hW (fun J hJ ↦ hJ.subset_diff_setOf_singleton_mem),
-    setBernoulli_real_eq_pow_mul hGV hW (fun J hJ ↦ hJ.1.subset_diff_setOf_singleton_mem)] at hstop'
+  rw [setBernoulli_real_eq_pow_mul hGV hW (𝓐 := G.indepSets)
+      (fun J hJ ↦ hJ.subset_diff_setOf_singleton_mem),
+    setBernoulli_real_eq_pow_mul hGV hW (𝓐 := {J ∈ G.indepSets | L ⊆ J})
+      (fun J hJ ↦ hJ.1.subset_diff_setOf_singleton_mem)] at hstop'
   have hc : (0 : ℝ) < (1 - p) ^ (V(G) \ (V(G) \ {v | {v} ∈ E(G)})).ncard :=
     pow_pos (by linarith) _
   nlinarith

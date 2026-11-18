@@ -82,8 +82,9 @@ private lemma le_div_finsum_image [Countable β] {G : Hypergraph β} {φ : β �
     simp
   rw [image_empty, h₀] at hden
   rw [hnum, hden, ncard_image_of_injective _ hφ,
-    ← setBernoulli_real_eq_finsum_pow_of_subset hV (fun J hJ ↦ hJ.1.1) p,
-    ← setBernoulli_real_eq_finsum_pow_of_subset hV (fun J hJ ↦ hJ.1) p,
+    ← setBernoulli_real_eq_finsum_pow_of_subset hV (𝓐 := {J | G.IsIndep J ∧ L ⊆ J})
+      (fun J hJ ↦ hJ.1.1) p,
+    ← setBernoulli_real_eq_finsum_pow_of_subset hV (𝓐 := G.indepSets) (fun J hJ ↦ hJ.1) p,
     le_div_iff₀ ((pow_pos (sub_pos.2 hp₁) _).trans_le
       (one_sub_pow_le_setBernoulli_real_indepSets hV hG p))]
   exact h L hL

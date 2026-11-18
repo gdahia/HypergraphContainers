@@ -126,7 +126,8 @@ private lemma setBernoulli_real_insert (hw : w.Finite) (hv : v ∉ w) (p : unitI
     setBernoulli_real_sep_subset_eq_pow_mul (hw.insert v) (singleton_subset_iff.2 (mem_insert v w)),
     insert_sdiff_self_of_notMem hv,
     setBernoulli_real_congr (u := insert v w) (𝓑 := {J ∈ 𝓐 | J ⊆ w}) fun J hJ ↦ by grind,
-    setBernoulli_real_eq_pow_mul (hw.insert v) (subset_insert v w) (fun _ hJ ↦ hJ.2),
+    setBernoulli_real_eq_pow_mul (hw.insert v) (subset_insert v w) (𝓐 := {J ∈ 𝓐 | J ⊆ w})
+      (fun _ hJ ↦ hJ.2),
     insert_sdiff_eq_singleton hv,
     setBernoulli_real_congr (u := w) (𝓐 := {J ∈ 𝓐 | J ⊆ w}) (𝓑 := 𝓐) fun J hJ ↦ by grind]
   simp [union_singleton, add_comm]
