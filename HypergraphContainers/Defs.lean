@@ -5,7 +5,7 @@ Authors: Gabriel Dahia
 -/
 import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Combinatorics.Hypergraph.Basic
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Order.Lattice.Nat
 
 /-!
@@ -163,6 +163,7 @@ noncomputable def maxDegree (H : Hypergraph α) (ℓ : ℕ) : ℕ :=
 
 lemma degree_le_maxDegree {ℓ : ℕ} {L : Set α} (hV : V(H).Finite) (hLV : L ⊆ V(H))
     (hL : L.ncard = ℓ) : H.degree L ≤ H.maxDegree ℓ :=
-  le_csSup (((hV.finite_subsets.subset fun _ hM ↦ hM.1).image _).bddAbove) ⟨L, ⟨hLV, hL⟩, rfl⟩
+  le_csSup (((hV.finite_subsets.subset (t := {L | L ⊆ V(H) ∧ L.ncard = ℓ}) fun _ hM ↦ hM.1).image
+    _).bddAbove) ⟨L, ⟨hLV, hL⟩, rfl⟩
 
 end Hypergraph

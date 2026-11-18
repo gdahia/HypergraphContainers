@@ -562,7 +562,7 @@ lemma isNew_newEdges (P : Params α) (I : Finset α) (𝓗 : Finset (Finset α))
   · exact Or.inr rfl
 
 lemma step_of_stopped {st : Finset (Finset α) × Finset α} (I : Finset α) (h : P.Stopped st.1) :
-    P.step I st = st := by rw [step, if_pos h]
+    P.step I st = st := by rw [step, ite_eq_left h]
 
 /-- The invariants maintained by the state of the algorithm. -/
 structure RunInv (P : Params α) (𝓗₀ : Finset (Finset α)) (I : Finset α)
@@ -611,7 +611,7 @@ lemma RunInv.step (hp : 0 < P.p) (hp1 : P.p ≤ 1 / (8 * P.r ^ 2)) (hr : 1 ≤ P
     (h : P.RunInv 𝓗₀ I st) : P.RunInv 𝓗₀ I (P.step I st) := by
   by_cases hstop : P.Stopped st.1
   · rwa [step_of_stopped I hstop]
-  rw [Params.step, if_neg hstop]
+  rw [Params.step, ite_eq_right hstop]
   have hpiv := isPivot_pivot (exists_isPivot hp hr h.inv hstop)
   have hnew := isNew_newEdges P I st.1
   have hpos : (0 : ℝ) ≤ 8 * (P.r : ℝ) ^ 2 := by positivity
@@ -644,9 +644,9 @@ lemma RunInv.step (hp : 0 < P.p) (hp1 : P.p ≤ 1 / (8 * P.r ^ 2)) (hr : 1 ≤ P
       exact Finset.union_subset h.fing_subset hLI
     · exact h.fing_subset
   · by_cases hLI : (P.pivot st.1).2 ⊆ I
-    · rw [if_pos hLI]
+    · rw [ite_eq_left hLI]
       have hwtF : 1 / (4 * (P.r : ℝ)) ≤ wt P.p (P.newEdges I st.1) := by
-        rw [newEdges, if_pos hLI, wt_link]
+        rw [newEdges, ite_eq_left hLI, wt_link]
         exact hpiv.2.2.1.2.2.2
       have hcardU : ((st.2 ∪ (P.pivot st.1).2).card : ℝ) ≤ st.2.card + P.r := by
         exact_mod_cast (Finset.card_union_le st.2 (P.pivot st.1).2).trans
@@ -655,12 +655,11 @@ lemma RunInv.step (hp : 0 < P.p) (hp1 : P.p ≤ 1 / (8 * P.r ^ 2)) (hr : 1 ≤ P
           ≤ 8 * (P.r : ℝ) ^ 2 * (wt P.p (P.newEdges I st.1) / 2) := by
         convert mul_le_mul_of_nonneg_left (by linarith :
           1 / (4 * (P.r : ℝ)) / 2 ≤ wt P.p (P.newEdges I st.1) / 2) hpos using 1
-        · rfl
-        · have hr0 : (P.r : ℝ) ≠ 0 := by positivity
-          field_simp [hr0]
-          ring
+        have hr0 : (P.r : ℝ) ≠ 0 := by positivity
+        field_simp [hr0]
+        ring
       linarith [h.fing_card]
-    · rw [if_neg hLI]
+    · rw [ite_eq_right hLI]
       nlinarith [h.fing_card, wt_nonneg hp.le (P.newEdges I st.1)]
 
 
@@ -748,7 +747,7 @@ lemma stopped_run (hp : 0 < P.p) (hp1 : P.p ≤ 1 / (8 * P.r ^ 2)) (hr : 1 ≤ P
       intro hi
       apply Nat.succ_le_of_lt
       apply lt_of_le_of_lt (ih (by omega))
-      rw [run_succ, Params.step, if_neg (hnot i (by omega))]
+      rw [run_succ, Params.step, ite_eq_right (hnot i (by omega))]
       exact Finset.card_lt_card ((isNew_newEdges P I _).upset_ssubset hr
         (runInv_run hp hp1 hr hbase i).inv
         (isPivot_pivot (exists_isPivot hp hr (runInv_run hp hp1 hr hbase i).inv
@@ -777,17 +776,17 @@ lemma run_congr (hp : 0 < P.p) (hp1 : P.p ≤ 1 / (8 * P.r ^ 2)) (hr : 1 ≤ P.r
       constructor
       · intro hLI
         have hmem : (P.pivot (P.run I' 𝓗₀ i).1).2 ⊆ (P.run I 𝓗₀ (i + 1)).2 := by
-          rw [run_succ, ih, Params.step, if_neg hstop, if_pos hLI]
+          rw [run_succ, ih, Params.step, ite_eq_right hstop, ite_eq_left hLI]
           exact Finset.subset_union_right
         exact ((hmem.trans (fing_mono I 𝓗₀ (by omega : i + 1 ≤ P.V.powerset.card + 1))).trans
           hS.subset).trans (runInv_run hp hp1 hr hbase' _).fing_subset
       · intro hLI
         have hmem : (P.pivot (P.run I' 𝓗₀ i).1).2 ⊆ (P.run I' 𝓗₀ (i + 1)).2 := by
-          rw [run_succ, Params.step, if_neg hstop, if_pos hLI]
+          rw [run_succ, Params.step, ite_eq_right hstop, ite_eq_left hLI]
           exact Finset.subset_union_right
         exact ((hmem.trans (fing_mono I' 𝓗₀ (by omega : i + 1 ≤ P.V.powerset.card + 1))).trans
           hS.symm.subset).trans (runInv_run hp hp1 hr hbase _).fing_subset
-    rw [Params.step, Params.step, if_neg hstop, if_neg hstop, newEdges, newEdges]
+    rw [Params.step, Params.step, ite_eq_right hstop, ite_eq_right hstop, newEdges, newEdges]
     simp only [hiff]
 
 end run
@@ -874,7 +873,7 @@ theorem exists_containers_finset {V : Finset α} {𝓗₀ : Finset (Finset α)} 
     intro I
     rw [hIndep, Finset.mem_filter, Finset.mem_powerset]
   have hfval : ∀ (S : Finset α) (h : ∃ I ∈ Indep, g I = S),
-      f S = P.cont (P.run h.choose 𝓗₀ N).1 := fun _ h ↦ dif_pos h
+      f S = P.cont (P.run h.choose 𝓗₀ N).1 := fun _ h ↦ dite_eq_left h
   have hbase : ∀ I ∈ Indep, P.RunInv 𝓗₀ I (𝓗₀, ∅) := fun I hI ↦
     Params.runInv_init hr hsub hunif ((hmemIndep I).1 hI).2
   refine ⟨Indep.image g, g, f, ?_, ?_⟩

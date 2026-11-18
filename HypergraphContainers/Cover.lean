@@ -64,7 +64,7 @@ theorem exists_containers_cover {α : Type*} {H : Hypergraph α}
   have htoF : ∀ s ⊆ V(H), ((toF s : Finset α) : Set α) = s := by
     intro s hs
     ext x
-    simp only [htoFdef, Finset.coe_filter, Set.mem_setOf_eq, ← Finset.mem_coe, hVcoe]
+    simp only [htoFdef, Finset.coe_filter, Set.mem_ofPred_eq, ← Finset.mem_coe, hVcoe]
     exact ⟨And.right, fun hx ↦ ⟨hs hx, hx⟩⟩
   have htoFfin : ∀ K : Finset α, K ⊆ V → toF (K : Set α) = K := by
     intro K hK

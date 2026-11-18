@@ -6,7 +6,7 @@ Authors: Gabriel Dahia
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Combinatorics.SetFamily.Shadow
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Order.Antichain
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
