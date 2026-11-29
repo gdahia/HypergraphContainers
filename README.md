@@ -78,7 +78,7 @@ with independence, covers, weights and probabilities written out.
 | Files in `HypergraphContainers/` | Contents |
 | --- | --- |
 | `Analysis/Convex/SpecificFunctions/Basic.lean` | A comparison of powers of $1 - p$ and $1 - \delta$ from Bernoulli's inequality |
-| `MeasureTheory/`, `Probability/` | The $p$-random subset of a set: independence, explicit sums, conditioning and Harris' inequality |
+| `Probability/Distributions/` | The $p$-random subset of a set: explicit sums, restriction, conditioning and Harris' inequality |
 | `Hypergraph/Basic.lean`, `Hypergraph/Weight.lean`, `Hypergraph/Degree.lean`, `Hypergraph/Fragment.lean` | Independent sets, covers, induced subhypergraphs, weights, degrees and minimal fragments |
 | `Hypergraph/RandomSet.lean` | The probability that the $p$-random subset of the vertices is independent |
 | `Hypergraph/Image.lean` | Images of hypergraphs under injective maps, and the hypergraph on the subtype of vertices |

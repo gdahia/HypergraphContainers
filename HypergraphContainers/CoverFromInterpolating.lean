@@ -28,7 +28,7 @@ Theorem E is applied with `δ = 1 / (4 * r)` and `q = 2 * r * p`. Its cover `G` 
 replaced by `G.minimal`, and only the edges with at most `r` vertices are needed to cover `H[C]`.
 If these had `p`-weight more than `p * #V(G)`, some nonempty independent set `L` and some `s ≤ r`
 would satisfy `1 ≤ r * (G.slice s).degree L * p ^ (s - #L)`. For a largest such `L`, the number
-`X` of edges of the link `(G.slice s).link L` inside the `q`-random subset `W_q` of `V(G)`,
+`X` of edges `f ⊇ L` of `G.slice s` with `f \ L` inside the `q`-random subset `W_q` of `V(G)`,
 conditioned on `W_q ∈ ℐ(G)`, would satisfy `ℙ(X = 0) ≥ 3 / 4`, `𝔼[X] ≥ 3 * μ / 4` and
 `𝔼[X ^ 2] < μ + 7 * μ ^ 2 / 4` for `μ = (G.slice s).degree L * q ^ (s - #L) ≥ 2`. This contradicts
 the Cauchy–Schwarz inequality `𝔼[X] ^ 2 ≤ ℙ(X > 0) * 𝔼[X ^ 2]`.

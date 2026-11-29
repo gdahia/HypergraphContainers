@@ -12,12 +12,9 @@ public import HypergraphContainers.Hypergraph.RandomSet
 public import HypergraphContainers.Hypergraph.Weight
 public import HypergraphContainers.Interpolating
 public import HypergraphContainers.Interpolating.Algorithm
-public import HypergraphContainers.MeasureTheory.MeasurableSpace.Constructions
 public import HypergraphContainers.Packaged
-public import HypergraphContainers.Probability.Distributions.Bernoulli
 public import HypergraphContainers.Probability.Distributions.SetBernoulli
 public import HypergraphContainers.Probability.Distributions.SetBernoulli.Harris
-public import HypergraphContainers.Probability.Independence.InfinitePi
 public import HypergraphContainers.Sprinkle.Cover
 public import HypergraphContainers.Sprinkle.Entropy
 public import HypergraphContainers.Sprinkle.Iterate

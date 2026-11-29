@@ -113,8 +113,9 @@ automation:
     sets moved from the Kahn–Kalai formalization to Math, the agent pointed the imports of the
     library to Math and left Challenge.lean and Solution.lean unchanged. Finally, the agent copied
     the hypergraph library and the lemmas on p-random sets into the project under paths modeled on
-    those of Mathlib, removed the two dependencies, and again left Challenge.lean and Solution.lean unchanged.
-    Every proof is checked by Lean.
+    those of Mathlib, removed the two dependencies, and again left Challenge.lean and Solution.lean
+    unchanged. It then deleted the copied declarations that the project does not use and made
+    private those used only in their own file. Every proof is checked by Lean.
 
 fidelity:
   divergences: >-
