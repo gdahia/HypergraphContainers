@@ -108,7 +108,10 @@ automation:
         new title and numbering, and a fourteenth to name the fingerprint map f and the container
         map g as the manuscript does, and to prove its Theorem 1.2 as stated, up to the absolute
         constants. A fifteenth instruction asked for the references to follow a newer copy of the
-        manuscript, with its numbering.
+        manuscript, with its numbering. A sixteenth instruction asked for the removal of the
+        packaged container theorem, a weaker variant of Theorem D of Campos and Samotij, and a
+        follow-up asked the agent to list the other unused declarations and to remove those the
+        maintainer chose.
   spend_usd: "not tracked"
   notes: >-
     Claude Opus 5 planned the formalization and served as the primary implementation agent; Claude
@@ -146,10 +149,13 @@ automation:
     by that of the manuscript with the constant 52000. The new proof bounds the sum of p^|S| over
     the fingerprints S instead of their number, which trades the factor log n of the old
     condition on p for log(1/δ), and the hypothesis 4δqn on covers makes every container miss
-    2δn vertices, which gives the bound exp(-δpn). Finally, the agent compared the statements with
+    2δn vertices, which gives the bound exp(-δpn). The agent then compared the statements with
     a newer copy of the manuscript, whose Theorem 1.2 has δ in place of δ^2 in the condition on
-    p, and cited the second statement as its Theorem 2.3, the former Theorem 1.2. Every proof is
-    checked by Lean.
+    p, and cited the second statement as its Theorem 2.3, the former Theorem 1.2. Finally, it
+    removed the packaged container theorem and the maximum degree Δ_ℓ, which only that theorem
+    used, and then the unused families of containers without fingerprints, the finiteness of
+    fingerprint and container families, and the lemma that uniform hypergraphs are bounded,
+    keeping Theorems A and E of Campos and Samotij. Every proof is checked by Lean.
 
 fidelity:
   divergences: >-

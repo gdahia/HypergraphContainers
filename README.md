@@ -75,7 +75,6 @@ the subtype of `𝒫 V(ℋ)`.
 | `Interpolating/Algorithm.lean`, `Interpolating.lean` | The interpolating container lemma of Campos and Samotij |
 | `CoverFromInterpolating.lean` | Containers with covers by edges of at least two vertices, derived from the interpolating ones |
 | `Sprinkle/`, `Cover.lean` | Theorems 1 and 2 |
-| `Packaged.lean` | The packaged container theorem, derived from Theorem 1 |
 
 The project depends on Mathlib alone. The internal results are stated for hypergraphs on a countable
 type and transferred to arbitrary types through the hypergraph on the subtype of vertices.

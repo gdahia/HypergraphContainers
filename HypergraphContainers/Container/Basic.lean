@@ -6,7 +6,6 @@ Authors: Gabriel Dahia
 module
 
 public import HypergraphContainers.Hypergraph.Image
-import Mathlib.Data.Set.Finite.Powerset
 
 /-!
 # Fingerprints and containers
@@ -21,7 +20,6 @@ transfers to the image of `H` under an injective map `β → α`.
 
 * `Hypergraph.FingerprintCollection H`: fingerprints with a choice of a fingerprint inside each
   independent set of `H`.
-* `Hypergraph.ContainerFamily H`: a family of sets of vertices that contain all independent sets.
 * `Hypergraph.ContainerFingerprintFamily H`: containers indexed by fingerprints.
 
 ## Main statements
@@ -54,15 +52,6 @@ structure FingerprintCollection (H : Hypergraph α) where
   /-- The chosen fingerprint is contained in the independent set. -/
   fingerprint_subset : ∀ I, H.IsIndep I → fingerprint I ⊆ I
 
-/-- A family of sets of vertices that contain all independent sets of `H`. -/
-structure ContainerFamily (H : Hypergraph α) where
-  /-- The available containers. -/
-  containers : Set (Set α)
-  /-- Containers consist of vertices of `H`. -/
-  container_subset_vertexSet : ∀ C ∈ containers, C ⊆ V(H)
-  /-- Every independent set lies in a container. -/
-  exists_container : ∀ I, H.IsIndep I → ∃ C ∈ containers, I ⊆ C
-
 /-- A container family indexed by fingerprints. The container of an independent set depends only
 on its fingerprint. -/
 structure ContainerFingerprintFamily (H : Hypergraph α) extends FingerprintCollection H where
@@ -73,33 +62,7 @@ structure ContainerFingerprintFamily (H : Hypergraph α) extends FingerprintColl
   /-- An independent set lies in the container assigned to its fingerprint. -/
   subset_container : ∀ I, H.IsIndep I → I ⊆ container (fingerprint I)
 
-namespace FingerprintCollection
-
-/-- On a finite vertex set, there are finitely many fingerprints. -/
-lemma finite (F : FingerprintCollection H) (hV : V(H).Finite) : F.fingerprints.Finite :=
-  hV.finite_subsets.subset F.fingerprint_subset_vertexSet
-
-end FingerprintCollection
-
-namespace ContainerFamily
-
-/-- On a finite vertex set, there are finitely many containers. -/
-lemma finite (F : ContainerFamily H) (hV : V(H).Finite) : F.containers.Finite :=
-  hV.finite_subsets.subset F.container_subset_vertexSet
-
-end ContainerFamily
-
 namespace ContainerFingerprintFamily
-
-/-- Forget the fingerprints and keep the image of the container map. -/
-def toContainerFamily (F : ContainerFingerprintFamily H) : ContainerFamily H where
-  containers := F.container '' F.fingerprints
-  container_subset_vertexSet := by
-    rintro C ⟨S, hS, rfl⟩
-    exact F.container_subset_vertexSet S hS
-  exists_container I hI :=
-    ⟨F.container (F.fingerprint I), ⟨F.fingerprint I, F.fingerprint_mem I hI, rfl⟩,
-      F.subset_container I hI⟩
 
 /-- The chosen fingerprint and container sandwich each independent set. -/
 lemma sandwich (F : ContainerFingerprintFamily H) (hI : H.IsIndep I) :

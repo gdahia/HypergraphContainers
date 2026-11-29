@@ -12,7 +12,6 @@ public import HypergraphContainers.Hypergraph.RandomSet
 public import HypergraphContainers.Hypergraph.Weight
 public import HypergraphContainers.Interpolating
 public import HypergraphContainers.Interpolating.Algorithm
-public import HypergraphContainers.Packaged
 public import HypergraphContainers.Probability.Distributions.SetBernoulli
 public import HypergraphContainers.Probability.Distributions.SetBernoulli.Harris
 public import HypergraphContainers.Sprinkle.Cover
