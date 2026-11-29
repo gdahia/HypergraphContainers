@@ -5,11 +5,11 @@ Authors: Gabriel Dahia
 -/
 module
 
+public import HypergraphContainers.Hypergraph.Basic
 public import Mathlib.Probability.Distributions.SetBernoulli
-public import ExpectationThresholds.Hypergraph.Basic
-import ExpectationThresholds.Hypergraph.RandomSet
-import Math.Analysis.Convex.SpecificFunctions.Basic
-import Math.Probability.Distributions.SetBernoulli
+import HypergraphContainers.Analysis.Convex.SpecificFunctions.Basic
+import HypergraphContainers.Hypergraph.RandomSet
+import HypergraphContainers.Probability.Distributions.SetBernoulli
 
 /-!
 # The interpolating container algorithm of Campos and Samotij

@@ -6,8 +6,8 @@ Authors: Gabriel Dahia
 module
 
 public import HypergraphContainers.Container.Basic
+public import HypergraphContainers.Hypergraph.Degree
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import ExpectationThresholds.Hypergraph.Degree
 import HypergraphContainers.Cover
 
 /-!

@@ -5,8 +5,8 @@ Authors: Gabriel Dahia
 -/
 module
 
+public import HypergraphContainers.Hypergraph.Weight
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import ExpectationThresholds.Hypergraph.Weight
 import HypergraphContainers.Interpolating.Algorithm
 import HypergraphContainers.Sprinkle.Iterate
 import Mathlib.Analysis.Complex.ExponentialBounds

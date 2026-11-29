@@ -7,12 +7,12 @@ module
 
 public import HypergraphContainers.Container.Basic
 public import Mathlib.Probability.Distributions.SetBernoulli
+import HypergraphContainers.Hypergraph.Degree
 import HypergraphContainers.Interpolating
 import HypergraphContainers.Interpolating.Algorithm
+import HypergraphContainers.Probability.Distributions.SetBernoulli
+import HypergraphContainers.Probability.Distributions.SetBernoulli.Harris
 import Mathlib.Analysis.Complex.ExponentialBounds
-import ExpectationThresholds.Hypergraph.Degree
-import Math.Probability.Distributions.SetBernoulli
-import Math.Probability.Distributions.SetBernoulli.Harris
 
 /-!
 # The cover container lemma from the interpolating one

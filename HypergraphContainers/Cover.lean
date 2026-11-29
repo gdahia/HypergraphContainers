@@ -7,9 +7,9 @@ module
 
 public import HypergraphContainers.Container.Basic
 public import Mathlib.Probability.Distributions.SetBernoulli
+import HypergraphContainers.Probability.Distributions.SetBernoulli
 import HypergraphContainers.Sprinkle.Cover
 import HypergraphContainers.Sprinkle.Switch
-import Math.Probability.Distributions.SetBernoulli
 
 /-!
 # The cover hypergraph container lemma with logarithmic dependence on the uniformity

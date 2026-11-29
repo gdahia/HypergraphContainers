@@ -5,10 +5,10 @@ Authors: Gabriel Dahia
 -/
 module
 
+public import HypergraphContainers.Hypergraph.Fragment
+public import HypergraphContainers.Hypergraph.Weight
 public import Mathlib.Probability.Distributions.SetBernoulli
-public import ExpectationThresholds.Hypergraph.Fragment
-public import ExpectationThresholds.Hypergraph.Weight
-import Math.Probability.Distributions.SetBernoulli
+import HypergraphContainers.Probability.Distributions.SetBernoulli
 
 /-!
 # The switching estimate

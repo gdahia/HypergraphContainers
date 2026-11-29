@@ -5,7 +5,7 @@ Authors: Gabriel Dahia
 -/
 module
 
-public import ExpectationThresholds.Hypergraph.Weight
+public import HypergraphContainers.Hypergraph.Weight
 
 /-!
 # Images of hypergraphs under injective maps

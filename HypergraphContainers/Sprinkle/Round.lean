@@ -6,9 +6,9 @@ Authors: Gabriel Dahia
 module
 
 public import HypergraphContainers.Sprinkle.Switch
+import HypergraphContainers.Hypergraph.RandomSet
+import HypergraphContainers.Probability.Distributions.SetBernoulli
 import HypergraphContainers.Sprinkle.Entropy
-import ExpectationThresholds.Hypergraph.RandomSet
-import Math.Probability.Distributions.SetBernoulli
 
 /-!
 # One round of sprinkling

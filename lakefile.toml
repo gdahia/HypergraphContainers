@@ -17,17 +17,6 @@ name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.36.0"
 
-# The shared hypergraph library: independent sets, covers, weights, degrees, minimal fragments and
-# the independence of `p`-random sets of vertices.
-[[require]]
-name = "ExpectationThresholds"
-path = "../ExpectationThresholds"
-
-# The author's shared infrastructure, including the lemmas on `p`-random sets.
-[[require]]
-name = "Math"
-path = "../Math"
-
 # The proof development; `Solution.lean` imports it.
 [[lean_lib]]
 name = "HypergraphContainers"

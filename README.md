@@ -77,17 +77,19 @@ with independence, covers, weights and probabilities written out.
 
 | Files in `HypergraphContainers/` | Contents |
 | --- | --- |
-| `Container/Basic.lean` | Fingerprints and containers, and their transfer along injective maps |
+| `Analysis/Convex/SpecificFunctions/Basic.lean` | A comparison of powers of $1 - p$ and $1 - \delta$ from Bernoulli's inequality |
+| `MeasureTheory/`, `Probability/` | The $p$-random subset of a set: independence, explicit sums, conditioning and Harris' inequality |
+| `Hypergraph/Basic.lean`, `Hypergraph/Weight.lean`, `Hypergraph/Degree.lean`, `Hypergraph/Fragment.lean` | Independent sets, covers, induced subhypergraphs, weights, degrees and minimal fragments |
+| `Hypergraph/RandomSet.lean` | The probability that the $p$-random subset of the vertices is independent |
 | `Hypergraph/Image.lean` | Images of hypergraphs under injective maps, and the hypergraph on the subtype of vertices |
+| `Container/Basic.lean` | Fingerprints and containers, and their transfer along injective maps |
 | `Interpolating/Algorithm.lean`, `Interpolating.lean` | Theorem 1 |
 | `CoverFromInterpolating.lean` | Theorem 2 |
 | `Sprinkle/`, `Cover.lean` | Theorems 3 and 4 |
 | `Packaged.lean` | The packaged container theorem, derived from Theorem 3 |
 
-Independent sets, covers, induced subhypergraphs, weights, degrees and minimal fragments come from
-the hypergraph library of [Expectation thresholds](https://github.com/gdahia/ExpectationThresholds),
-a dependency of this project. The internal results are stated for hypergraphs on a countable type
-and transferred to arbitrary types through the hypergraph on the subtype of vertices.
+The project depends on Mathlib alone. The internal results are stated for hypergraphs on a countable
+type and transferred to arbitrary types through the hypergraph on the subtype of vertices.
 
 [formalization.yaml](formalization.yaml) records the sources, the differences from them, the scope,
 and the use of AI coding agents.

@@ -5,11 +5,11 @@ Authors: Gabriel Dahia
 -/
 module
 
+public import HypergraphContainers.Hypergraph.Basic
 public import Mathlib.Probability.Distributions.SetBernoulli
-public import ExpectationThresholds.Hypergraph.Basic
+import HypergraphContainers.Hypergraph.RandomSet
+import HypergraphContainers.Probability.Distributions.SetBernoulli
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
-import ExpectationThresholds.Hypergraph.RandomSet
-import Math.Probability.Distributions.SetBernoulli
 
 /-!
 # The density of a decreasing family bounds its probability from below
