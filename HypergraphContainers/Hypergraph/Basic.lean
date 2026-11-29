@@ -141,6 +141,13 @@ lemma mem_edgeSet_restrict : e ∈ E(H.restrict F) ↔ e ∈ E(H) ∧ e ∈ F :=
 def IsUniform (H : Hypergraph α) (r : ℕ) : Prop :=
   ∀ e ∈ E(H), e.ncard = r
 
+/-- A hypergraph is `r`-bounded if each of its edges has at most `r` vertices. -/
+def IsBounded (H : Hypergraph α) (r : ℕ) : Prop :=
+  ∀ e ∈ E(H), e.ncard ≤ r
+
+lemma IsUniform.isBounded {r : ℕ} (hH : H.IsUniform r) : H.IsBounded r :=
+  fun e he ↦ (hH e he).le
+
 /-! ### Removing a set of vertices -/
 
 /-- The hypergraph `∂*_W H` obtained from `H` by removing the vertices of `W` from its vertex set

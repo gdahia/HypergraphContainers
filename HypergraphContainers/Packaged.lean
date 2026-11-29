@@ -214,12 +214,12 @@ private lemma no_balanced_subhypergraph_of_cover {α : Type*} {H G : Hypergraph 
 
 /-- **The traditional (packaged) hypergraph container theorem.**
 
-Let `H` be an `r`-uniform hypergraph with a finite vertex set `V`, and let `0 < q` and `2 < τ`
-with `qτ < 1`. There are a family `𝒮 ⊆ 2^V` of fingerprints and maps `g : ℐ(H) → 𝒮` and
-`f : 𝒮 → 2^V` such that:
+Let `H` be an `r`-uniform hypergraph with a finite vertex set `V`, with `r ≥ 2` and `|V| ≥ 2`, and
+let `0 < q` and `2 < τ` with `qτ < 1`. There are a family `𝒮 ⊆ 2^V` of fingerprints and maps
+`g : ℐ(H) → 𝒮` and `f : 𝒮 → 2^V` such that:
 
 * `g I ⊆ I ⊆ f (g I)` for every independent set `I` of `H`;
-* every `S ∈ 𝒮` has at most `5000 τ q (1 + log |V|)(1 + log r) |V|` elements;
+* every `S ∈ 𝒮` has at most `13000 τ q (log |V|)(log r) |V|` elements;
 * for every `S ∈ 𝒮`, writing `C = f S`, there is no subhypergraph `Hₛ ⊆ H[C]` with
   `Δ_1(Hₛ) < τ e(Hₛ)/|C|` and `Δ_ℓ(Hₛ) < q^(ℓ-1) e(Hₛ)/|C|` for all `ℓ ∈ {2, …, r}`.
 
@@ -239,28 +239,28 @@ The condition on `Δ_1` cannot be dropped, and is vacuous for `τ ≤ r`: the de
 less than twice its average degree and gives fingerprints of size `O(r q (log|V|)(log r)|V|)`,
 against the `8r²p|V|` of the paper's Theorem D. -/
 theorem exists_containers_packaged {α : Type*} {H : Hypergraph α}
-    (hV : V(H).Finite) {r : ℕ} (hH : H.IsUniform r) {q τ : ℝ}
+    (hV : 2 ≤ V(H).ncard) {r : ℕ} (hr : 2 ≤ r) (hH : H.IsUniform r) {q τ : ℝ}
     (hq₀ : 0 < q) (hτ : 2 < τ) (hqτ : q * τ < 1) :
     ∃ F : ContainerFingerprintFamily H, ∀ S ∈ F.fingerprints,
-      (S.ncard : ℝ) ≤
-        5000 * τ * q * (1 + Real.log V(H).ncard) * (1 + Real.log r) * V(H).ncard ∧
+      (S.ncard : ℝ) ≤ 13000 * τ * q * Real.log V(H).ncard * Real.log r * V(H).ncard ∧
       ¬ ∃ Hₛ : Hypergraph α, V(Hₛ) = F.container S ∧
         E(Hₛ) ⊆ E(H.induce (F.container S)) ∧
         (Hₛ.maxDegree 1 : ℝ) < τ * E(Hₛ).ncard / (F.container S).ncard ∧
         ∀ ℓ, 2 ≤ ℓ → ℓ ≤ r →
           (Hₛ.maxDegree ℓ : ℝ) < q ^ (ℓ - 1) * E(Hₛ).ncard / (F.container S).ncard := by
   have hτ₀ : (0 : ℝ) < τ := by linarith
-  obtain ⟨F, hrest⟩ := exists_containers_cover hV hH hq₀
+  obtain ⟨F, hrest⟩ := exists_containers_cover hV hr hH.isBounded hq₀
     (δ := 1 / τ) (by rw [lt_div_iff₀ hτ₀]; exact hqτ)
     (by rw [div_lt_div_iff_of_pos_left one_pos hτ₀ two_pos]; exact hτ)
   refine ⟨F, fun S hS ↦ ?_⟩
   obtain ⟨hcard, G, hGV, hGne, hGcov, hGwt⟩ := hrest S hS
   refine ⟨?_, no_balanced_subhypergraph_of_cover
-    (hV.subset (F.container_subset_vertexSet S hS)) hH hq₀ (by linarith)
+    ((Set.finite_of_ncard_pos (by omega)).subset (F.container_subset_vertexSet S hS)) hH hq₀
+    (by linarith)
     (by rw [div_mul_cancel₀ _ hτ₀.ne']) hGV hGne hGcov hGwt⟩
   calc (S.ncard : ℝ)
-      ≤ 5000 * q * (1 + Real.log V(H).ncard) * (1 + Real.log r) * V(H).ncard / (1 / τ) := hcard
-    _ = 5000 * τ * q * (1 + Real.log V(H).ncard) * (1 + Real.log r) * V(H).ncard := by
+      ≤ 13000 * q * Real.log V(H).ncard * Real.log r * V(H).ncard / (1 / τ) := hcard
+    _ = 13000 * τ * q * Real.log V(H).ncard * Real.log r * V(H).ncard := by
         field_simp
 
 end Hypergraph

@@ -30,8 +30,8 @@ the way is the cover.
 
 ## Main statements
 
-* `HypergraphContainers.Sprinkle.roundCount_le`: the number of rounds is
-  `O((1 + log n) * (1 + log r))`.
+* `HypergraphContainers.Sprinkle.roundCount_le_mul_log`: for `n, r ≥ 2`, the number of rounds is
+  at most `20 * log n * log r`.
 * `HypergraphContainers.Sprinkle.exists_fingerprints_containers_cover`: the container lemma, with
   the number of rounds made explicit.
 -/
@@ -53,37 +53,37 @@ noncomputable def roundCount (n r : ℕ) : ℕ :=
 
 lemma one_le_roundCount (n r : ℕ) : 1 ≤ roundCount n r := Nat.le_add_left _ _
 
-lemma log_succ_le (n : ℕ) : Real.log (n + 1) ≤ 1 + Real.log n := by
-  obtain rfl | hn := Nat.eq_zero_or_pos n
-  · simp
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  grw [Real.log_le_log (by positivity) (by linarith : (n : ℝ) + 1 ≤ 2 * n),
-    Real.log_mul (by norm_num) (by positivity), Real.log_two_lt_d9]
-  norm_num
+lemma log_succ_le_two_mul_log {n : ℕ} (hn : 2 ≤ n) : Real.log (n + 1) ≤ 2 * Real.log n := by
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  rw [← Real.log_rpow (by linarith)]
+  exact Real.log_le_log (by positivity) (by norm_num; nlinarith)
 
-lemma one_le_one_add_log (n : ℕ) : 1 ≤ 1 + Real.log n := by
-  simpa using Real.log_natCast_nonneg n
-
-/-- The binary logarithm of `n + 1` is at most twice its natural logarithm. -/
-private lemma natLog_le_two_mul_log (n : ℕ) : (Nat.log 2 (n + 1) : ℝ) ≤ 2 * Real.log (n + 1) := by
-  have hpow : (2 : ℝ) ^ Nat.log 2 (n + 1) ≤ n + 1 := by
-    exact_mod_cast Nat.pow_log_le_self 2 (by omega : n + 1 ≠ 0)
-  have hlog := Real.log_le_log (by positivity) hpow
-  rw [Real.log_pow] at hlog
-  nlinarith [Real.log_two_gt_d9, (Nat.cast_nonneg _ : (0 : ℝ) ≤ Nat.log 2 (n + 1))]
-
-/-- **The number of rounds is `O((1 + log n) * (1 + log r))`.** -/
-lemma roundCount_le (n r : ℕ) : roundCount n r ≤ 7 * (1 + Real.log n) * (1 + Real.log r) := by
-  have hA := one_le_one_add_log n
-  have hB := one_le_one_add_log r
-  have hlogr : 0 ≤ Real.log (r + 1) := Real.log_nonneg (by simp)
-  have hL : ((Nat.log 2 (n + 1) + 3 : ℕ) : ℝ) ≤ 5 * (1 + Real.log n) := by
-    push_cast
-    linarith [natLog_le_two_mul_log n, log_succ_le n]
+/-- **The number of rounds is `O(log n * log r)`.** -/
+lemma roundCount_le_mul_log {n r : ℕ} (hn : 2 ≤ n) (hr : 2 ≤ r) :
+    roundCount n r ≤ 20 * Real.log n * Real.log r := by
+  have hl2 := Real.log_two_gt_d9
+  have ha : Real.log 2 ≤ Real.log n := Real.log_le_log (by norm_num) (by exact_mod_cast hn)
+  have hb : Real.log 2 ≤ Real.log r := Real.log_le_log (by norm_num) (by exact_mod_cast hr)
+  have hk : (Nat.log 2 (n + 1) : ℝ) * Real.log 2 ≤ Real.log (n + 1) := by
+    have hpow : (2 : ℝ) ^ Nat.log 2 (n + 1) ≤ n + 1 := by
+      exact_mod_cast Nat.pow_log_le_self 2 (by omega : n + 1 ≠ 0)
+    simpa [Real.log_pow] using Real.log_le_log (by positivity) hpow
   have hceil := Nat.ceil_lt_add_one
-    (mul_nonneg (Nat.cast_nonneg (Nat.log 2 (n + 1) + 3)) hlogr)
-  rw [roundCount, Nat.cast_add, Nat.cast_one]
-  nlinarith [mul_le_mul hL (log_succ_le r) hlogr (by positivity)]
+    (mul_nonneg (Nat.cast_nonneg (Nat.log 2 (n + 1) + 3)) (Real.log_nonneg (by simp) :
+      0 ≤ Real.log (r + 1)))
+  have hk₀ : (0 : ℝ) ≤ Nat.log 2 (n + 1) := Nat.cast_nonneg _
+  have key : Real.log 2 * (roundCount n r : ℝ) ≤ Real.log 2 * (20 * Real.log n * Real.log r) := by
+    rw [roundCount, Nat.cast_add, Nat.cast_one]
+    push_cast at hceil ⊢
+    nlinarith [mul_le_mul_of_nonneg_left (log_succ_le_two_mul_log hr)
+        (by linarith : (0 : ℝ) ≤ Nat.log 2 (n + 1) + 3),
+      mul_le_mul_of_nonneg_left (hk.trans (log_succ_le_two_mul_log hn))
+        (by linarith : (0 : ℝ) ≤ 2 * Real.log r),
+      mul_le_mul_of_nonneg_left ha (by linarith : (0 : ℝ) ≤ Real.log r),
+      mul_le_mul ha hb (by linarith) (by linarith),
+      mul_nonneg (mul_nonneg (by linarith : (0 : ℝ) ≤ Real.log n)
+        (by linarith : (0 : ℝ) ≤ Real.log r)) (by linarith : (0 : ℝ) ≤ 15 * Real.log 2 - 10)]
+  exact le_of_mul_le_mul_left key (by linarith)
 
 variable [Countable α]
 

@@ -43,7 +43,7 @@ the hypergraph `H.comap (↑)` on the subtype `V(H)`.
   conclusion of Theorem E.
 * `Hypergraph.exists_containers_cover_two_le`: Theorem A.
 * `Hypergraph.exists_fingerprints_containers_cover_two_le`: Theorem A, stated with Mathlib's
-  `Hypergraph` API alone.
+  `Hypergraph` API and independent sets alone.
 -/
 
 public section
@@ -569,19 +569,20 @@ theorem exists_containers_cover_two_le {α : Type*} {H : Hypergraph α} (hV : V(
           (∀ e ∈ E(G), 2 ≤ e.ncard) ∧ G.Covers ((H.comap (↑)).induce C) ∧
             G.weight p ≤ p * C.ncard).1 ⟨F, hF⟩))
 
-/-- `Hypergraph.exists_containers_cover_two_le`, stated with Mathlib's `Hypergraph` API alone. -/
+/-- `Hypergraph.exists_containers_cover_two_le`, stated with Mathlib's `Hypergraph` API and
+independent sets alone. -/
 theorem exists_fingerprints_containers_cover_two_le {α : Type*} {H : Hypergraph α}
     (hV : V(H).Finite) {s : ℕ} (hH : ∀ e ∈ E(H), e.ncard = s) {p : ℝ} (hp₀ : 0 < p)
     (hp : p ≤ 1 / (8 * s ^ 2)) :
     ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
-      (∀ I ⊆ V(H), (∀ e ∈ E(H), ¬ e ⊆ I) → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
+      (∀ I ∈ H.indepSets, g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
       ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧ S.ncard ≤ 8 * s ^ 2 * p * V(H).ncard ∧
         ∃ G : Hypergraph α, V(G) = f S ∧ (∀ e ∈ E(G), 2 ≤ e.ncard) ∧
           (∀ e ∈ E(H), e ⊆ f S → ∃ e' ∈ E(G), e' ⊆ e) ∧
           ∑ᶠ e ∈ E(G), p ^ e.ncard ≤ p * (f S).ncard := by
   obtain ⟨F, hF⟩ := exists_containers_cover_two_le hV hH hp₀ hp
-  refine ⟨F.fingerprints, F.fingerprint, F.container, fun I hIV hI ↦
-    ⟨F.fingerprint_mem I ⟨hIV, hI⟩, F.sandwich ⟨hIV, hI⟩⟩, fun S hS ↦ ?_⟩
+  refine ⟨F.fingerprints, F.fingerprint, F.container, fun I hI ↦
+    ⟨F.fingerprint_mem I hI, F.sandwich hI⟩, fun S hS ↦ ?_⟩
   obtain ⟨hcard, G, hGV, hG2, hGcov, hGwt⟩ := hF S hS
   exact ⟨F.fingerprint_subset_vertexSet S hS, F.container_subset_vertexSet S hS, hcard, G, hGV,
     hG2, fun e he hsub ↦ hGcov e ⟨he, hsub⟩, hGwt⟩

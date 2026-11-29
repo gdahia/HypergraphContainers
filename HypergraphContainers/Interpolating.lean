@@ -29,7 +29,7 @@ applied to the hypergraph `H.comap (↑)` on the subtype `V(H)`.
 
 * `Hypergraph.exists_containers_interpolating`: Theorem E for a hypergraph on a countable type.
 * `Hypergraph.exists_fingerprints_containers_interpolating`: Theorem E for a hypergraph on any type,
-  stated with Mathlib's `Hypergraph` API alone.
+  stated with Mathlib's `Hypergraph` API and independent sets alone.
 -/
 
 public section
@@ -89,27 +89,25 @@ private lemma le_div_finsum_image [Countable β] {G : Hypergraph β} {φ : β �
       (one_sub_pow_le_setBernoulli_real_indepSets hV hG p))]
   exact h L hL
 
-/-- **The interpolating container lemma** (Theorem E), stated with Mathlib's `Hypergraph` API
-alone. Let `H` be a hypergraph with a finite vertex set and let `0 < p ≤ δ < 1`. There are a family
-`𝒮` of fingerprints and maps `g` and `f` such that `g I ∈ 𝒮` and `g I ⊆ I ⊆ f (g I)` for every
-independent set `I`, and such that every `S ∈ 𝒮` satisfies `δ * #S ≤ p * #V(H)` and the following.
-Writing `C = f S`, there is a hypergraph `G` on `C \ S`, all of whose edges have at least two
-vertices, that covers `H[C]`, and for every independent set `L` of `G` the `p`-random subset of
-`C \ S` contains `L` with conditional probability at least `(1 - δ) ^ #L * p ^ #L`, given that it is
-independent in `G`. -/
+/-- **The interpolating container lemma** (Theorem E), stated with Mathlib's `Hypergraph` API and
+independent sets alone. Let `H` be a hypergraph with a finite vertex set and let `0 < p ≤ δ < 1`.
+There are a family `𝒮` of fingerprints and maps `g` and `f` such that `g I ∈ 𝒮` and
+`g I ⊆ I ⊆ f (g I)` for every independent set `I`, and such that every `S ∈ 𝒮` satisfies
+`δ * #S ≤ p * #V(H)` and the following. Writing `C = f S`, there is a hypergraph `G` on `C \ S`,
+all of whose edges have at least two vertices, that covers `H[C]`, and for every independent set
+`L` of `G` the `p`-random subset of `C \ S` contains `L` with conditional probability at least
+`(1 - δ) ^ #L * p ^ #L`, given that it is independent in `G`. -/
 theorem exists_fingerprints_containers_interpolating {H : Hypergraph α}
     (hV : V(H).Finite) {p δ : ℝ} (hp₀ : 0 < p) (hpδ : p ≤ δ) (hδ : δ < 1) :
     ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
-      (∀ I ⊆ V(H), (∀ e ∈ E(H), ¬ e ⊆ I) → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
+      (∀ I ∈ H.indepSets, g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
       ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧ δ * S.ncard ≤ p * V(H).ncard ∧
         ∃ G : Hypergraph α, V(G) = f S \ S ∧ (∀ e ∈ E(G), 2 ≤ e.ncard) ∧
           (∀ e ∈ E(H), e ⊆ f S → ∃ e' ∈ E(G), e' ⊆ e) ∧
-          ∀ L ⊆ V(G), (∀ e ∈ E(G), ¬ e ⊆ L) →
+          ∀ L ∈ G.indepSets,
             (1 - δ) ^ L.ncard * p ^ L.ncard ≤
-              (∑ᶠ J ∈ {J | J ⊆ V(G) ∧ (∀ e ∈ E(G), ¬ e ⊆ J) ∧ L ⊆ J},
-                p ^ J.ncard * (1 - p) ^ (V(G) \ J).ncard) /
-              ∑ᶠ J ∈ {J | J ⊆ V(G) ∧ ∀ e ∈ E(G), ¬ e ⊆ J},
-                p ^ J.ncard * (1 - p) ^ (V(G) \ J).ncard := by
+              (∑ᶠ J ∈ {J ∈ G.indepSets | L ⊆ J}, p ^ J.ncard * (1 - p) ^ (V(G) \ J).ncard) /
+                ∑ᶠ J ∈ G.indepSets, p ^ J.ncard * (1 - p) ^ (V(G) \ J).ncard := by
   have := hV.to_subtype
   set H' := H.comap ((↑) : V(H) → α)
   have hH : H'.image (↑) = H := image_comap_val H
@@ -130,10 +128,10 @@ theorem exists_fingerprints_containers_interpolating {H : Hypergraph α}
       (p := ⟨p, hp₀.le, hp₁.le⟩) hp₀ hpδ hδ)
   · obtain ⟨𝒮, g, f, hg, hf⟩ := key
     rw [hH] at hg hf
-    refine ⟨𝒮, g, f, fun I hIV hI ↦ hg I ⟨hIV, hI⟩, fun S hS ↦ ?_⟩
+    refine ⟨𝒮, g, f, hg, fun S hS ↦ ?_⟩
     obtain ⟨hSV, hfV, hcard, G, hGV, hG2, hGcov, hGprob⟩ := hf S hS
-    refine ⟨hSV, hfV, hcard, G, hGV, hG2, hGcov, fun L hLV hL ↦ ?_⟩
-    simpa [IsIndep, and_assoc] using hGprob L ⟨hLV, hL⟩
+    refine ⟨hSV, hfV, hcard, G, hGV, hG2, hGcov, fun L hL ↦ ?_⟩
+    simpa using hGprob L hL
   · intro S C _ _ ⟨hcard, G, hGV, hG2, hGcov, hGprob⟩
     have hVH : V(H).ncard = V(H').ncard := by
       rw [← congrArg (V(·).ncard) hH, Hypergraph.image_vertexSet,

@@ -4,17 +4,12 @@ version: "v0.4"
 project:
   name: "Hypergraph container lemmas"
   description: >-
-    Lean 4 formalization of Theorems A and E of "Towards an optimal hypergraph container lemma" by
-    Marcelo Campos and Wojciech Samotij (Combinatorica 46, article 24, 2026), and of the two
-    theorems of "A hypergraph container lemma with logarithmic dependence on the uniformity" by
-    Marcelo Campos and Xinbu Cheng, a note that is not publicly available. The independent sets of
-    a hypergraph are described by small fingerprints and containers. Theorem E gives each container
-    a cover whose independent sets are likely to lie in a random subset conditioned on being
-    independent. Theorem A gives r-uniform hypergraphs fingerprints of size at most 8r^2p|V| and
-    covers of small p-weight by edges with at least two vertices. The note replaces the factor r^2
-    by a factor of order (log |V|)(log r), with covers that may contain singletons, and deduces that
-    a hypergraph without a light cover is exponentially unlikely to be independent in a random
-    subset of its vertices.
+    Lean 4 formalization of the two theorems of "A hypergraph container lemma with logarithmic
+    dependence on the uniformity" by Marcelo Campos and Xinbu Cheng, a note that is not publicly
+    available. The independent sets of an r-bounded hypergraph are described by fingerprints of
+    size of order q(log |V|)(log r)|V|/δ and containers, each of which has a cover by nonempty sets
+    of q-weight at most δq times its size. As a consequence, a hypergraph without a light cover is
+    exponentially unlikely to be independent in a random subset of its vertices.
   authors:
     - "Gabriel Dahia"
   license: "Apache-2.0"
@@ -26,20 +21,6 @@ classification:
   msc2020: ["05C65", "05C69", "05D40"]
 
 sources:
-  - title: "Towards an optimal hypergraph container lemma"
-    authors:
-      - "Marcelo Campos"
-      - "Wojciech Samotij"
-    id: "doi:10.1007/s00493-026-00214-1"
-    type: "paper"
-    location: "Theorem A, Theorem E and Section 5.3"
-    relationship: "formalizes"
-    note: >-
-      The project proves Theorems A and E. Theorem A is derived from Theorem E by the second-moment
-      argument of Section 5.3. The preprint is arXiv:2408.06617. See fidelity.divergences for the
-      differences from the paper.
-    license: "unknown"
-    author_endorsement: "not-contacted"
   - title: "A hypergraph container lemma with logarithmic dependence on the uniformity"
     authors:
       - "Marcelo Campos"
@@ -53,6 +34,19 @@ sources:
       versions of Theorems 1.1 and 1.2 with different hypotheses and larger constants, listed in
       fidelity.divergences. Add an identifier to this entry once the note is available.
     license: "unknown"
+  - title: "Towards an optimal hypergraph container lemma"
+    authors:
+      - "Marcelo Campos"
+      - "Wojciech Samotij"
+    id: "doi:10.1007/s00493-026-00214-1"
+    type: "paper"
+    location: "Theorem E"
+    relationship: "background"
+    note: >-
+      The proof of the note builds on the interpolating container lemma, Theorem E of this paper.
+      The preprint is arXiv:2408.06617.
+    license: "unknown"
+    author_endorsement: "not-contacted"
 
 related_formalizations:
   - id: "https://github.com/leanprover-community/mathlib4"
@@ -63,10 +57,9 @@ related_formalizations:
 
 status:
   scope: >-
-    The project proves Theorems A and E of Campos and Samotij and versions of Theorems 1.1 and 1.2
-    of the note of Campos and Cheng. The other theorems of Campos and Samotij are not formalized
-    here. The sorry counts below refer to the library and HypergraphContainersPalomar/Solution.lean;
-    HypergraphContainersPalomar/Challenge.lean has one placeholder for each of its four statements.
+    The project proves versions of Theorems 1.1 and 1.2 of the note of Campos and Cheng. The sorry
+    counts below refer to the library and HypergraphContainersPalomar/Solution.lean;
+    HypergraphContainersPalomar/Challenge.lean has one placeholder for each of its two statements.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -97,7 +90,17 @@ automation:
         like Mathlib so that they can be upstreamed, and to make the projects require it, with
         follow-ups to name the package MiscGD and then Math. A seventh instruction asked the agent
         to make the project depend on Mathlib alone, by copying into it the modules it used from
-        the Kahn–Kalai formalization and from Math.
+        the Kahn–Kalai formalization and from Math. An eighth instruction asked for definitions of
+        independent sets and of the family of independent sets in Challenge.lean, and a ninth to
+        keep only the two theorems of Campos and Cheng in Challenge.lean and Solution.lean, to
+        quantify over the family of independent sets, and to write hypergraphs with calligraphic
+        letters. A tenth instruction asked for definitions of the q-weight, of covers and of induced
+        subhypergraphs in Challenge.lean, and an eleventh to assume r ≥ 2 and at least two vertices,
+        in the statements and in the library, so that the logarithms need no added 1. A twelfth
+        instruction asked for r-bounded rather than r-uniform hypergraphs, with a definition in
+        Challenge.lean, for a single hypothesis giving the finiteness and the size of the vertex
+        set, and for maps g and f with the domains and codomains of the paper, followed by a request
+        to state the condition 𝒮 ⊆ 2^V in the declaration of 𝒮.
   spend_usd: "not tracked"
   notes: >-
     Claude Opus 5 planned the formalization and served as the primary implementation agent; Claude
@@ -115,31 +118,45 @@ automation:
     the hypergraph library and the lemmas on p-random sets into the project under paths modeled on
     those of Mathlib, removed the two dependencies, and again left Challenge.lean and Solution.lean
     unchanged. It then deleted the copied declarations that the project does not use and made
-    private those used only in their own file. Every proof is checked by Lean.
+    private those used only in their own file. At the maintainer's request, the agent then added
+    to Challenge.lean the definitions Hypergraph.IsIndep and Hypergraph.indepSets, with the bodies
+    of the library definitions of the same names, and restated the four theorems and the library
+    theorems that Solution.lean cites with them. It then reduced Challenge.lean, Solution.lean,
+    comparator.json, the README and this file to the two theorems of the note, made the note the
+    main source, and renamed the hypergraphs of the statements ℋ and 𝒢. It then added the
+    definitions Hypergraph.weight, Hypergraph.Covers and Hypergraph.induce to Challenge.lean, again
+    as the library definitions of the same names, and wrote the weights and covers in the
+    statements with them. It then bounded the number of sprinkling rounds by 20 log n log r for
+    n, r ≥ 2, which replaced the factors 1 + log in the two theorems and in the packaged container
+    theorem, with the constants 13000 and 52000. Last, it added the definition Hypergraph.IsBounded
+    to the library and to Challenge.lean, stated the two theorems for r-bounded hypergraphs with the
+    single hypothesis 2 ≤ V(ℋ).ncard, and gave the maps g and f the types ℋ.indepSets → 𝒮 and
+    𝒮 → 𝒫 V(ℋ), with 𝒮 introduced as ∃ 𝒮 ⊆ 𝒫 V(ℋ). Every proof is checked by Lean.
 
 fidelity:
   divergences: >-
-    In all four statements, a hypergraph is a Mathlib Hypergraph with a finite vertex set, the
-    family of fingerprints is a Set (Set α), and the maps g and f are total functions on Set α
-    whose restrictions are the maps of the sources. The statements also record that fingerprints
-    and containers are subsets of the vertex set. Independence, covers and weights are written out
-    in each statement. Probabilities are finite sums over subsets rather than measures, and a
-    conditional probability is a quotient of two such sums.
+    In both statements, a hypergraph is a Mathlib Hypergraph, and the hypothesis 2 ≤ V(ℋ).ncard
+    states that its vertex set is finite with at least two vertices, since Set.ncard is 0 on
+    infinite sets. A hypergraph is r-bounded, Hypergraph.IsBounded, if each edge has at most r
+    vertices. A set is independent, Hypergraph.IsIndep, if it is a set of vertices containing no
+    edge, and
+    Hypergraph.indepSets is the family of independent sets. The q-weight, Hypergraph.weight, is the
+    finite sum of q^|e| over the edges e, and 𝒢 covers ℋ, Hypergraph.Covers, if every edge of ℋ
+    contains an edge of 𝒢. The subhypergraph ℋ[C] induced by C, Hypergraph.induce, has vertex set
+    C and the edges of ℋ contained in C.
 
-    In Theorem E, the bound |S| ≤ p|V|/δ is stated in the equivalent form δ|S| ≤ p|V|, and
-    ((1 - δ)p)^|L| is written (1 - δ)^|L| p^|L|. The random subset is the p-random subset of C \ S
-    rather than of the container C. No edge of the cover meets S, so the vertices of S cancel from
-    the conditional probability and the two readings agree.
+    In Theorem 1.1, the family of fingerprints is a Set (Set α) contained in 𝒫 V(ℋ), and the maps
+    g : ℐ(ℋ) → 𝒮 and f : 𝒮 → 2^V are functions between the corresponding subtypes. In Theorem 1.2,
+    the probability is a finite sum over subsets rather than a measure.
 
     Theorem 1.1 of the note assumes that every edge has at most r vertices, with r ≥ 1, |V| ≥ 1,
     q > 0 and 0 < δ ≤ 1, and has the constant 300. The Lean statement is weaker in these respects.
-    It assumes that H is r-uniform and that 0 < q < δ < 1/2, and it has the constant 5000. It allows
-    |V| = 0 and r = 0, where Real.log 0 = 0.
+    It assumes that r ≥ 2, |V| ≥ 2 and 0 < q < δ < 1/2, and it has the constant 13000.
 
     Theorem 1.2 of the note assumes r ≥ 1, |V| ≥ 1, q > 0 and 0 < δ ≤ 1/2, and has the constant 600.
-    The Lean statement assumes 0 < q < δ < 1/2 and has the constant 10000. Its covers range over
-    hypergraphs on subsets of V rather than on V, which is the same condition, since adding
-    isolated vertices changes neither the edges nor the weight.
+    The Lean statement assumes r ≥ 2, |V| ≥ 2 and 0 < q < δ < 1/2, and has the constant 52000. Its
+    covers range over hypergraphs on subsets of V rather than on V, which is the same condition,
+    since adding isolated vertices changes neither the edges nor the weight.
 
 review:
   status: "unchecked"
@@ -149,20 +166,6 @@ review:
 alignment:
   namespace: "Hypergraph"
   statements:
-    - source: "Theorem E of Campos and Samotij"
-      lean: "Hypergraph.exists_fingerprints_containers_interpolating'"
-      module: "HypergraphContainersPalomar.Challenge"
-      status: "proved"
-      note: >-
-        Proved as Hypergraph.exists_fingerprints_containers_interpolating in
-        HypergraphContainers.Interpolating.
-    - source: "Theorem A of Campos and Samotij"
-      lean: "Hypergraph.exists_fingerprints_containers_cover_two_le'"
-      module: "HypergraphContainersPalomar.Challenge"
-      status: "proved"
-      note: >-
-        Proved as Hypergraph.exists_fingerprints_containers_cover_two_le in
-        HypergraphContainers.CoverFromInterpolating.
     - source: "Theorem 1.1 of the note of Campos and Cheng"
       lean: "Hypergraph.exists_fingerprints_containers_cover'"
       module: "HypergraphContainersPalomar.Challenge"

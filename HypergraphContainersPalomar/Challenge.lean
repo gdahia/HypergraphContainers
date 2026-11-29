@@ -9,18 +9,16 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Combinatorics.Hypergraph.Basic
 
 /-!
-# Hypergraph container lemmas
+# Hypergraph container lemmas with logarithmic dependence on the uniformity
 
-Theorems E and A of Campos and Samotij, *Towards an optimal hypergraph container lemma*,
-[Combinatorica 46, article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1),
-and the two theorems of Campos and Cheng, *A hypergraph container lemma with logarithmic dependence
-on the uniformity*, a note that is not publicly available.
+The two theorems of Campos and Cheng, *A hypergraph container lemma with logarithmic dependence on
+the uniformity*, a note that is not publicly available.
 
-Hypergraphs are Mathlib's `Hypergraph`, and the notions of the sources are written out in the
-statements. A set `I` is independent in `H` if `I ⊆ V(H)` and `¬ e ⊆ I` for every `e ∈ E(H)`. A
-hypergraph `G` covers `H[C]` if every `e ∈ E(H)` with `e ⊆ C` contains an edge of `G`. The
-`p`-weight of `G` is `∑ᶠ e ∈ E(G), p ^ e.ncard`. The `p`-random subset of a finite set `W` lies in a
-family `𝒜` with probability `∑ᶠ J ∈ 𝒜, p ^ J.ncard * (1 - p) ^ (W \ J).ncard`.
+Hypergraphs are Mathlib's `Hypergraph`. Bounded hypergraphs, independent sets, induced
+subhypergraphs, covers and the `q`-weight are defined below. The hypothesis `2 ≤ V(ℋ).ncard` says
+that `ℋ` has a finite vertex set with at least two vertices, since `Set.ncard` is `0` on infinite
+sets. Probabilities are written out in the statements: the `p`-random subset of a finite set `W`
+lies in a family `𝒜` with probability `∑ᶠ J ∈ 𝒜, p ^ J.ncard * (1 - p) ^ (W \ J).ncard`.
 
 The proofs are in `Solution.lean`.
 -/
@@ -31,80 +29,65 @@ open scoped Hypergraph
 
 namespace Hypergraph
 
-/-- **The interpolating container lemma** (Theorem E of Campos and Samotij). Let `H` be a hypergraph
-with a finite vertex set `V` and let `0 < p ≤ δ < 1`. There are a family `𝒮` of fingerprints and
-maps `g` and `f` such that `g I ∈ 𝒮` and `g I ⊆ I ⊆ f (g I)` for every independent set `I`, and such
-that every `S ∈ 𝒮` satisfies `δ * #S ≤ p * #V` and the following. Writing `C = f S`, there is a
-hypergraph `G` on `C \ S`, all of whose edges have at least two vertices, that covers `H[C]`, and
-for every independent set `L` of `G` the `p`-random subset of `C \ S` contains `L` with conditional
-probability at least `(1 - δ) ^ #L * p ^ #L`, given that it is independent in `G`. -/
-theorem exists_fingerprints_containers_interpolating' {α : Type*} {H : Hypergraph α}
-    (hV : V(H).Finite) {p δ : ℝ} (hp₀ : 0 < p) (hpδ : p ≤ δ) (hδ : δ < 1) :
-    ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
-      (∀ I ⊆ V(H), (∀ e ∈ E(H), ¬ e ⊆ I) → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
-      ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧ δ * S.ncard ≤ p * V(H).ncard ∧
-        ∃ G : Hypergraph α, V(G) = f S \ S ∧ (∀ e ∈ E(G), 2 ≤ e.ncard) ∧
-          (∀ e ∈ E(H), e ⊆ f S → ∃ e' ∈ E(G), e' ⊆ e) ∧
-          ∀ L ⊆ V(G), (∀ e ∈ E(G), ¬ e ⊆ L) →
-            (1 - δ) ^ L.ncard * p ^ L.ncard ≤
-              (∑ᶠ J ∈ {J | J ⊆ V(G) ∧ (∀ e ∈ E(G), ¬ e ⊆ J) ∧ L ⊆ J},
-                p ^ J.ncard * (1 - p) ^ (V(G) \ J).ncard) /
-              ∑ᶠ J ∈ {J | J ⊆ V(G) ∧ ∀ e ∈ E(G), ¬ e ⊆ J},
-                p ^ J.ncard * (1 - p) ^ (V(G) \ J).ncard :=
-  sorry
+/-- A hypergraph is `r`-bounded if each of its edges has at most `r` vertices. -/
+def IsBounded {α : Type*} (ℋ : Hypergraph α) (r : ℕ) : Prop :=
+  ∀ e ∈ E(ℋ), e.ncard ≤ r
 
-/-- **The cover container lemma** (Theorem A of Campos and Samotij). Let `H` be an `s`-uniform
-hypergraph with a finite vertex set `V` and let `0 < p ≤ 1 / (8 * s ^ 2)`. There are a family `𝒮` of
-fingerprints and maps `g` and `f` such that `g I ∈ 𝒮` and `g I ⊆ I ⊆ f (g I)` for every independent
-set `I`, and such that every `S ∈ 𝒮` has at most `8 * s ^ 2 * p * #V` elements and the following.
-Writing `C = f S`, there is a hypergraph `G` on `C`, all of whose edges have at least two vertices,
-that covers `H[C]` and has `p`-weight at most `p * #C`. -/
-theorem exists_fingerprints_containers_cover_two_le' {α : Type*} {H : Hypergraph α}
-    (hV : V(H).Finite) {s : ℕ} (hH : ∀ e ∈ E(H), e.ncard = s) {p : ℝ} (hp₀ : 0 < p)
-    (hp : p ≤ 1 / (8 * s ^ 2)) :
-    ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
-      (∀ I ⊆ V(H), (∀ e ∈ E(H), ¬ e ⊆ I) → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
-      ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧ S.ncard ≤ 8 * s ^ 2 * p * V(H).ncard ∧
-        ∃ G : Hypergraph α, V(G) = f S ∧ (∀ e ∈ E(G), 2 ≤ e.ncard) ∧
-          (∀ e ∈ E(H), e ⊆ f S → ∃ e' ∈ E(G), e' ⊆ e) ∧
-          ∑ᶠ e ∈ E(G), p ^ e.ncard ≤ p * (f S).ncard :=
-  sorry
+/-- A set `I` is independent in `ℋ` if it is a set of vertices of `ℋ` that contains no edge of `ℋ`.
+-/
+def IsIndep {α : Type*} (ℋ : Hypergraph α) (I : Set α) : Prop :=
+  I ⊆ V(ℋ) ∧ ∀ e ∈ E(ℋ), ¬e ⊆ I
+
+/-- The family `ℐ(ℋ)` of independent sets of `ℋ`. -/
+def indepSets {α : Type*} (ℋ : Hypergraph α) : Set (Set α) :=
+  {I | ℋ.IsIndep I}
+
+/-- The subhypergraph `ℋ[C]` of `ℋ` induced by a set `C`: its vertex set is `C` and its edges are
+the edges of `ℋ` contained in `C`. -/
+def induce {α : Type*} (ℋ : Hypergraph α) (C : Set α) : Hypergraph α where
+  vertexSet := C
+  edgeSet := {e ∈ E(ℋ) | e ⊆ C}
+  subset_vertexSet_of_mem_edgeSet' _ he := he.2
+
+/-- A hypergraph `𝒢` covers `ℋ` if every edge of `ℋ` contains an edge of `𝒢`. -/
+def Covers {α : Type*} (𝒢 ℋ : Hypergraph α) : Prop :=
+  ∀ e ∈ E(ℋ), ∃ f ∈ E(𝒢), f ⊆ e
+
+/-- The `q`-weight `w_q(𝒢) = ∑ᶠ e ∈ E(𝒢), q ^ #e` of a hypergraph `𝒢`. -/
+noncomputable def weight {α : Type*} (𝒢 : Hypergraph α) (q : ℝ) : ℝ :=
+  ∑ᶠ e ∈ E(𝒢), q ^ e.ncard
 
 /-- **The cover container lemma with logarithmic dependence on the uniformity** (Campos and Cheng).
-Let `H` be an `r`-uniform hypergraph with a finite vertex set `V` and let `0 < q < δ < 1 / 2`. There
-are a family `𝒮` of fingerprints and maps `g` and `f` such that `g I ∈ 𝒮` and `g I ⊆ I ⊆ f (g I)`
-for every independent set `I`, and such that every `S ∈ 𝒮` has at most
-`5000 * q * (1 + log #V) * (1 + log r) * #V / δ` elements and the following. Writing `C = f S`,
-there is a hypergraph `G` on `C`, all of whose edges are nonempty, that covers `H[C]` and has
-`q`-weight at most `δ * q * #C`. -/
-theorem exists_fingerprints_containers_cover' {α : Type*} {H : Hypergraph α}
-    (hV : V(H).Finite) {r : ℕ} (hH : ∀ e ∈ E(H), e.ncard = r) {q δ : ℝ}
-    (hq₀ : 0 < q) (hqδ : q < δ) (hδ : δ < 1 / 2) :
-    ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
-      (∀ I ⊆ V(H), (∀ e ∈ E(H), ¬ e ⊆ I) → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
-      ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧
-        S.ncard ≤ 5000 * q * (1 + Real.log V(H).ncard) * (1 + Real.log r) * V(H).ncard / δ ∧
-        ∃ G : Hypergraph α, V(G) = f S ∧ (∀ e ∈ E(G), e.Nonempty) ∧
-          (∀ e ∈ E(H), e ⊆ f S → ∃ e' ∈ E(G), e' ⊆ e) ∧
-          ∑ᶠ e ∈ E(G), q ^ e.ncard ≤ δ * q * (f S).ncard :=
+Let `ℋ` be an `r`-bounded hypergraph with a finite vertex set `V`, with `r ≥ 2` and `#V ≥ 2`, and
+let `0 < q < δ < 1 / 2`. There are a family `𝒮 ⊆ 2 ^ V` of fingerprints and maps `g : ℐ(ℋ) → 𝒮`
+and `f : 𝒮 → 2 ^ V` such that `g I ⊆ I ⊆ f (g I)` for every independent set `I`, and such that
+every `S ∈ 𝒮` has at most `13000 * q * log #V * log r * #V / δ` elements and the following.
+Writing `C = f S`, there is a hypergraph `𝒢` on `C`, all of whose edges are nonempty, that covers
+`ℋ[C]` and has `q`-weight at most `δ * q * #C`. -/
+theorem exists_fingerprints_containers_cover' {α : Type*} {ℋ : Hypergraph α}
+    (hV : 2 ≤ V(ℋ).ncard) {r : ℕ} (hr : 2 ≤ r) (hH : ℋ.IsBounded r) {q δ : ℝ} (hq₀ : 0 < q)
+    (hqδ : q < δ) (hδ : δ < 1 / 2) :
+    ∃ 𝒮 ⊆ 𝒫 V(ℋ), ∃ (g : ℋ.indepSets → 𝒮) (f : 𝒮 → 𝒫 V(ℋ)),
+      (∀ I, (g I : Set α) ⊆ I ∧ (I : Set α) ⊆ f (g I)) ∧
+      ∀ S : 𝒮, (S : Set α).ncard ≤ 13000 * q * Real.log V(ℋ).ncard * Real.log r * V(ℋ).ncard / δ ∧
+        ∃ 𝒢 : Hypergraph α, V(𝒢) = f S ∧ (∀ e ∈ E(𝒢), e.Nonempty) ∧
+          𝒢.Covers (ℋ.induce (f S)) ∧ 𝒢.weight q ≤ δ * q * (f S : Set α).ncard :=
   sorry
 
-/-- **A hypergraph without a light cover is rarely independent** (Campos and Cheng). Let `H` be a
-hypergraph with a finite vertex set `V`, all of whose edges have at most `r` vertices, and let
-`0 < p < 1` and `0 < q < δ < 1 / 2`. If `10000 * q * (1 + log #V) ^ 2 * (1 + log r) ≤ p * δ ^ 2` and
-every hypergraph on a subset of `V` with nonempty edges that covers `H` has `q`-weight at least
-`2 * δ * q * #V`, then the `p`-random subset of `V` is independent in `H` with probability at most
+/-- **A hypergraph without a light cover is rarely independent** (Campos and Cheng). Let `ℋ` be an
+`r`-bounded hypergraph with a finite vertex set `V`, with `r ≥ 2` and `#V ≥ 2`, and let
+`0 < p < 1` and `0 < q < δ < 1 / 2`. If `52000 * q * (log #V) ^ 2 * log r ≤ p * δ ^ 2` and every
+hypergraph on a subset of `V` with nonempty edges that covers `ℋ` has `q`-weight at least
+`2 * δ * q * #V`, then the `p`-random subset of `V` is independent in `ℋ` with probability at most
 `exp (-(δ * p * #V / 2))`. -/
-theorem finsum_prob_indep_le_exp' {α : Type*} {H : Hypergraph α} (hV : V(H).Finite) {r : ℕ}
-    (hH : ∀ e ∈ E(H), e.ncard ≤ r) {p q δ : ℝ}
+theorem finsum_prob_indep_le_exp' {α : Type*} {ℋ : Hypergraph α} (hV : 2 ≤ V(ℋ).ncard) {r : ℕ}
+    (hr : 2 ≤ r) (hH : ℋ.IsBounded r) {p q δ : ℝ}
     (hp₀ : 0 < p) (hp₁ : p < 1) (hq₀ : 0 < q) (hqδ : q < δ) (hδ : δ < 1 / 2)
-    (hq : 10000 * q * (1 + Real.log V(H).ncard) ^ 2 * (1 + Real.log r) ≤ p * δ ^ 2)
-    (hcov : ∀ G : Hypergraph α, V(G) ⊆ V(H) → (∀ e ∈ E(G), e.Nonempty) →
-      (∀ e ∈ E(H), ∃ e' ∈ E(G), e' ⊆ e) →
-      2 * δ * q * V(H).ncard ≤ ∑ᶠ e ∈ E(G), q ^ e.ncard) :
-    ∑ᶠ J ∈ {J : Set α | J ⊆ V(H) ∧ ∀ e ∈ E(H), ¬ e ⊆ J},
-        p ^ J.ncard * (1 - p) ^ (V(H) \ J).ncard ≤
-      Real.exp (-(δ * p * V(H).ncard / 2)) :=
+    (hq : 52000 * q * Real.log V(ℋ).ncard ^ 2 * Real.log r ≤ p * δ ^ 2)
+    (hcov : ∀ 𝒢 : Hypergraph α, V(𝒢) ⊆ V(ℋ) → (∀ e ∈ E(𝒢), e.Nonempty) →
+      𝒢.Covers ℋ → 2 * δ * q * V(ℋ).ncard ≤ 𝒢.weight q) :
+    ∑ᶠ J ∈ ℋ.indepSets, p ^ J.ncard * (1 - p) ^ (V(ℋ) \ J).ncard ≤
+      Real.exp (-(δ * p * V(ℋ).ncard / 2)) :=
   sorry
 
 end Hypergraph
