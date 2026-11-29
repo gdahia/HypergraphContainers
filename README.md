@@ -1,8 +1,7 @@
 # Hypergraph container lemmas
 
-Lean 4 formalization of the two theorems of *A hypergraph container lemma with logarithmic
-dependence on the uniformity* by Marcelo Campos and Xinbu Cheng, a note that is not publicly
-available. The note attributes its argument to Marcelo Campos. Its proof builds on the interpolating
+Lean 4 formalization of the two main theorems of *Containers meets Park–Pham* by Marcelo Campos and
+Xinbu Cheng, a manuscript that is not publicly available. Its proof builds on the interpolating
 container lemma of
 [*Towards an optimal hypergraph container lemma*](https://link.springer.com/article/10.1007/s00493-026-00214-1)
 by Marcelo Campos and Wojciech Samotij, published in _Combinatorica_ 46, article 24 (2026).
@@ -12,9 +11,9 @@ most $r$ vertices. The independent sets of a hypergraph $\mathcal{H}$ are the su
 $V(\mathcal{H})$ containing no edge of $\mathcal{H}$, and $\mathcal{I}(\mathcal{H})$ is the family
 of independent sets. The first theorem below provides a family
 $\mathcal{S} \subseteq 2^{V(\mathcal{H})}$ of *fingerprints* and maps
-$g \colon \mathcal{I}(\mathcal{H}) \to \mathcal{S}$ and
-$f \colon \mathcal{S} \to 2^{V(\mathcal{H})}$ with $g(I) \subseteq I \subseteq f(g(I))$ for every
-$I \in \mathcal{I}(\mathcal{H})$. The sets $f(S)$ are the *containers*.
+$f \colon \mathcal{I}(\mathcal{H}) \to \mathcal{S}$ and
+$g \colon \mathcal{S} \to 2^{V(\mathcal{H})}$ with $f(I) \subseteq I \subseteq g(f(I))$ for every
+$I \in \mathcal{I}(\mathcal{H})$. The sets $g(S)$ are the *containers*.
 
 ## Results
 
@@ -23,7 +22,7 @@ $r$-bounded hypergraph with a finite vertex set $V$, where $r \ge 2$ and
 $\left\lvert V\right\rvert \ge 2$, and let $0 < q < \delta < 1/2$. Then there are fingerprints and
 containers such that every $S \in \mathcal{S}$ has at most
 $13000 q \log \left\lvert V\right\rvert \log r \left\lvert V\right\rvert / \delta$ elements, and,
-writing $C = f(S)$, there is a hypergraph $\mathcal{G}$ on $C$, all of whose edges are nonempty,
+writing $C = g(S)$, there is a hypergraph $\mathcal{G}$ on $C$, all of whose edges are nonempty,
 that covers $\mathcal{H}[C]$ and satisfies
 
 $$w_q(\mathcal{G}) \le \delta q \left\lvert C\right\rvert$$
@@ -33,20 +32,22 @@ $\mathcal{H}[C]$ if every edge of $\mathcal{H}[C]$ contains an edge of $\mathcal
 $w_q(\mathcal{G}) = \sum_{e \in E(\mathcal{G})} q^{\left\lvert e\right\rvert}$ is the $q$-weight of
 $\mathcal{G}$.
 
-This is a version of Theorem 1.1 of the note of Campos and Cheng.
+This is a version of Theorem 1.1 of Campos and Cheng.
 
 **Theorem 2** (`Hypergraph.finsum_prob_indep_le_exp`). Let $\mathcal{H}$ be an $r$-bounded
 hypergraph with a finite vertex set $V$, where $r \ge 2$ and $\left\lvert V\right\rvert \ge 2$, and
-let $0 < p < 1$ and $0 < q < \delta < 1/2$. If
-$52000 q (\log \left\lvert V\right\rvert)^2 \log r \le p \delta^2$ and every hypergraph
-$\mathcal{G}$ on a subset of $V$ with nonempty edges that covers $\mathcal{H}$ satisfies
-$w_q(\mathcal{G}) \ge 2 \delta q \left\lvert V\right\rvert$, then
+let $0 < q < \delta < 1/2$ and $p \le 1$. If
 
-$$\mathbb{P}\bigl(V_p \in \mathcal{I}(\mathcal{H})\bigr) \le \exp(-\delta p \left\lvert V\right\rvert / 2)$$
+$$p \ge \frac{52000 \log(1/\delta) \log \left\lvert V\right\rvert \log r \cdot q}{\delta^2}$$
+
+and every hypergraph $\mathcal{G}$ on a subset of $V$ with nonempty edges that covers $\mathcal{H}$
+satisfies $w_q(\mathcal{G}) \ge 4 \delta q \left\lvert V\right\rvert$, then
+
+$$\mathbb{P}\bigl(V_p \in \mathcal{I}(\mathcal{H})\bigr) \le \exp(-\delta p \left\lvert V\right\rvert)$$
 
 where $V_p$ is the $p$-random subset of $V$.
 
-This is a version of Theorem 1.2 of the note of Campos and Cheng.
+This is Theorem 1.2 of Campos and Cheng, with a larger constant.
 
 [Solution.lean](HypergraphContainersPalomar/Solution.lean) proves each statement of
 [Challenge.lean](HypergraphContainersPalomar/Challenge.lean), which uses the library names with a
@@ -56,7 +57,7 @@ six definitions of `Challenge.lean`: `Hypergraph.IsBounded` for $r$-bounded hype
 $\mathcal{I}(\mathcal{H})$, `Hypergraph.induce` for $\mathcal{H}[C]$, `Hypergraph.Covers` for
 covers, and `Hypergraph.weight` for the $q$-weight. The probability in Theorem 2 is written out. The
 hypothesis `2 ≤ V(ℋ).ncard` states both that the vertex set is finite and that it has at least two
-elements, since `Set.ncard` is $0$ on infinite sets. In Theorem 1, `g` and `f` are maps from the
+elements, since `Set.ncard` is $0$ on infinite sets. In Theorem 1, `f` and `g` are maps from the
 subtype of independent sets to the subtype of $\mathcal{S}$ and from the subtype of $\mathcal{S}$ to
 the subtype of `𝒫 V(ℋ)`.
 

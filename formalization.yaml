@@ -4,12 +4,12 @@ version: "v0.4"
 project:
   name: "Hypergraph container lemmas"
   description: >-
-    Lean 4 formalization of the two theorems of "A hypergraph container lemma with logarithmic
-    dependence on the uniformity" by Marcelo Campos and Xinbu Cheng, a note that is not publicly
-    available. The independent sets of an r-bounded hypergraph are described by fingerprints of
-    size of order q(log |V|)(log r)|V|/δ and containers, each of which has a cover by nonempty sets
-    of q-weight at most δq times its size. As a consequence, a hypergraph without a light cover is
-    exponentially unlikely to be independent in a random subset of its vertices.
+    Lean 4 formalization of the two main theorems of "Containers meets Park–Pham" by Marcelo Campos
+    and Xinbu Cheng, a manuscript that is not publicly available. The independent sets of an
+    r-bounded hypergraph are described by fingerprints of size of order q(log |V|)(log r)|V|/δ and
+    containers, each of which has a cover by nonempty sets of q-weight at most δq times its size. As
+    a consequence, a hypergraph without a light cover is exponentially unlikely to be independent in
+    a random subset of its vertices.
   authors:
     - "Gabriel Dahia"
   license: "Apache-2.0"
@@ -21,7 +21,7 @@ classification:
   msc2020: ["05C65", "05C69", "05D40"]
 
 sources:
-  - title: "A hypergraph container lemma with logarithmic dependence on the uniformity"
+  - title: "Containers meets Park–Pham"
     authors:
       - "Marcelo Campos"
       - "Xinbu Cheng"
@@ -29,10 +29,10 @@ sources:
     location: "Theorems 1.1 and 1.2"
     relationship: "adapts"
     note: >-
-      A note that is not publicly available, so that this entry cannot be independently confirmed
-      and has no identifier. The note attributes its argument to Marcelo Campos. The project proves
-      versions of Theorems 1.1 and 1.2 with different hypotheses and larger constants, listed in
-      fidelity.divergences. Add an identifier to this entry once the note is available.
+      A manuscript that is not publicly available, so that this entry cannot be independently
+      confirmed and has no identifier. The numbering is that of the 20-page PDF copy. The project
+      proves versions of Theorems 1.1 and 1.2 with different hypotheses and larger constants, listed
+      in fidelity.divergences. Add an identifier to this entry once the manuscript is available.
     license: "unknown"
   - title: "Towards an optimal hypergraph container lemma"
     authors:
@@ -43,7 +43,8 @@ sources:
     location: "Theorem E"
     relationship: "background"
     note: >-
-      The proof of the note builds on the interpolating container lemma, Theorem E of this paper.
+      The proof of Campos and Cheng builds on the interpolating container lemma, Theorem E of this
+      paper, which they state as their Theorem 2.1.
       The preprint is arXiv:2408.06617.
     license: "unknown"
     author_endorsement: "not-contacted"
@@ -57,8 +58,8 @@ related_formalizations:
 
 status:
   scope: >-
-    The project proves versions of Theorems 1.1 and 1.2 of the note of Campos and Cheng. The sorry
-    counts below refer to the library and HypergraphContainersPalomar/Solution.lean;
+    The project proves versions of Theorems 1.1 and 1.2 of Campos and Cheng. The sorry counts below
+    refer to the library and HypergraphContainersPalomar/Solution.lean;
     HypergraphContainersPalomar/Challenge.lean has one placeholder for each of its two statements.
   sorry_count: 0
   sorry_in_definitions: 0
@@ -100,38 +101,49 @@ automation:
         instruction asked for r-bounded rather than r-uniform hypergraphs, with a definition in
         Challenge.lean, for a single hypothesis giving the finiteness and the size of the vertex
         set, and for maps g and f with the domains and codomains of the paper, followed by a request
-        to state the condition 𝒮 ⊆ 2^V in the declaration of 𝒮.
+        to state the condition 𝒮 ⊆ 2^V in the declaration of 𝒮. A thirteenth instruction asked
+        for the references to Campos and Cheng to follow a PDF copy of their manuscript, with its
+        new title and numbering, and a fourteenth to name the fingerprint map f and the container
+        map g as the manuscript does, and to prove its Theorem 1.2 as stated, up to the absolute
+        constants.
   spend_usd: "not tracked"
   notes: >-
     Claude Opus 5 planned the formalization and served as the primary implementation agent; Claude
     Sonnet 5 also contributed implementation work. Later, the agent moved Challenge.lean to
     HypergraphContainersPalomar/, reduced it to the statements of Theorems A and E and of the two
-    theorems of the note, added Solution.lean, comparator.json and the library theorems that
-    Solution.lean cites, and rewrote the README and this file. Later still, the agent ported the
-    library from finite set families to Mathlib hypergraphs and the shared hypergraph library of
-    the Kahn–Kalai formalization, with probabilities written through setBer. It stated the internal
-    results for hypergraphs on a countable type and transferred the statements of Solution.lean to
-    arbitrary types through the hypergraph on the subtype of vertices; subagents ported the
-    switching and entropy estimates and the derivation of Theorem A. When the lemmas on p-random
-    sets moved from the Kahn–Kalai formalization to Math, the agent pointed the imports of the
-    library to Math and left Challenge.lean and Solution.lean unchanged. Finally, the agent copied
-    the hypergraph library and the lemmas on p-random sets into the project under paths modeled on
-    those of Mathlib, removed the two dependencies, and again left Challenge.lean and Solution.lean
-    unchanged. It then deleted the copied declarations that the project does not use and made
-    private those used only in their own file. At the maintainer's request, the agent then added
-    to Challenge.lean the definitions Hypergraph.IsIndep and Hypergraph.indepSets, with the bodies
-    of the library definitions of the same names, and restated the four theorems and the library
-    theorems that Solution.lean cites with them. It then reduced Challenge.lean, Solution.lean,
-    comparator.json, the README and this file to the two theorems of the note, made the note the
-    main source, and renamed the hypergraphs of the statements ℋ and 𝒢. It then added the
-    definitions Hypergraph.weight, Hypergraph.Covers and Hypergraph.induce to Challenge.lean, again
-    as the library definitions of the same names, and wrote the weights and covers in the
-    statements with them. It then bounded the number of sprinkling rounds by 20 log n log r for
-    n, r ≥ 2, which replaced the factors 1 + log in the two theorems and in the packaged container
-    theorem, with the constants 13000 and 52000. Last, it added the definition Hypergraph.IsBounded
-    to the library and to Challenge.lean, stated the two theorems for r-bounded hypergraphs with the
-    single hypothesis 2 ≤ V(ℋ).ncard, and gave the maps g and f the types ℋ.indepSets → 𝒮 and
-    𝒮 → 𝒫 V(ℋ), with 𝒮 introduced as ∃ 𝒮 ⊆ 𝒫 V(ℋ). Every proof is checked by Lean.
+    theorems of Campos and Cheng, added Solution.lean, comparator.json and the library theorems
+    that Solution.lean cites, and rewrote the README and this file. Later still, the agent ported
+    the library from finite set families to Mathlib hypergraphs and the shared hypergraph library
+    of the Kahn–Kalai formalization, with probabilities written through setBer. It stated the
+    internal results for hypergraphs on a countable type and transferred the statements of
+    Solution.lean to arbitrary types through the hypergraph on the subtype of vertices; subagents
+    ported the switching and entropy estimates and the derivation of Theorem A. When the lemmas on
+    p-random sets moved from the Kahn–Kalai formalization to Math, the agent pointed the imports of
+    the library to Math and left Challenge.lean and Solution.lean unchanged. Finally, the agent
+    copied the hypergraph library and the lemmas on p-random sets into the project under paths
+    modeled on those of Mathlib, removed the two dependencies, and again left Challenge.lean and
+    Solution.lean unchanged. It then deleted the copied declarations that the project does not use
+    and made private those used only in their own file. At the maintainer's request, the agent then
+    added to Challenge.lean the definitions Hypergraph.IsIndep and Hypergraph.indepSets, with the
+    bodies of the library definitions of the same names, and restated the four theorems and the
+    library theorems that Solution.lean cites with them. It then reduced Challenge.lean,
+    Solution.lean, comparator.json, the README and this file to the two theorems of Campos and
+    Cheng, made their manuscript the main source, and renamed the hypergraphs of the statements ℋ
+    and 𝒢. It then added the definitions Hypergraph.weight, Hypergraph.Covers and Hypergraph.induce
+    to Challenge.lean, again as the library definitions of the same names, and wrote the weights
+    and covers in the statements with them. It then bounded the number of sprinkling rounds by
+    20 log n log r for n, r ≥ 2, which replaced the factors 1 + log in the two theorems and in the
+    packaged container theorem, with the constants 13000 and 52000. It then added the definition
+    Hypergraph.IsBounded to the library and to Challenge.lean, stated the two theorems for
+    r-bounded hypergraphs with the single hypothesis 2 ≤ V(ℋ).ncard, and gave the maps g and f the
+    types ℋ.indepSets → 𝒮 and 𝒮 → 𝒫 V(ℋ), with 𝒮 introduced as ∃ 𝒮 ⊆ 𝒫 V(ℋ). After that, it
+    updated the references to the manuscript of Campos and Cheng, now titled "Containers meets
+    Park–Pham", and compared the Lean statements with its Theorems 1.1 and 1.2. Finally, it
+    exchanged the names of the two maps in Theorem 1.1 and replaced the statement of Theorem 1.2
+    by that of the manuscript with the constant 52000. The new proof bounds the sum of p^|S| over
+    the fingerprints S instead of their number, which trades the factor log n of the old
+    condition on p for log(1/δ), and the hypothesis 4δqn on covers makes every container miss
+    2δn vertices, which gives the bound exp(-δpn). Every proof is checked by Lean.
 
 fidelity:
   divergences: >-
@@ -139,24 +151,26 @@ fidelity:
     states that its vertex set is finite with at least two vertices, since Set.ncard is 0 on
     infinite sets. A hypergraph is r-bounded, Hypergraph.IsBounded, if each edge has at most r
     vertices. A set is independent, Hypergraph.IsIndep, if it is a set of vertices containing no
-    edge, and
-    Hypergraph.indepSets is the family of independent sets. The q-weight, Hypergraph.weight, is the
-    finite sum of q^|e| over the edges e, and 𝒢 covers ℋ, Hypergraph.Covers, if every edge of ℋ
-    contains an edge of 𝒢. The subhypergraph ℋ[C] induced by C, Hypergraph.induce, has vertex set
-    C and the edges of ℋ contained in C.
+    edge, and Hypergraph.indepSets is the family of independent sets. The q-weight,
+    Hypergraph.weight, is the finite sum of q^|e| over the edges e, and 𝒢 covers ℋ,
+    Hypergraph.Covers, if every edge of ℋ contains an edge of 𝒢. The subhypergraph ℋ[C] induced by
+    C, Hypergraph.induce, has vertex set C and the edges of ℋ contained in C. The covers in both
+    statements are required to have nonempty edges, which the source leaves implicit. The source
+    writes L = (log n)(log r) for a hypergraph with n vertices.
 
-    In Theorem 1.1, the family of fingerprints is a Set (Set α) contained in 𝒫 V(ℋ), and the maps
-    g : ℐ(ℋ) → 𝒮 and f : 𝒮 → 2^V are functions between the corresponding subtypes. In Theorem 1.2,
-    the probability is a finite sum over subsets rather than a measure.
+    Theorem 1.1 of the source gives fingerprints with at most 2^8 qLn/δ elements, a fingerprint map
+    f : ℐ(H) → 𝒮 and a container map g : 𝒮 → 2^V. In the Lean statement, f and g are functions
+    between the subtypes ℋ.indepSets, 𝒮 and 𝒫 V(ℋ). It assumes in addition that r ≥ 2 and
+    |V| ≥ 2, and it has the constant 13000 in place of 2^8. Its cover of ℋ[C] is a hypergraph on C
+    and is provided for every fingerprint S, with C = g S, rather than only for the fingerprints
+    of independent sets.
 
-    Theorem 1.1 of the note assumes that every edge has at most r vertices, with r ≥ 1, |V| ≥ 1,
-    q > 0 and 0 < δ ≤ 1, and has the constant 300. The Lean statement is weaker in these respects.
-    It assumes that r ≥ 2, |V| ≥ 2 and 0 < q < δ < 1/2, and it has the constant 13000.
-
-    Theorem 1.2 of the note assumes r ≥ 1, |V| ≥ 1, q > 0 and 0 < δ ≤ 1/2, and has the constant 600.
-    The Lean statement assumes r ≥ 2, |V| ≥ 2 and 0 < q < δ < 1/2, and has the constant 52000. Its
-    covers range over hypergraphs on subsets of V rather than on V, which is the same condition,
-    since adding isolated vertices changes neither the edges nor the weight.
+    Theorem 1.2 of the source assumes p ≥ 2^12 log(1/δ) Lq/δ^2 and that every cover of H has
+    q-weight at least 4δqn, and concludes that the p-random subset is independent with probability
+    at most exp(-δpn). The Lean statement has the constant 52000 in place of 2^12 and assumes in
+    addition that r ≥ 2, |V| ≥ 2 and p ≤ 1. Its hypothesis on covers concerns the covers on
+    subsets of V, which is the same as on V since isolated vertices change neither the edges nor
+    the weight. The probability is a finite sum over subsets rather than a measure.
 
 review:
   status: "unchecked"
@@ -166,12 +180,12 @@ review:
 alignment:
   namespace: "Hypergraph"
   statements:
-    - source: "Theorem 1.1 of the note of Campos and Cheng"
+    - source: "Theorem 1.1 of Campos and Cheng"
       lean: "Hypergraph.exists_fingerprints_containers_cover'"
       module: "HypergraphContainersPalomar.Challenge"
       status: "proved"
       note: "Proved as Hypergraph.exists_fingerprints_containers_cover in HypergraphContainers.Cover."
-    - source: "Theorem 1.2 of the note of Campos and Cheng"
+    - source: "Theorem 1.2 of Campos and Cheng"
       lean: "Hypergraph.finsum_prob_indep_le_exp'"
       module: "HypergraphContainersPalomar.Challenge"
       status: "proved"

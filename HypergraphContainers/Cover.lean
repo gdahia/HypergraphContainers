@@ -16,9 +16,9 @@ import HypergraphContainers.Sprinkle.Switch
 
 This file states the cover container lemma of Campos and Cheng with fingerprints of size
 `O(q * log #V * log r * #V / δ)`. The independent sets of an `r`-bounded hypergraph `H` with a
-finite vertex set `V` are described by a family `𝒮` of fingerprints and maps `g` and `f` with
-`g I ⊆ I ⊆ f (g I)` for every independent set `I`, such that each fingerprint is small and each
-container `C = f S` carries a hypergraph of small `q`-weight, with nonempty edges, that covers
+finite vertex set `V` are described by a family `𝒮` of fingerprints and maps `f` and `g` with
+`f I ⊆ I ⊆ g (f I)` for every independent set `I`, such that each fingerprint is small and each
+container `C = g S` carries a hypergraph of small `q`-weight, with nonempty edges, that covers
 `H[C]`.
 
 It is obtained from the interpolating container lemma (Theorem E) of Campos and Samotij by the
@@ -39,8 +39,7 @@ logarithmically on the uniformity `r`, with an additional factor `log #V`, in pl
 
 * [M. Campos and W. Samotij, *Towards an optimal hypergraph container lemma*, Combinatorica 46,
   article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)
-* M. Campos and J. Cheng, *A hypergraph container lemma with logarithmic dependence on the
-  uniformity*.
+* M. Campos and X. Cheng, *Containers meets Park–Pham*, manuscript, Theorems 1.1 and 1.2.
 -/
 
 @[expose] public section
@@ -63,9 +62,9 @@ private lemma mul_roundCount_le {n r : ℕ} (hn : 2 ≤ n) (hr : 2 ≤ r) {q δ 
 /-- **The cover hypergraph container lemma with logarithmic dependence on the uniformity.**
 
 Let `H` be an `r`-bounded hypergraph with a finite vertex set `V`, with `r ≥ 2` and `#V ≥ 2`, and
-let `0 < q < δ < 1 / 2`. There are a family `𝒮` of fingerprints and maps `g` and `f` such that
-`g I ∈ 𝒮` and `g I ⊆ I ⊆ f (g I)` for every independent set `I`, every `S ∈ 𝒮` has at most
-`13000 * q * log #V * log r * #V / δ` elements, and the container `C = f S` carries a
+let `0 < q < δ < 1 / 2`. There are a family `𝒮` of fingerprints and maps `f` and `g` such that
+`f I ∈ 𝒮` and `f I ⊆ I ⊆ g (f I)` for every independent set `I`, every `S ∈ 𝒮` has at most
+`13000 * q * log #V * log r * #V / δ` elements, and the container `C = g S` carries a
 hypergraph `G` on `C` with nonempty edges that covers `H[C]` and has `q`-weight at most
 `δ * q * #C`.
 
@@ -95,14 +94,15 @@ theorem exists_containers_cover (hV : 2 ≤ V(H).ncard) {r : ℕ} (hr : 2 ≤ r)
   exact ⟨hSV, hfV, hcard.trans (mul_roundCount_le hV hr hq₀.le (hq₀.trans hqδ).le), hG⟩
 
 /-- Under the hypothesis on covers of `Hypergraph.setBernoulli_real_indepSets_le_exp`, a set of
-vertices `C` with a light cover of `H[C]` misses at least `δ * #V(H)` vertices. -/
-private lemma mul_ncard_le_ncard_sdiff (hV : V(H).Finite) {q δ : ℝ} (hq₀ : 0 < q) (hδ₀ : 0 ≤ δ)
+vertices `C` with a light cover of `H[C]` misses at least `2 * δ * #V(H)` vertices. -/
+private lemma two_mul_ncard_le_ncard_sdiff (hV : V(H).Finite) {q δ : ℝ} (hq₀ : 0 < q)
+    (hδ₀ : 0 ≤ δ)
     (hcov : ∀ G : Hypergraph α, V(G) ⊆ V(H) → (∀ e ∈ E(G), e.Nonempty) → G.Covers H →
-      2 * δ * q * V(H).ncard ≤ G.weight q)
+      4 * δ * q * V(H).ncard ≤ G.weight q)
     {C : Set α} (hC : C ⊆ V(H)) {G : Hypergraph α} (hGV : V(G) = C)
     (hGne : ∀ e ∈ E(G), e.Nonempty) (hGcov : G.Covers (H.induce C))
     (hGw : G.weight q ≤ δ * q * C.ncard) :
-    δ * V(H).ncard ≤ (V(H) \ C).ncard := by
+    2 * δ * V(H).ncard ≤ (V(H) \ C).ncard := by
   set K : Hypergraph α := ⟨V(H) \ C, (fun v ↦ {v}) '' (V(H) \ C), by
     rintro _ ⟨v, hv, rfl⟩
     simpa using hv⟩
@@ -124,35 +124,97 @@ private lemma mul_ncard_le_ncard_sdiff (hV : V(H).Finite) {q δ : ℝ} (hq₀ : 
     (by rintro e (he | ⟨v, -, rfl⟩); exacts [hGne e he, singleton_nonempty v]) hKcov
   grw [weight_sup_le (finite_edgeSet (by rw [hGV]; exact hV.subset hC)) (hfin.image _) hq₀.le,
     hGw, hKw, ncard_le_ncard hC hV] at h
-  exact le_of_mul_le_mul_left (by linarith : q * (δ * V(H).ncard) ≤ q * (V(H) \ C).ncard) hq₀
+  exact le_of_mul_le_mul_left (by linarith [(by positivity : 0 ≤ δ * q * V(H).ncard)] :
+    q * (2 * δ * V(H).ncard) ≤ q * (V(H) \ C).ncard) hq₀
 
 variable [Countable α]
 
-/-- **The union bound over the containers.** If every independent set lies in a container `f S`
-with `S` in a finite family `𝒮`, and every container misses at least `c` vertices, then the
-`p`-random subset of `V(H)` is independent with probability at most `#𝒮 * exp (-(p * c))`. -/
-private lemma setBernoulli_real_indepSets_le_ncard_mul (hV : V(H).Finite) (p : unitInterval)
-    {𝒮 : Set (Set α)} (h𝒮 : 𝒮.Finite) {g f : Set α → Set α}
-    (hg : ∀ I, H.IsIndep I → g I ∈ 𝒮 ∧ I ⊆ f (g I)) {c : ℝ}
-    (hf : ∀ S ∈ 𝒮, f S ⊆ V(H) ∧ c ≤ (V(H) \ f S).ncard) :
-    setBer(V(H), p).real H.indepSets ≤ 𝒮.ncard * Real.exp (-(p * c)) := by
-  have hterm : ∀ S ∈ h𝒮.toFinset, setBer(V(H), p).real {J | J ⊆ f S} ≤ Real.exp (-(p * c)) := by
+/-- The total mass of the `x / (1 + x)`-random subset of `u`: for `x ≥ 0`, the sum of `x ^ #S` over
+a family of subsets `S` of a finite set `u` is at most `(1 + x) ^ #u`. -/
+private lemma finsum_mem_pow_ncard_le {u : Set α} (hu : u.Finite) {𝒮 : Set (Set α)}
+    (h𝒮 : ∀ S ∈ 𝒮, S ⊆ u) {x : ℝ} (hx : 0 ≤ x) :
+    ∑ᶠ S ∈ 𝒮, x ^ S.ncard ≤ (1 + x) ^ u.ncard := by
+  have h1x : 0 < 1 + x := by linarith
+  set y : unitInterval := ⟨x / (1 + x), div_nonneg hx h1x.le, (div_le_one h1x).2 (by linarith)⟩
+  have key : ∀ S ∈ 𝒮,
+      x ^ S.ncard = (1 + x) ^ u.ncard * ((y : ℝ) ^ S.ncard * (1 - y) ^ (u \ S).ncard) := by
     intro S hS
-    obtain ⟨hfV, hc⟩ := hf S (h𝒮.mem_toFinset.1 hS)
-    rw [setBernoulli_real_setOf_subset hV hfV p]
-    have := mul_le_mul_of_nonneg_left hc (unitInterval.nonneg p)
-    grw [Real.one_sub_le_exp_neg]
-    · rw [← Real.exp_nat_mul, Real.exp_le_exp]
-      linarith
-    · exact sub_nonneg.2 (unitInterval.le_one p)
+    rw [← ncard_sdiff_add_ncard_of_subset (h𝒮 S hS) hu, pow_add]
+    simp only [y]
+    rw [one_sub_div h1x.ne', add_sub_cancel_right, div_pow, div_pow]
+    field_simp
+    rw [one_pow, mul_one]
+  rw [finsum_mem_congr rfl key, ← mul_finsum_mem,
+    ← setBernoulli_real_eq_finsum_pow_of_subset hu h𝒮 y]
+  exact mul_le_of_le_one_right (by positivity) measureReal_le_one
+
+/-- For `t ≥ 1` and `x ≥ 0`, the sum of `x ^ #S` over a finite family of subsets `S` of a finite
+set `u` with at most `s` elements each is at most `t ^ s * (1 + x / t) ^ #u`. -/
+private lemma sum_pow_ncard_le {u : Set α} (hu : u.Finite) {𝒮 : Set (Set α)} (h𝒮 : 𝒮.Finite)
+    {s : ℕ} (hS : ∀ S ∈ 𝒮, S ⊆ u ∧ S.ncard ≤ s) {t x : ℝ} (ht : 1 ≤ t) (hx : 0 ≤ x) :
+    ∑ S ∈ h𝒮.toFinset, x ^ S.ncard ≤ t ^ s * (1 + x / t) ^ u.ncard := by
+  have ht₀ : t ≠ 0 := by positivity
+  calc ∑ S ∈ h𝒮.toFinset, x ^ S.ncard
+      ≤ ∑ S ∈ h𝒮.toFinset, t ^ s * (x / t) ^ S.ncard := by
+        apply Finset.sum_le_sum
+        intro S hS'
+        rw [← (by rw [div_pow]; field_simp : t ^ S.ncard * (x / t) ^ S.ncard = x ^ S.ncard)]
+        gcongr
+        exact (hS S (h𝒮.mem_toFinset.1 hS')).2
+    _ = t ^ s * ∑ᶠ S ∈ 𝒮, (x / t) ^ S.ncard := by
+        rw [← Finset.mul_sum, finsum_mem_eq_finite_toFinset_sum _ h𝒮]
+    _ ≤ t ^ s * (1 + x / t) ^ u.ncard := by
+        grw [finsum_mem_pow_ncard_le hu (fun S h ↦ (hS S h).1) (by positivity)]
+
+/-- **The union bound over the fingerprints.** Let `𝒮` be a finite family and `f`, `g` maps such
+that `f I ∈ 𝒮` and `f I ⊆ I ⊆ g (f I)` for every independent set `I`, and every container `g S`
+misses at least `c` vertices. Then the `p`-random subset of `V(H)` is independent with
+probability at most `(∑ S ∈ 𝒮, p ^ #S) * exp (-(p * c))`. -/
+private lemma setBernoulli_real_indepSets_le_sum (hV : V(H).Finite) (p : unitInterval)
+    {𝒮 : Set (Set α)} (h𝒮 : 𝒮.Finite) {f g : Set α → Set α}
+    (hf : ∀ I, H.IsIndep I → f I ∈ 𝒮 ∧ f I ⊆ I ∧ I ⊆ g (f I)) {c : ℝ}
+    (hg : ∀ S ∈ 𝒮, g S ⊆ V(H) ∧ c ≤ (V(H) \ g S).ncard) :
+    setBer(V(H), p).real H.indepSets ≤
+      (∑ S ∈ h𝒮.toFinset, (p : ℝ) ^ S.ncard) * Real.exp (-(p * c)) := by
+  have hterm : ∀ S ∈ h𝒮.toFinset, setBer(V(H), p).real {J ∈ {J | J ⊆ g S} | S ⊆ J} ≤
+      (p : ℝ) ^ S.ncard * Real.exp (-(p * c)) := by
+    intro S hS
+    obtain ⟨hgV, hc⟩ := hg S (h𝒮.mem_toFinset.1 hS)
+    by_cases hSg : S ⊆ g S
+    · have hsdiff : (V(H) \ S) \ ((V(H) \ S) ∩ g S) = V(H) \ g S := by
+        ext v
+        have := @hSg v
+        simp
+        tauto
+      rw [setBernoulli_real_sep_subset_eq_pow_mul hV (hSg.trans hgV) p,
+        setBernoulli_real_congr (𝓑 := {K | K ⊆ (V(H) \ S) ∩ g S})
+          fun K hK ↦ by simp [union_subset_iff, subset_inter_iff, hK, hSg],
+        setBernoulli_real_setOf_subset hV.sdiff inter_subset_left p, hsdiff]
+      have := mul_le_mul_of_nonneg_left hc (unitInterval.nonneg p)
+      refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg (unitInterval.nonneg p) _)
+      grw [Real.one_sub_le_exp_neg]
+      · rw [← Real.exp_nat_mul, Real.exp_le_exp]
+        linarith
+      · exact sub_nonneg.2 (unitInterval.le_one p)
+    · rw [eq_empty_of_forall_notMem (s := {J ∈ {J | J ⊆ g S} | S ⊆ J})
+        fun J ⟨hJ, hSJ⟩ ↦ hSg (hSJ.trans hJ), measureReal_empty]
+      exact mul_nonneg (pow_nonneg (unitInterval.nonneg p) _) (Real.exp_pos _).le
   calc setBer(V(H), p).real H.indepSets
-      ≤ setBer(V(H), p).real (⋃ S ∈ h𝒮.toFinset, {J | J ⊆ f S}) :=
-        measureReal_mono (fun I hI ↦ mem_iUnion₂.2 ⟨g I, h𝒮.mem_toFinset.2 (hg I hI).1,
-          (hg I hI).2⟩) (measure_ne_top _ _)
-    _ ≤ ∑ S ∈ h𝒮.toFinset, setBer(V(H), p).real {J | J ⊆ f S} := measureReal_biUnion_finset_le _ _
-    _ ≤ ∑ S ∈ h𝒮.toFinset, Real.exp (-(p * c)) := Finset.sum_le_sum hterm
-    _ = 𝒮.ncard * Real.exp (-(p * c)) := by
-        rw [Finset.sum_const, nsmul_eq_mul, ncard_eq_toFinset_card _ h𝒮]
+      ≤ setBer(V(H), p).real (⋃ S ∈ h𝒮.toFinset, {J ∈ {J | J ⊆ g S} | S ⊆ J}) :=
+        measureReal_mono (fun I hI ↦ mem_iUnion₂.2 ⟨f I, h𝒮.mem_toFinset.2 (hf I hI).1,
+          (hf I hI).2.2, (hf I hI).2.1⟩) (measure_ne_top _ _)
+    _ ≤ ∑ S ∈ h𝒮.toFinset, setBer(V(H), p).real {J ∈ {J | J ⊆ g S} | S ⊆ J} :=
+        measureReal_biUnion_finset_le _ _
+    _ ≤ ∑ S ∈ h𝒮.toFinset, (p : ℝ) ^ S.ncard * Real.exp (-(p * c)) := Finset.sum_le_sum hterm
+    _ = (∑ S ∈ h𝒮.toFinset, (p : ℝ) ^ S.ncard) * Real.exp (-(p * c)) := by rw [Finset.sum_mul]
+
+/-- For `0 < δ < 1 / 2`, `log (2 / δ) ≤ 2 * log (1 / δ)`. -/
+private lemma log_two_div_le {δ : ℝ} (hδ₀ : 0 < δ) (hδ : δ < 1 / 2) :
+    Real.log (2 / δ) ≤ 2 * Real.log (1 / δ) := by
+  rw [two_mul, ← Real.log_mul (by positivity) (by positivity)]
+  apply Real.log_le_log (by positivity)
+  rw [div_mul_div_comm, one_mul, div_le_div_iff₀ hδ₀ (by positivity)]
+  nlinarith
 
 /-- **A hypergraph with no light cover is rarely independent.**
 
@@ -160,62 +222,68 @@ Let `H` be a hypergraph on a countable type with a finite vertex set `V` of at l
 whose edges have at most `r` vertices, with `r ≥ 2`, let `0 < q < δ < 1 / 2` and `p ∈ [0, 1]`, and
 suppose that
 
+* `52000 * log (1 / δ) * log #V * log r * q / δ ^ 2 ≤ p`, and
 * every hypergraph on `V` with nonempty edges covering `H` has `q`-weight at least
-  `2 * δ * q * #V`, and
-* `52000 * q * (log #V) ^ 2 * log r ≤ p * δ ^ 2`.
+  `4 * δ * q * #V`.
 
-Then the `p`-random subset of `V` is independent with probability at most `exp (-(δ * p * #V / 2))`.
+Then the `p`-random subset of `V` is independent with probability at most `exp (-(δ * p * #V))`.
 
-The polylogarithmic factor in the second condition is the fingerprint size of
-`Hypergraph.exists_containers_cover`: the fingerprints are so few that the union bound over them
-survives the factor `exp (-(δ * p * #V))` coming from the `δ * #V` vertices that every container
-misses. -/
+Every container misses at least `2 * δ * #V` vertices, so the random set lies between a
+fingerprint `S` and its container with probability at most `p ^ #S * exp (-(2 * δ * p * #V))`.
+The sum of `p ^ #S` over the fingerprints, which have at most
+`13000 * q * log #V * log r * #V / δ` elements each, is at most `exp (δ * p * #V)` under the
+first condition. -/
 theorem setBernoulli_real_indepSets_le_exp (hn : 2 ≤ V(H).ncard) {r : ℕ} (hr : 2 ≤ r)
     (hH : H.IsBounded r) {p : unitInterval} {q δ : ℝ} (hq₀ : 0 < q) (hqδ : q < δ) (hδ : δ < 1 / 2)
-    (hq : 52000 * q * Real.log V(H).ncard ^ 2 * Real.log r ≤ p * δ ^ 2)
+    (hp : 52000 * Real.log (1 / δ) * Real.log V(H).ncard * Real.log r * q / δ ^ 2 ≤ p)
     (hcov : ∀ G : Hypergraph α, V(G) ⊆ V(H) → (∀ e ∈ E(G), e.Nonempty) → G.Covers H →
-      2 * δ * q * V(H).ncard ≤ G.weight q) :
-    setBer(V(H), p).real H.indepSets ≤ Real.exp (-(δ * p * V(H).ncard / 2)) := by
+      4 * δ * q * V(H).ncard ≤ G.weight q) :
+    setBer(V(H), p).real H.indepSets ≤ Real.exp (-(δ * p * V(H).ncard)) := by
   have hV : V(H).Finite := finite_of_ncard_pos (by omega)
   have hδ₀ : 0 < δ := hq₀.trans hqδ
-  obtain ⟨𝒮, g, f, hg, hf⟩ := exists_fingerprints_containers_cover hV hH hq₀ hqδ hδ
+  obtain ⟨𝒮, f, g, hf, hg⟩ := exists_fingerprints_containers_cover hV hH hq₀ hqδ hδ
   set n := V(H).ncard
   set T := 640 * roundCount n r * q * n / δ with hT
   have hT₀ : 0 ≤ T := by positivity
-  have hsub : 𝒮 ⊆ {S | S ⊆ V(H) ∧ S.ncard ≤ ⌊T⌋₊} :=
-    fun S hS ↦ ⟨(hf S hS).1, Nat.le_floor (hf S hS).2.2.1⟩
-  have hcount : (𝒮.ncard : ℝ) ≤ (n + 1) ^ ⌊T⌋₊ := by
-    exact_mod_cast (ncard_le_ncard hsub (hV.finite_subsets.subset fun _ hS ↦ hS.1)).trans
-      (ncard_setOf_subset_ncard_le_le hV _)
-  have hlog : (⌊T⌋₊ : ℝ) * Real.log (n + 1) ≤ p * δ * n / 2 := by
-    have hp := unitInterval.nonneg p
-    have : 0 ≤ Real.log (n + 1) := Real.log_nonneg (by simp)
-    grw [Nat.floor_le hT₀, log_succ_le_two_mul_log hn]
-    rw [hT]
-    grw [mul_roundCount_le hn hr hq₀.le hδ₀.le]
-    rw [div_mul_eq_mul_div, div_le_iff₀ hδ₀]
-    nlinarith [mul_le_mul_of_nonneg_right hq (Nat.cast_nonneg n : (0 : ℝ) ≤ n),
-      mul_nonneg (mul_nonneg hp (sq_nonneg δ)) (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  have hmiss : ∀ S ∈ 𝒮, f S ⊆ V(H) ∧ δ * n ≤ (V(H) \ f S).ncard := by
+  have h𝒮 : 𝒮.Finite := hV.finite_subsets.subset fun S hS ↦ (hg S hS).1
+  have hlog : ⌊T⌋₊ * Real.log (2 / δ) ≤ p * δ * n / 2 := by
+    have : 0 ≤ Real.log (1 / δ) := Real.log_nonneg (by rw [le_div_iff₀ hδ₀]; linarith)
+    have : 0 ≤ Real.log (2 / δ) := Real.log_nonneg (by rw [le_div_iff₀ hδ₀]; linarith)
+    grw [Nat.floor_le hT₀, log_two_div_le hδ₀ hδ, hT, mul_roundCount_le hn hr hq₀.le hδ₀.le, ← hp]
+    apply le_of_eq
+    field_simp
+    ring
+  have hmiss : ∀ S ∈ 𝒮, g S ⊆ V(H) ∧ 2 * δ * n ≤ (V(H) \ g S).ncard := by
     intro S hS
-    obtain ⟨-, hfV, -, G, hGV, hGne, hGcov, hGw⟩ := hf S hS
-    exact ⟨hfV, mul_ncard_le_ncard_sdiff hV hq₀ hδ₀.le hcov hfV hGV hGne hGcov hGw⟩
-  grw [setBernoulli_real_indepSets_le_ncard_mul hV p
-      (hV.finite_subsets.subset fun S hS ↦ (hf S hS).1) (fun I hI ↦ ⟨(hg I hI).1, (hg I hI).2.2⟩)
-      hmiss, hcount, ← Real.exp_log (by positivity : (0 : ℝ) < n + 1), ← Real.exp_nat_mul,
-    ← Real.exp_add, Real.exp_le_exp]
-  linarith
+    obtain ⟨-, hgV, -, G, hGV, hGne, hGcov, hGw⟩ := hg S hS
+    exact ⟨hgV, two_mul_ncard_le_ncard_sdiff hV hq₀ hδ₀.le hcov hgV hGV hGne hGcov hGw⟩
+  calc setBer(V(H), p).real H.indepSets
+      ≤ (∑ S ∈ h𝒮.toFinset, (p : ℝ) ^ S.ncard) * Real.exp (-(p * (2 * δ * n))) :=
+        setBernoulli_real_indepSets_le_sum hV p h𝒮 hf hmiss
+    _ ≤ (2 / δ) ^ ⌊T⌋₊ * (1 + p / (2 / δ)) ^ n * Real.exp (-(p * (2 * δ * n))) := by
+        grw [sum_pow_ncard_le hV h𝒮 (fun S hS ↦ ⟨(hg S hS).1, Nat.le_floor (hg S hS).2.2.1⟩)
+          (t := 2 / δ) (by rw [le_div_iff₀ hδ₀]; linarith) (unitInterval.nonneg p)]
+    _ ≤ Real.exp (⌊T⌋₊ * Real.log (2 / δ)) * Real.exp (n * (p * δ / 2)) *
+          Real.exp (-(p * (2 * δ * n))) := by
+        rw [Real.exp_nat_mul, Real.exp_log (by positivity), Real.exp_nat_mul,
+          div_div_eq_mul_div, add_comm]
+        gcongr
+        · linarith [mul_nonneg (unitInterval.nonneg p) hδ₀.le]
+        · exact Real.add_one_le_exp _
+    _ ≤ Real.exp (-(δ * p * n)) := by
+        rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+        linarith
 
-/-- `Hypergraph.exists_containers_cover`, stated with the fingerprint map `g : ℐ(ℋ) → 𝒮` and the
-container map `f : 𝒮 → 2 ^ V(ℋ)` in place of a family of containers. -/
+/-- `Hypergraph.exists_containers_cover`, stated with the fingerprint map `f : ℐ(ℋ) → 𝒮` and the
+container map `g : 𝒮 → 2 ^ V(ℋ)` in place of a family of containers. -/
 theorem exists_fingerprints_containers_cover {α : Type*} {ℋ : Hypergraph α}
     (hV : 2 ≤ V(ℋ).ncard) {r : ℕ} (hr : 2 ≤ r) (hH : ℋ.IsBounded r) {q δ : ℝ} (hq₀ : 0 < q)
     (hqδ : q < δ) (hδ : δ < 1 / 2) :
-    ∃ 𝒮 ⊆ 𝒫 V(ℋ), ∃ (g : ℋ.indepSets → 𝒮) (f : 𝒮 → 𝒫 V(ℋ)),
-      (∀ I, (g I : Set α) ⊆ I ∧ (I : Set α) ⊆ f (g I)) ∧
+    ∃ 𝒮 ⊆ 𝒫 V(ℋ), ∃ (f : ℋ.indepSets → 𝒮) (g : 𝒮 → 𝒫 V(ℋ)),
+      (∀ I, (f I : Set α) ⊆ I ∧ (I : Set α) ⊆ g (f I)) ∧
       ∀ S : 𝒮, (S : Set α).ncard ≤ 13000 * q * Real.log V(ℋ).ncard * Real.log r * V(ℋ).ncard / δ ∧
-        ∃ 𝒢 : Hypergraph α, V(𝒢) = f S ∧ (∀ e ∈ E(𝒢), e.Nonempty) ∧
-          𝒢.Covers (ℋ.induce (f S)) ∧ 𝒢.weight q ≤ δ * q * (f S : Set α).ncard := by
+        ∃ 𝒢 : Hypergraph α, V(𝒢) = g S ∧ (∀ e ∈ E(𝒢), e.Nonempty) ∧
+          𝒢.Covers (ℋ.induce (g S)) ∧ 𝒢.weight q ≤ δ * q * (g S : Set α).ncard := by
   obtain ⟨F, hF⟩ := exists_containers_cover hV hr hH hq₀ hqδ hδ
   exact ⟨F.fingerprints, F.fingerprint_subset_vertexSet,
     fun I ↦ ⟨F.fingerprint I, F.fingerprint_mem I I.2⟩,
@@ -225,14 +293,21 @@ theorem exists_fingerprints_containers_cover {α : Type*} {ℋ : Hypergraph α}
 /-- `Hypergraph.setBernoulli_real_indepSets_le_exp`, stated with the probability written as a
 finite sum and for hypergraphs on an arbitrary type. -/
 theorem finsum_prob_indep_le_exp {α : Type*} {ℋ : Hypergraph α} (hV : 2 ≤ V(ℋ).ncard) {r : ℕ}
-    (hr : 2 ≤ r) (hH : ℋ.IsBounded r) {p q δ : ℝ}
-    (hp₀ : 0 < p) (hp₁ : p < 1) (hq₀ : 0 < q) (hqδ : q < δ) (hδ : δ < 1 / 2)
-    (hq : 52000 * q * Real.log V(ℋ).ncard ^ 2 * Real.log r ≤ p * δ ^ 2)
+    (hr : 2 ≤ r) (hH : ℋ.IsBounded r) {p q δ : ℝ} (hp₁ : p ≤ 1) (hq₀ : 0 < q) (hqδ : q < δ)
+    (hδ : δ < 1 / 2)
+    (hp : 52000 * Real.log (1 / δ) * Real.log V(ℋ).ncard * Real.log r * q / δ ^ 2 ≤ p)
     (hcov : ∀ 𝒢 : Hypergraph α, V(𝒢) ⊆ V(ℋ) → (∀ e ∈ E(𝒢), e.Nonempty) →
-      𝒢.Covers ℋ → 2 * δ * q * V(ℋ).ncard ≤ 𝒢.weight q) :
+      𝒢.Covers ℋ → 4 * δ * q * V(ℋ).ncard ≤ 𝒢.weight q) :
     ∑ᶠ J ∈ ℋ.indepSets, p ^ J.ncard * (1 - p) ^ (V(ℋ) \ J).ncard ≤
-      Real.exp (-(δ * p * V(ℋ).ncard / 2)) := by
+      Real.exp (-(δ * p * V(ℋ).ncard)) := by
   have := (finite_of_ncard_pos (by omega : 0 < V(ℋ).ncard)).to_subtype
+  have hδ₀ : 0 < δ := hq₀.trans hqδ
+  have hp₀ : 0 ≤ p := by
+    grw [← hp]
+    have : 0 ≤ Real.log (1 / δ) := Real.log_nonneg (by rw [le_div_iff₀ hδ₀]; linarith)
+    have := Real.log_natCast_nonneg V(ℋ).ncard
+    have := Real.log_natCast_nonneg r
+    positivity
   set ℋ' := ℋ.comap ((↑) : V(ℋ) → α)
   have hH' : ℋ'.image (↑) = ℋ := image_comap_val ℋ
   have hsum := finsum_mem_isIndep_image (G := ℋ') Subtype.val_injective ∅
@@ -241,7 +316,7 @@ theorem finsum_prob_indep_le_exp {α : Type*} {ℋ : Hypergraph α} (hV : 2 ≤ 
     ext
     simp
   rw [image_empty, hH', h₀, ← setBernoulli_real_eq_finsum_pow_of_subset (toFinite _)
-    (𝓐 := ℋ'.indepSets) (fun J hJ ↦ IsIndep.subset_vertexSet hJ) ⟨p, hp₀.le, hp₁.le⟩] at hsum
+    (𝓐 := ℋ'.indepSets) (fun J hJ ↦ IsIndep.subset_vertexSet hJ) ⟨p, hp₀, hp₁⟩] at hsum
   have h₁ : ℋ.indepSets = {J | ℋ.IsIndep J ∧ ∅ ⊆ J} := by
     ext
     simp
