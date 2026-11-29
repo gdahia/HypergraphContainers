@@ -4,12 +4,12 @@ version: "v0.4"
 project:
   name: "Hypergraph container lemmas"
   description: >-
-    Lean 4 formalization of the two main theorems of "Containers meets Park–Pham" by Marcelo Campos
-    and Xinbu Cheng, a manuscript that is not publicly available. The independent sets of an
-    r-bounded hypergraph are described by fingerprints of size of order q(log |V|)(log r)|V|/δ and
-    containers, each of which has a cover by nonempty sets of q-weight at most δq times its size. As
-    a consequence, a hypergraph without a light cover is exponentially unlikely to be independent in
-    a random subset of its vertices.
+    Lean 4 formalization of the container lemma of "Containers meets Park–Pham" by Marcelo Campos
+    and Xinbu Cheng, a manuscript that is not publicly available, and of a weaker version of its
+    second main theorem. The independent sets of an r-bounded hypergraph are described by
+    fingerprints of size of order q(log |V|)(log r)|V|/δ and containers, each of which has a cover
+    by nonempty sets of q-weight at most δq times its size. As a consequence, a hypergraph without
+    a light cover is exponentially unlikely to be independent in a random subset of its vertices.
   authors:
     - "Gabriel Dahia"
   license: "Apache-2.0"
@@ -26,13 +26,14 @@ sources:
       - "Marcelo Campos"
       - "Xinbu Cheng"
     type: "paper"
-    location: "Theorems 1.1 and 1.2"
+    location: "Theorems 1.1, 1.2 and 2.3"
     relationship: "adapts"
     note: >-
       A manuscript that is not publicly available, so that this entry cannot be independently
-      confirmed and has no identifier. The numbering is that of the 20-page PDF copy. The project
-      proves versions of Theorems 1.1 and 1.2 with different hypotheses and larger constants, listed
-      in fidelity.divergences. Add an identifier to this entry once the manuscript is available.
+      confirmed and has no identifier. The numbering is that of the 23-page PDF copy. The project
+      proves versions of Theorem 1.1 and of Theorem 2.3, the weaker version of Theorem 1.2, with
+      different hypotheses and larger constants, listed in fidelity.divergences. Add an identifier
+      to this entry once the manuscript is available.
     license: "unknown"
   - title: "Towards an optimal hypergraph container lemma"
     authors:
@@ -58,8 +59,9 @@ related_formalizations:
 
 status:
   scope: >-
-    The project proves versions of Theorems 1.1 and 1.2 of Campos and Cheng. The sorry counts below
-    refer to the library and HypergraphContainersPalomar/Solution.lean;
+    The project proves versions of Theorem 1.1 of Campos and Cheng and of their Theorem 2.3, the
+    weaker version of Theorem 1.2 with δ^2 in place of δ in the condition on p. The sorry counts
+    below refer to the library and HypergraphContainersPalomar/Solution.lean;
     HypergraphContainersPalomar/Challenge.lean has one placeholder for each of its two statements.
   sorry_count: 0
   sorry_in_definitions: 0
@@ -105,7 +107,8 @@ automation:
         for the references to Campos and Cheng to follow a PDF copy of their manuscript, with its
         new title and numbering, and a fourteenth to name the fingerprint map f and the container
         map g as the manuscript does, and to prove its Theorem 1.2 as stated, up to the absolute
-        constants.
+        constants. A fifteenth instruction asked for the references to follow a newer copy of the
+        manuscript, with its numbering.
   spend_usd: "not tracked"
   notes: >-
     Claude Opus 5 planned the formalization and served as the primary implementation agent; Claude
@@ -138,12 +141,15 @@ automation:
     r-bounded hypergraphs with the single hypothesis 2 ≤ V(ℋ).ncard, and gave the maps g and f the
     types ℋ.indepSets → 𝒮 and 𝒮 → 𝒫 V(ℋ), with 𝒮 introduced as ∃ 𝒮 ⊆ 𝒫 V(ℋ). After that, it
     updated the references to the manuscript of Campos and Cheng, now titled "Containers meets
-    Park–Pham", and compared the Lean statements with its Theorems 1.1 and 1.2. Finally, it
+    Park–Pham", and compared the Lean statements with its Theorems 1.1 and 1.2. It then
     exchanged the names of the two maps in Theorem 1.1 and replaced the statement of Theorem 1.2
     by that of the manuscript with the constant 52000. The new proof bounds the sum of p^|S| over
     the fingerprints S instead of their number, which trades the factor log n of the old
     condition on p for log(1/δ), and the hypothesis 4δqn on covers makes every container miss
-    2δn vertices, which gives the bound exp(-δpn). Every proof is checked by Lean.
+    2δn vertices, which gives the bound exp(-δpn). Finally, the agent compared the statements with
+    a newer copy of the manuscript, whose Theorem 1.2 has δ in place of δ^2 in the condition on
+    p, and cited the second statement as its Theorem 2.3, the former Theorem 1.2. Every proof is
+    checked by Lean.
 
 fidelity:
   divergences: >-
@@ -156,18 +162,19 @@ fidelity:
     Hypergraph.Covers, if every edge of ℋ contains an edge of 𝒢. The subhypergraph ℋ[C] induced by
     C, Hypergraph.induce, has vertex set C and the edges of ℋ contained in C. The covers in both
     statements are required to have nonempty edges, which the source leaves implicit. The source
-    writes L = (log n)(log r) for a hypergraph with n vertices.
+    writes κ = (log n)(log r) for a hypergraph with n vertices.
 
-    Theorem 1.1 of the source gives fingerprints with at most 2^8 qLn/δ elements, a fingerprint map
+    Theorem 1.1 of the source gives fingerprints with at most 2^8 qκn/δ elements, a fingerprint map
     f : ℐ(H) → 𝒮 and a container map g : 𝒮 → 2^V. In the Lean statement, f and g are functions
     between the subtypes ℋ.indepSets, 𝒮 and 𝒫 V(ℋ). It assumes in addition that r ≥ 2 and
     |V| ≥ 2, and it has the constant 13000 in place of 2^8. Its cover of ℋ[C] is a hypergraph on C
     and is provided for every fingerprint S, with C = g S, rather than only for the fingerprints
     of independent sets.
 
-    Theorem 1.2 of the source assumes p ≥ 2^12 log(1/δ) Lq/δ^2 and that every cover of H has
+    Theorem 1.2 of the source assumes p ≥ 2^12 log(1/δ) κq/δ and that every cover of H has
     q-weight at least 4δqn, and concludes that the p-random subset is independent with probability
-    at most exp(-δpn). The Lean statement has the constant 52000 in place of 2^12 and assumes in
+    at most exp(-δpn). The Lean statement is the weaker Theorem 2.3 of the source, which assumes
+    p ≥ 2^12 log(1/δ) κq/δ^2 instead, and it has the constant 52000 in place of 2^12. It assumes in
     addition that r ≥ 2, |V| ≥ 2 and p ≤ 1. Its hypothesis on covers concerns the covers on
     subsets of V, which is the same as on V since isolated vertices change neither the edges nor
     the weight. The probability is a finite sum over subsets rather than a measure.
@@ -189,6 +196,8 @@ alignment:
       lean: "Hypergraph.finsum_prob_indep_le_exp'"
       module: "HypergraphContainersPalomar.Challenge"
       status: "proved"
-      note: "Proved as Hypergraph.finsum_prob_indep_le_exp in HypergraphContainers.Cover."
+      note: >-
+        The weaker Theorem 2.3 of the source, with δ^2 in place of δ in the condition on p. Proved
+        as Hypergraph.finsum_prob_indep_le_exp in HypergraphContainers.Cover.
 
 acknowledgements: "Lean 4 and Mathlib; the Palomar registry template."

@@ -1,8 +1,8 @@
 # Hypergraph container lemmas
 
-Lean 4 formalization of the two main theorems of *Containers meets Park–Pham* by Marcelo Campos and
-Xinbu Cheng, a manuscript that is not publicly available. Its proof builds on the interpolating
-container lemma of
+Lean 4 formalization of the container lemma of *Containers meets Park–Pham* by Marcelo Campos and
+Xinbu Cheng, a manuscript that is not publicly available, and of a weaker version of its second main
+theorem. Their proof builds on the interpolating container lemma of
 [*Towards an optimal hypergraph container lemma*](https://link.springer.com/article/10.1007/s00493-026-00214-1)
 by Marcelo Campos and Wojciech Samotij, published in _Combinatorica_ 46, article 24 (2026).
 
@@ -47,7 +47,8 @@ $$\mathbb{P}\bigl(V_p \in \mathcal{I}(\mathcal{H})\bigr) \le \exp(-\delta p \lef
 
 where $V_p$ is the $p$-random subset of $V$.
 
-This is Theorem 1.2 of Campos and Cheng, with a larger constant.
+This is Theorem 2.3 of Campos and Cheng with a larger constant. It is the weaker version of their
+Theorem 1.2 with $\delta^2$ in place of $\delta$ in the condition on $p$.
 
 [Solution.lean](HypergraphContainersPalomar/Solution.lean) proves each statement of
 [Challenge.lean](HypergraphContainersPalomar/Challenge.lean), which uses the library names with a
