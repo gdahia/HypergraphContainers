@@ -114,7 +114,9 @@ automation:
         maintainer chose. A seventeenth instruction asked for the references to follow the arXiv
         preprint of the manuscript, from its source. An eighteenth asked why the project proved
         only the weaker version of the second main theorem, and a nineteenth asked the agent to
-        prove Theorem 1.2 itself.
+        prove Theorem 1.2 itself. A twentieth asked the agent to stop calling the two results
+        versions of the theorems of Campos and Cheng, and a twenty-first to make the constants of
+        both theorems powers of two.
   spend_usd: "not tracked"
   notes: >-
     Claude Opus 5 planned the formalization and served as the primary implementation agent; Claude
@@ -168,7 +170,10 @@ automation:
     32q|C| + 640mq(n - |C|)/δ elements in each fingerprint, for m sprinkling rounds and
     640mq ≤ δ. A union bound in which each fingerprint pays for its own size through the vertices
     that its container misses then gave Theorem 1.2 with the constant 120000, which replaced the
-    weaker statement in Challenge.lean. Every proof is checked by Lean.
+    weaker statement in Challenge.lean. The agent then described the two results as the theorems
+    of Campos and Cheng with larger constants, and raised the constants of Theorems 1.1 and 1.2
+    to 2^14 and 2^17, the least powers of two that the proofs allow. Every proof is checked by
+    Lean.
 
 fidelity:
   divergences: >-
@@ -188,13 +193,13 @@ fidelity:
     Theorem 1.1 of the source gives fingerprints with at most 2^8 qκn/δ elements, a fingerprint map
     f : ℐ(H) → 𝒮 and a container map g : 𝒮 → 2^V. In the Lean statement, f and g are functions
     between the subtypes ℋ.indepSets, 𝒮 and 𝒫 V(ℋ). It assumes in addition that r ≥ 2 and
-    |V| ≥ 2, and it has the constant 13000 in place of 2^8. Its cover of ℋ[C] is a hypergraph on C
+    |V| ≥ 2, and it has the constant 2^14 in place of 2^8. Its cover of ℋ[C] is a hypergraph on C
     and is provided for every fingerprint S, with C = g S, rather than only for the fingerprints
     of independent sets.
 
     Theorem 1.2 of the source assumes p ≥ 2^12 log(1/δ) κq/δ and that every cover of H has
     q-weight at least 4δqn, and concludes that the p-random subset is independent with probability
-    at most exp(-δpn). The Lean statement has the constant 120000 in place of 2^12. It assumes in
+    at most exp(-δpn). The Lean statement has the constant 2^17 in place of 2^12. It assumes in
     addition that r ≥ 2, |V| ≥ 2 and p ≤ 1. Its hypothesis on covers concerns the covers on
     subsets of V, which is the same as on V since isolated vertices change neither the edges nor
     the weight. The probability is a finite sum over subsets rather than a measure.

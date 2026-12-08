@@ -61,7 +61,7 @@ noncomputable def weight {α : Type*} (𝒢 : Hypergraph α) (q : ℝ) : ℝ :=
 Let `ℋ` be an `r`-bounded hypergraph with a finite vertex set `V`, with `r ≥ 2` and `#V ≥ 2`, and
 let `0 < q < δ < 1 / 2`. There are a family `𝒮 ⊆ 2 ^ V` of fingerprints and maps `f : ℐ(ℋ) → 𝒮`
 and `g : 𝒮 → 2 ^ V` such that `f I ⊆ I ⊆ g (f I)` for every independent set `I`, and such that
-every `S ∈ 𝒮` has at most `13000 * q * log #V * log r * #V / δ` elements and the following.
+every `S ∈ 𝒮` has at most `2 ^ 14 * q * log #V * log r * #V / δ` elements and the following.
 Writing `C = g S`, there is a hypergraph `𝒢` on `C`, all of whose edges are nonempty, that covers
 `ℋ[C]` and has `q`-weight at most `δ * q * #C`. -/
 theorem exists_fingerprints_containers_cover' {α : Type*} {ℋ : Hypergraph α}
@@ -69,21 +69,21 @@ theorem exists_fingerprints_containers_cover' {α : Type*} {ℋ : Hypergraph α}
     (hqδ : q < δ) (hδ : δ < 1 / 2) :
     ∃ 𝒮 ⊆ 𝒫 V(ℋ), ∃ (f : ℋ.indepSets → 𝒮) (g : 𝒮 → 𝒫 V(ℋ)),
       (∀ I, (f I : Set α) ⊆ I ∧ (I : Set α) ⊆ g (f I)) ∧
-      ∀ S : 𝒮, (S : Set α).ncard ≤ 13000 * q * Real.log V(ℋ).ncard * Real.log r * V(ℋ).ncard / δ ∧
+      ∀ S : 𝒮, (S : Set α).ncard ≤ 2 ^ 14 * q * Real.log V(ℋ).ncard * Real.log r * V(ℋ).ncard / δ ∧
         ∃ 𝒢 : Hypergraph α, V(𝒢) = g S ∧ (∀ e ∈ E(𝒢), e.Nonempty) ∧
           𝒢.Covers (ℋ.induce (g S)) ∧ 𝒢.weight q ≤ δ * q * (g S : Set α).ncard :=
   sorry
 
 /-- **A hypergraph without a light cover is rarely independent** (Campos and Cheng). Let `ℋ` be an
 `r`-bounded hypergraph with a finite vertex set `V`, with `r ≥ 2` and `#V ≥ 2`, and let
-`0 < q < δ < 1 / 2` and `p ≤ 1`. If `120000 * log (1 / δ) * log #V * log r * q / δ ≤ p` and
+`0 < q < δ < 1 / 2` and `p ≤ 1`. If `2 ^ 17 * log (1 / δ) * log #V * log r * q / δ ≤ p` and
 every hypergraph on a subset of `V` with nonempty edges that covers `ℋ` has `q`-weight at least
 `4 * δ * q * #V`, then the `p`-random subset of `V` is independent in `ℋ` with probability at most
 `exp (-(δ * p * #V))`. -/
 theorem finsum_prob_indep_le_exp' {α : Type*} {ℋ : Hypergraph α} (hV : 2 ≤ V(ℋ).ncard) {r : ℕ}
     (hr : 2 ≤ r) (hH : ℋ.IsBounded r) {p q δ : ℝ} (hp₁ : p ≤ 1) (hq₀ : 0 < q) (hqδ : q < δ)
     (hδ : δ < 1 / 2)
-    (hp : 120000 * Real.log (1 / δ) * Real.log V(ℋ).ncard * Real.log r * q / δ ≤ p)
+    (hp : 2 ^ 17 * Real.log (1 / δ) * Real.log V(ℋ).ncard * Real.log r * q / δ ≤ p)
     (hcov : ∀ 𝒢 : Hypergraph α, V(𝒢) ⊆ V(ℋ) → (∀ e ∈ E(𝒢), e.Nonempty) →
       𝒢.Covers ℋ → 4 * δ * q * V(ℋ).ncard ≤ 𝒢.weight q) :
     ∑ᶠ J ∈ ℋ.indepSets, p ^ J.ncard * (1 - p) ^ (V(ℋ) \ J).ncard ≤

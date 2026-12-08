@@ -54,7 +54,7 @@ variable {α : Type*} {H : Hypergraph α}
 /-- The fingerprint bound of the sprinkling in terms of logarithms. -/
 private lemma mul_roundCount_le {n r : ℕ} (hn : 2 ≤ n) (hr : 2 ≤ r) {q δ : ℝ} (hq₀ : 0 ≤ q)
     (hδ₀ : 0 ≤ δ) :
-    640 * roundCount n r * q * n / δ ≤ 13000 * q * Real.log n * Real.log r * n / δ := by
+    640 * roundCount n r * q * n / δ ≤ 2 ^ 14 * q * Real.log n * Real.log r * n / δ := by
   have hqn : 0 ≤ q * n := mul_nonneg hq₀ (Nat.cast_nonneg n)
   refine div_le_div_of_nonneg_right ?_ hδ₀
   nlinarith [mul_le_mul_of_nonneg_right (roundCount_le_mul_log hn hr) hqn,
@@ -65,7 +65,7 @@ private lemma mul_roundCount_le {n r : ℕ} (hn : 2 ≤ n) (hr : 2 ≤ r) {q δ 
 Let `H` be an `r`-bounded hypergraph with a finite vertex set `V`, with `r ≥ 2` and `#V ≥ 2`, and
 let `0 < q < δ < 1 / 2`. There are a family `𝒮` of fingerprints and maps `f` and `g` such that
 `f I ∈ 𝒮` and `f I ⊆ I ⊆ g (f I)` for every independent set `I`, every `S ∈ 𝒮` has at most
-`13000 * q * log #V * log r * #V / δ` elements, and the container `C = g S` carries a
+`2 ^ 14 * q * log #V * log r * #V / δ` elements, and the container `C = g S` carries a
 hypergraph `G` on `C` with nonempty edges that covers `H[C]` and has `q`-weight at most
 `δ * q * #C`.
 
@@ -74,12 +74,12 @@ hypergraph whose only edge is `∅` covers everything with `q`-weight `1`. -/
 theorem exists_containers_cover (hV : 2 ≤ V(H).ncard) {r : ℕ} (hr : 2 ≤ r) (hH : H.IsBounded r)
     {q δ : ℝ} (hq₀ : 0 < q) (hqδ : q < δ) (hδ : δ < 1 / 2) :
     ∃ F : ContainerFingerprintFamily H, ∀ S ∈ F.fingerprints,
-      S.ncard ≤ 13000 * q * Real.log V(H).ncard * Real.log r * V(H).ncard / δ ∧
+      S.ncard ≤ 2 ^ 14 * q * Real.log V(H).ncard * Real.log r * V(H).ncard / δ ∧
       ∃ G : Hypergraph α, V(G) = F.container S ∧ (∀ e ∈ E(G), e.Nonempty) ∧
         G.Covers (H.induce (F.container S)) ∧ G.weight q ≤ δ * q * (F.container S).ncard := by
   have := (finite_of_ncard_pos (by omega : 0 < V(H).ncard)).to_subtype
   rw [exists_containerFingerprintFamily_iff (P := fun S C ↦
-    S.ncard ≤ 13000 * q * Real.log V(H).ncard * Real.log r * V(H).ncard / δ ∧
+    S.ncard ≤ 2 ^ 14 * q * Real.log V(H).ncard * Real.log r * V(H).ncard / δ ∧
       ∃ G : Hypergraph α, V(G) = C ∧ (∀ e ∈ E(G), e.Nonempty) ∧ G.Covers (H.induce C) ∧
         G.weight q ≤ δ * q * C.ncard)]
   refine exists_fingerprints_containers_cover_of_comap (R := Set.Nonempty)
@@ -226,7 +226,7 @@ Let `H` be a hypergraph on a countable type with a finite vertex set `V` of at l
 whose edges have at most `r` vertices, with `r ≥ 2`, let `0 < q < δ < 1 / 2` and `p ∈ [0, 1]`, and
 suppose that
 
-* `120000 * log (1 / δ) * log #V * log r * q / δ ≤ p`, and
+* `2 ^ 17 * log (1 / δ) * log #V * log r * q / δ ≤ p`, and
 * every hypergraph on `V` with nonempty edges covering `H` has `q`-weight at least
   `4 * δ * q * #V`.
 
@@ -242,7 +242,7 @@ with probability at most `p ^ #S * exp (-(p * σ))`, which is at most
 gives `x ≤ δ * p / 4`, and the sum of `x ^ #S` over the fingerprints is at most `exp (x * #V)`. -/
 theorem setBernoulli_real_indepSets_le_exp (hn : 2 ≤ V(H).ncard) {r : ℕ} (hr : 2 ≤ r)
     (hH : H.IsBounded r) {p : unitInterval} {q δ : ℝ} (hq₀ : 0 < q) (hqδ : q < δ) (hδ : δ < 1 / 2)
-    (hp : 120000 * Real.log (1 / δ) * Real.log V(H).ncard * Real.log r * q / δ ≤ p)
+    (hp : 2 ^ 17 * Real.log (1 / δ) * Real.log V(H).ncard * Real.log r * q / δ ≤ p)
     (hcov : ∀ G : Hypergraph α, V(G) ⊆ V(H) → (∀ e ∈ E(G), e.Nonempty) → G.Covers H →
       4 * δ * q * V(H).ncard ≤ G.weight q) :
     setBer(V(H), p).real H.indepSets ≤ Real.exp (-(δ * p * V(H).ncard)) := by
@@ -255,7 +255,7 @@ theorem setBernoulli_real_indepSets_le_exp (hn : 2 ≤ V(H).ncard) {r : ℕ} (hr
   have hb : 3 * (640 * m * q / δ) * Real.log (4 / δ) ≤ p := by
     have h₀ : 0 ≤ Real.log (1 / δ) := Real.log_nonneg (by rw [le_div_iff₀ hδ₀]; linarith)
     grw [← hp, log_four_div_le hδ₀ hδ, hm, roundCount_le_mul_log hn hr, ← sub_nonneg]
-    convert div_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 4800) (mul_nonneg (mul_nonneg
+    convert div_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 15872) (mul_nonneg (mul_nonneg
       (mul_nonneg h₀ (Real.log_natCast_nonneg n)) (Real.log_natCast_nonneg r)) hq₀.le)) hδ₀.le
       using 1
     ring
@@ -307,7 +307,7 @@ theorem exists_fingerprints_containers_cover {α : Type*} {ℋ : Hypergraph α}
     (hqδ : q < δ) (hδ : δ < 1 / 2) :
     ∃ 𝒮 ⊆ 𝒫 V(ℋ), ∃ (f : ℋ.indepSets → 𝒮) (g : 𝒮 → 𝒫 V(ℋ)),
       (∀ I, (f I : Set α) ⊆ I ∧ (I : Set α) ⊆ g (f I)) ∧
-      ∀ S : 𝒮, (S : Set α).ncard ≤ 13000 * q * Real.log V(ℋ).ncard * Real.log r * V(ℋ).ncard / δ ∧
+      ∀ S : 𝒮, (S : Set α).ncard ≤ 2 ^ 14 * q * Real.log V(ℋ).ncard * Real.log r * V(ℋ).ncard / δ ∧
         ∃ 𝒢 : Hypergraph α, V(𝒢) = g S ∧ (∀ e ∈ E(𝒢), e.Nonempty) ∧
           𝒢.Covers (ℋ.induce (g S)) ∧ 𝒢.weight q ≤ δ * q * (g S : Set α).ncard := by
   obtain ⟨F, hF⟩ := exists_containers_cover hV hr hH hq₀ hqδ hδ
@@ -321,7 +321,7 @@ finite sum and for hypergraphs on an arbitrary type. -/
 theorem finsum_prob_indep_le_exp {α : Type*} {ℋ : Hypergraph α} (hV : 2 ≤ V(ℋ).ncard) {r : ℕ}
     (hr : 2 ≤ r) (hH : ℋ.IsBounded r) {p q δ : ℝ} (hp₁ : p ≤ 1) (hq₀ : 0 < q) (hqδ : q < δ)
     (hδ : δ < 1 / 2)
-    (hp : 120000 * Real.log (1 / δ) * Real.log V(ℋ).ncard * Real.log r * q / δ ≤ p)
+    (hp : 2 ^ 17 * Real.log (1 / δ) * Real.log V(ℋ).ncard * Real.log r * q / δ ≤ p)
     (hcov : ∀ 𝒢 : Hypergraph α, V(𝒢) ⊆ V(ℋ) → (∀ e ∈ E(𝒢), e.Nonempty) →
       𝒢.Covers ℋ → 4 * δ * q * V(ℋ).ncard ≤ 𝒢.weight q) :
     ∑ᶠ J ∈ ℋ.indepSets, p ^ J.ncard * (1 - p) ^ (V(ℋ) \ J).ncard ≤

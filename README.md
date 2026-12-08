@@ -22,7 +22,7 @@ $I \in \mathcal{I}(\mathcal{H})$. The sets $g(S)$ are the *containers*.
 $r$-bounded hypergraph with a finite vertex set $V$, where $r \ge 2$ and
 $\left\lvert V\right\rvert \ge 2$, and let $0 < q < \delta < 1/2$. Then there are fingerprints and
 containers such that every $S \in \mathcal{S}$ has at most
-$13000 q \log \left\lvert V\right\rvert \log r \left\lvert V\right\rvert / \delta$ elements, and,
+$2^{14} q \log \left\lvert V\right\rvert \log r \left\lvert V\right\rvert / \delta$ elements, and,
 writing $C = g(S)$, there is a hypergraph $\mathcal{G}$ on $C$, all of whose edges are nonempty,
 that covers $\mathcal{H}[C]$ and satisfies
 
@@ -39,7 +39,7 @@ This is Theorem 1.1 of Campos and Cheng with a larger constant.
 hypergraph with a finite vertex set $V$, where $r \ge 2$ and $\left\lvert V\right\rvert \ge 2$, and
 let $0 < q < \delta < 1/2$ and $p \le 1$. If
 
-$$p \ge \frac{120000 \log(1/\delta) \log \left\lvert V\right\rvert \log r \cdot q}{\delta}$$
+$$p \ge \frac{2^{17} \log(1/\delta) \log \left\lvert V\right\rvert \log r \cdot q}{\delta}$$
 
 and every hypergraph $\mathcal{G}$ on a subset of $V$ with nonempty edges that covers $\mathcal{H}$
 satisfies $w_q(\mathcal{G}) \ge 4 \delta q \left\lvert V\right\rvert$, then
