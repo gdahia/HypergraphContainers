@@ -11,9 +11,9 @@ public import Mathlib.Combinatorics.Hypergraph.Basic
 /-!
 # Hypergraph container lemmas with logarithmic dependence on the uniformity
 
-Theorems 1.1 and 2.3 of Campos and Cheng, *Containers meets Park–Pham*, a manuscript that is not
-publicly available. Theorem 2.3 is the weaker version of their Theorem 1.2 with `δ ^ 2` in place
-of `δ` in the condition on `p`.
+Theorems 1.1 and 2.3 of Campos and Cheng, *Containers meets Park–Pham*,
+[arXiv:2612.07914](https://arxiv.org/abs/2612.07914). Theorem 2.3 is the weaker version of their
+Theorem 1.2 with `δ ^ 2` in place of `δ` in the condition on `p`.
 
 Hypergraphs are Mathlib's `Hypergraph`. Bounded hypergraphs, independent sets, induced
 subhypergraphs, covers and the `q`-weight are defined below. The hypothesis `2 ≤ V(ℋ).ncard` says

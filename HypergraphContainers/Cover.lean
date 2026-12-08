@@ -39,7 +39,8 @@ logarithmically on the uniformity `r`, with an additional factor `log #V`, in pl
 
 * [M. Campos and W. Samotij, *Towards an optimal hypergraph container lemma*, Combinatorica 46,
   article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)
-* M. Campos and X. Cheng, *Containers meets Park–Pham*, manuscript, Theorems 1.1 and 2.3.
+* [M. Campos and X. Cheng, *Containers meets Park–Pham*,
+  arXiv:2612.07914 (2026)](https://arxiv.org/abs/2612.07914), Theorems 1.1 and 2.3.
 -/
 
 @[expose] public section

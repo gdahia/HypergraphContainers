@@ -5,11 +5,11 @@ project:
   name: "Hypergraph container lemmas"
   description: >-
     Lean 4 formalization of the container lemma of "Containers meets Park–Pham" by Marcelo Campos
-    and Xinbu Cheng, a manuscript that is not publicly available, and of a weaker version of its
-    second main theorem. The independent sets of an r-bounded hypergraph are described by
-    fingerprints of size of order q(log |V|)(log r)|V|/δ and containers, each of which has a cover
-    by nonempty sets of q-weight at most δq times its size. As a consequence, a hypergraph without
-    a light cover is exponentially unlikely to be independent in a random subset of its vertices.
+    and Xinbu Cheng, arXiv:2612.07914, and of a weaker version of its second main theorem. The
+    independent sets of an r-bounded hypergraph are described by fingerprints of size of order
+    q(log |V|)(log r)|V|/δ and containers, each of which has a cover by nonempty sets of q-weight at
+    most δq times its size. As a consequence, a hypergraph without a light cover is exponentially
+    unlikely to be independent in a random subset of its vertices.
   authors:
     - "Gabriel Dahia"
   license: "Apache-2.0"
@@ -25,16 +25,17 @@ sources:
     authors:
       - "Marcelo Campos"
       - "Xinbu Cheng"
+    id: "arxiv:2612.07914"
     type: "paper"
     location: "Theorems 1.1, 1.2 and 2.3"
     relationship: "adapts"
     note: >-
-      A manuscript that is not publicly available, so that this entry cannot be independently
-      confirmed and has no identifier. The numbering is that of the 23-page PDF copy. The project
+      The numbering is that of version 1 of the preprint, submitted on 4 December 2026. The project
       proves versions of Theorem 1.1 and of Theorem 2.3, the weaker version of Theorem 1.2, with
-      different hypotheses and larger constants, listed in fidelity.divergences. Add an identifier
-      to this entry once the manuscript is available.
-    license: "unknown"
+      different hypotheses and larger constants, listed in fidelity.divergences. The
+      acknowledgements of the preprint mention this formalization.
+    license: "CC-BY-4.0"
+    author_endorsement: "endorsed"
   - title: "Towards an optimal hypergraph container lemma"
     authors:
       - "Marcelo Campos"
@@ -111,7 +112,8 @@ automation:
         manuscript, with its numbering. A sixteenth instruction asked for the removal of the
         packaged container theorem, a weaker variant of Theorem D of Campos and Samotij, and a
         follow-up asked the agent to list the other unused declarations and to remove those the
-        maintainer chose.
+        maintainer chose. A seventeenth instruction asked for the references to follow the arXiv
+        preprint of the manuscript, from its source.
   spend_usd: "not tracked"
   notes: >-
     Claude Opus 5 planned the formalization and served as the primary implementation agent; Claude
@@ -155,7 +157,10 @@ automation:
     removed the packaged container theorem and the maximum degree Δ_ℓ, which only that theorem
     used, and then the unused families of containers without fingerprints, the finiteness of
     fingerprint and container families, and the lemma that uniform hypergraphs are bounded,
-    keeping Theorems A and E of Campos and Samotij. Every proof is checked by Lean.
+    keeping Theorems A and E of Campos and Samotij. When the manuscript appeared as
+    arXiv:2612.07914, the agent compared the statements with the source of the preprint, whose
+    numbering and statements agree with the newer copy, and cited it. Every proof is checked by
+    Lean.
 
 fidelity:
   divergences: >-
@@ -166,9 +171,11 @@ fidelity:
     edge, and Hypergraph.indepSets is the family of independent sets. The q-weight,
     Hypergraph.weight, is the finite sum of q^|e| over the edges e, and 𝒢 covers ℋ,
     Hypergraph.Covers, if every edge of ℋ contains an edge of 𝒢. The subhypergraph ℋ[C] induced by
-    C, Hypergraph.induce, has vertex set C and the edges of ℋ contained in C. The covers in both
-    statements are required to have nonempty edges, which the source leaves implicit. The source
-    writes κ = (log n)(log r) for a hypergraph with n vertices.
+    C, Hypergraph.induce, has vertex set C and the edges of ℋ contained in C. The source calls 𝒢 a
+    cover of ℋ if every edge of ℋ contains a nonempty edge of 𝒢; the covers in both statements
+    have only nonempty edges instead, which changes neither statement, since deleting the empty
+    edge from a cover leaves a cover of smaller weight. The source writes κ = (log n)(log r) for a
+    hypergraph with n vertices.
 
     Theorem 1.1 of the source gives fingerprints with at most 2^8 qκn/δ elements, a fingerprint map
     f : ℐ(H) → 𝒮 and a container map g : 𝒮 → 2^V. In the Lean statement, f and g are functions

@@ -1,8 +1,9 @@
 # Hypergraph container lemmas
 
-Lean 4 formalization of the container lemma of *Containers meets Park–Pham* by Marcelo Campos and
-Xinbu Cheng, a manuscript that is not publicly available, and of a weaker version of its second main
-theorem. Their proof builds on the interpolating container lemma of
+Lean 4 formalization of the container lemma of
+[*Containers meets Park–Pham*](https://arxiv.org/abs/2612.07914) by Marcelo Campos and Xinbu Cheng,
+arXiv:2612.07914 (2026), and of a weaker version of its second main theorem. Their proof builds on
+the interpolating container lemma of
 [*Towards an optimal hypergraph container lemma*](https://link.springer.com/article/10.1007/s00493-026-00214-1)
 by Marcelo Campos and Wojciech Samotij, published in _Combinatorica_ 46, article 24 (2026).
 
