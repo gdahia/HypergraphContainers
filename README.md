@@ -2,8 +2,8 @@
 
 Lean 4 formalization of the container lemma of
 [*Containers meets Park–Pham*](https://arxiv.org/abs/2612.07914) by Marcelo Campos and Xinbu Cheng,
-arXiv:2612.07914 (2026), and of its second main theorem. Their proof builds on
-the interpolating container lemma of
+arXiv:2612.07914 (2026), and of its second main theorem. Their proof builds on the interpolating
+container lemma of
 [*Towards an optimal hypergraph container lemma*](https://link.springer.com/article/10.1007/s00493-026-00214-1)
 by Marcelo Campos and Wojciech Samotij, published in _Combinatorica_ 46, article 24 (2026).
 
@@ -33,7 +33,7 @@ $\mathcal{H}[C]$ if every edge of $\mathcal{H}[C]$ contains an edge of $\mathcal
 $w_q(\mathcal{G}) = \sum_{e \in E(\mathcal{G})} q^{\left\lvert e\right\rvert}$ is the $q$-weight of
 $\mathcal{G}$.
 
-This is a version of Theorem 1.1 of Campos and Cheng.
+This is Theorem 1.1 of Campos and Cheng with a larger constant.
 
 **Theorem 2** (`Hypergraph.finsum_prob_indep_le_exp`). Let $\mathcal{H}$ be an $r$-bounded
 hypergraph with a finite vertex set $V$, where $r \ge 2$ and $\left\lvert V\right\rvert \ge 2$, and
