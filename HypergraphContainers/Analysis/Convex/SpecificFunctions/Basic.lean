@@ -22,8 +22,8 @@ Bernoulli's inequality `(1 - δ) ^ (p / δ) ≤ 1 - p` for `0 < p ≤ δ < 1` sa
 
 public section
 
-/-- If `0 < p ≤ δ < 1`, `0 ≤ x` and `x * log (1 - p) ≤ y * log (1 - δ)`, then `δ * y ≤ p * x`.
-This follows from Bernoulli's inequality `(1 - δ) ^ (p / δ) ≤ 1 - p`, which says that
+/-- If `0 < p ≤ δ < 1`, `0 ≤ x` and `x * log (1 - p) ≤ y * log (1 - δ)`, then `δ * y ≤ p * x`. This
+follows from Bernoulli's inequality `(1 - δ) ^ (p / δ) ≤ 1 - p`, which says that
 `x ↦ (1 - x) ^ (1 / x)` is nonincreasing on `(0, 1)`. -/
 lemma mul_le_mul_of_mul_log_one_sub_le_mul_log_one_sub {p δ x y : ℝ} (hp : 0 < p) (hpδ : p ≤ δ)
     (hδ : δ < 1) (hx : 0 ≤ x) (h : x * Real.log (1 - p) ≤ y * Real.log (1 - δ)) :

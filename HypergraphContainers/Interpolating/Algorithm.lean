@@ -10,7 +10,6 @@ public import Mathlib.Probability.Distributions.SetBernoulli
 import HypergraphContainers.Analysis.Convex.SpecificFunctions.Basic
 import HypergraphContainers.Hypergraph.RandomSet
 import HypergraphContainers.Probability.Distributions.SetBernoulli
-import HypergraphContainers.Sprinkle.Entropy
 
 /-!
 # The interpolating container algorithm of Campos and Samotij
@@ -42,7 +41,8 @@ in the analysis, so the algorithm below selects an arbitrary admissible set.
 ## Main statements
 
 * `HypergraphContainers.Interpolating.exists_fingerprints_containers`: Theorem E for hypergraphs on
-  a countable type, with the probabilities written through `setBer`.
+  a countable type, with the probabilities written through `setBer` and the fingerprint bound
+  `δ * #S ≤ p * (#(V(H) \ C) + δ * #C)` of Theorem B.1 of Campos and Cheng.
 -/
 
 @[expose] public section
@@ -426,9 +426,9 @@ private lemma sdiff_container (h : RunInv p δ H I (G, S)) :
   rw [h.container_sdiff, container, ← sdiff_sdiff, ← h.vertexSet_eq]
 
 /-- Once the algorithm has stopped, `ℙ(W_p ∈ ℐ(G))` is at least
-`(1 - p) ^ (#(V(H) \ C) + δ * #(C \ S))`, where `W_p` is the `p`-random subset of `V(G)` and `C`
-is the container: `W_p` avoids the vertices of `G` outside `C \ S`, and by the defining property of
-the cover and Proposition 2.2 it is independent in `G[C \ S]` with probability at least
+`(1 - p) ^ (#(V(H) \ C) + δ * #(C \ S))`, where `W_p` is the `p`-random subset of `V(G)` and `C` is
+the container: `W_p` avoids the vertices of `G` outside `C \ S`, and by the defining property of the
+cover and Proposition 2.2 it is independent in `G[C \ S]` with probability at least
 `(1 - p) ^ (δ * #(C \ S))`. -/
 private lemma mul_log_one_sub_le_log_setBernoulli_real [Countable α] (hV : V(H).Finite)
     (hp₀ : 0 < p) (hp₁ : (p : ℝ) < 1) (h : RunInv p δ H I (G, S)) (hstop : Stopped p δ G) :
@@ -438,8 +438,8 @@ private lemma mul_log_one_sub_le_log_setBernoulli_real [Countable α] (hV : V(H)
   have hW : container G S \ S ⊆ V(G) := h.container_sdiff ▸ sdiff_subset
   have hind := indepSets_induce_of_subset hW fun J hJ ↦
     h.container_sdiff ▸ hJ.subset_diff_setOf_singleton_mem
-  have hlow := Sprinkle.mul_log_one_sub_le_log_setBernoulli_real_indepSets
-    (G := G.induce (container G S \ S)) (hGV.subset hW) hp₀ hp₁
+  have hlow := mul_log_one_sub_le_log_setBernoulli_real_indepSets
+    (H := G.induce (container G S \ S)) (hGV.subset hW) hp₀ hp₁
     (fun e he ↦ h.two_le_ncard hV he) fun L hL ↦ h.setBernoulli_real_le_of_stopped hV hp₁ hstop hL
   have hpos := (pow_pos (sub_pos.2 hp₁) _).trans_le (one_sub_pow_le_setBernoulli_real_indepSets
     (G := G.induce (container G S \ S)) (hGV.subset hW)
@@ -454,7 +454,7 @@ private lemma mul_log_one_sub_le_log_setBernoulli_real [Countable α] (hV : V(H)
 algorithm has stopped, `δ * #S ≤ p * (#(V(H) \ C) + δ * #C)`, where `C` is the container. Every
 vertex of `S` costs a factor of `1 - δ` in `ℙ(W_p ∈ ℐ(G))`, while this probability is at least
 `(1 - p) ^ (#(V(H) \ C) + δ * #C)`. -/
-lemma mul_ncard_le [Countable α] (hV : V(H).Finite) (hIV : I ⊆ V(H)) (hp₀ : 0 < p)
+private lemma mul_ncard_le [Countable α] (hV : V(H).Finite) (hIV : I ⊆ V(H)) (hp₀ : 0 < p)
     (hpδ : p ≤ δ) (hδ : δ < 1) (h : RunInv p δ H I (G, S)) (hstop : Stopped p δ G) :
     δ * S.ncard ≤ p * ((V(H) \ container G S).ncard + δ * (container G S).ncard) := by
   have hp₁ : (p : ℝ) < 1 := hpδ.trans_lt hδ
@@ -465,7 +465,7 @@ lemma mul_ncard_le [Countable α] (hV : V(H).Finite) (hIV : I ⊆ V(H)) (hp₀ :
   have hup := Real.log_le_log hZ h.setBernoulli_real_le
   rw [Real.log_pow] at hup
   grw [← ncard_le_ncard (sdiff_subset : container G S \ S ⊆ container G S)
-    ((hV.subset (h.container_subset hIV)))]
+    (hV.subset (h.container_subset hIV))]
   · exact mul_le_mul_of_mul_log_one_sub_le_mul_log_one_sub hp₀ hpδ hδ (by positivity)
       ((h.mul_log_one_sub_le_log_setBernoulli_real hV hp₀ hp₁ hstop).trans hup)
   · exact unitInterval.nonneg p
@@ -501,16 +501,17 @@ theorem exists_fingerprints_containers [Countable α] (hV : V(H).Finite) (hp₀ 
   have hrun {I : Set α} (hI : H.IsIndep I) := runInv_run hV hI hp₀ hδ N
   have hf {I : Set α} (hI : H.IsIndep I) : f (g I) = container (run p δ I H N).1 (g I) := by
     have hex : ∃ I', H.IsIndep I' ∧ g I' = g I := ⟨I, hI, rfl⟩
-    rw [show f (g I) = _ from dite_eq_left hex,
-      run_congr hV hp₀ hδ hex.choose_spec.1 hI hex.choose_spec.2 N]
+    simp only [f, dite_eq_left hex]
+    rw [run_congr hV hp₀ hδ hex.choose_spec.1 hI hex.choose_spec.2 N]
   refine ⟨g '' H.indepSets, g, f, fun I hI ↦ ⟨mem_image_of_mem g hI, (hrun hI).subset, ?_⟩, ?_⟩
   · rw [hf hI]
     exact (hrun hI).subset_container
   · rintro _ ⟨I, hI, rfl⟩
     rw [hf hI]
     have h := hrun hI
-    refine ⟨h.subset.trans hI.1, h.container_subset hI.1,
-      h.mul_ncard_le hV hI.1 hp₀ hpδ hδ (stopped_run hV I), _, rfl,
+    have hIV : I ⊆ V(H) := IsIndep.subset_vertexSet hI
+    refine ⟨h.subset.trans hIV, h.container_subset hIV,
+      h.mul_ncard_le hV hIV hp₀ hpδ hδ (stopped_run hV I), _, rfl,
       fun e he ↦ h.two_le_ncard hV he, h.covers_induce,
       fun L hL ↦ h.setBernoulli_real_le_of_stopped hV (hpδ.trans_lt hδ) (stopped_run hV I) hL⟩
 

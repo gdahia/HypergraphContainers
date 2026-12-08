@@ -33,7 +33,8 @@ $\mathcal{H}[C]$ if every edge of $\mathcal{H}[C]$ contains an edge of $\mathcal
 $w_q(\mathcal{G}) = \sum_{e \in E(\mathcal{G})} q^{\left\lvert e\right\rvert}$ is the $q$-weight of
 $\mathcal{G}$.
 
-This is Theorem 1.1 of Campos and Cheng with a larger constant.
+This is Theorem 1.1 of Campos and Cheng with a larger constant and the additional hypotheses
+$r \ge 2$ and $\left\lvert V\right\rvert \ge 2$.
 
 **Theorem 2** (`Hypergraph.finsum_prob_indep_le_exp`). Let $\mathcal{H}$ be an $r$-bounded
 hypergraph with a finite vertex set $V$, where $r \ge 2$ and $\left\lvert V\right\rvert \ge 2$, and
@@ -48,7 +49,8 @@ $$\mathbb{P}\bigl(V_p \in \mathcal{I}(\mathcal{H})\bigr) \le \exp(-\delta p \lef
 
 where $V_p$ is the $p$-random subset of $V$.
 
-This is Theorem 1.2 of Campos and Cheng with a larger constant.
+This is Theorem 1.2 of Campos and Cheng with a larger constant and the additional hypotheses
+$r \ge 2$, $\left\lvert V\right\rvert \ge 2$ and $p \le 1$.
 
 [Solution.lean](HypergraphContainersPalomar/Solution.lean) proves each statement of
 [Challenge.lean](HypergraphContainersPalomar/Challenge.lean), which uses the library names with a
@@ -67,7 +69,7 @@ the subtype of `𝒫 V(ℋ)`.
 | Files in `HypergraphContainers/` | Contents |
 | --- | --- |
 | `Analysis/Convex/SpecificFunctions/Basic.lean` | A comparison of logarithms of $1 - p$ and $1 - \delta$ from Bernoulli's inequality |
-| `Probability/Distributions/` | The $p$-random subset of a set: explicit sums, restriction, conditioning and Harris' inequality |
+| `Probability/Distributions/` | The $p$-random subset of a set: explicit sums, restriction, conditioning, Harris' inequality and Proposition 2.2 of Campos and Samotij |
 | `Hypergraph/Basic.lean`, `Hypergraph/Weight.lean`, `Hypergraph/Degree.lean`, `Hypergraph/Fragment.lean` | Independent sets, covers, induced subhypergraphs, weights, degrees and minimal fragments |
 | `Hypergraph/RandomSet.lean` | The probability that the $p$-random subset of the vertices is independent |
 | `Hypergraph/Image.lean` | Images of hypergraphs under injective maps, and the hypergraph on the subtype of vertices |

@@ -111,13 +111,13 @@ private lemma exists_cover_core {G : Hypergraph α} (hV : V(G).Finite) {p : unit
 /-- **The cover container lemma with fingerprints bounded by the vertices outside the container**
 (Theorem B.2 of Campos and Cheng), for hypergraphs on a countable type, with the number of rounds
 `m = roundCount #V(H) r` explicit. Let `H` be a hypergraph with a finite vertex set whose edges have
-at most `r` vertices, and let `0 < q`, `δ < 1 / 2` and `640 * m * q ≤ δ`. There are fingerprints
-`S` with at most `32 * q * #C + 640 * m * q * #(V(H) \ C) / δ` elements, where `C` is the container
-of `S`, such that `C` carries a hypergraph on `C` with nonempty edges that covers `H[C]` and has
+at most `r` vertices, and let `0 < q`, `δ < 1 / 2` and `640 * m * q ≤ δ`. There are fingerprints `S`
+with at most `32 * q * #C + 640 * m * q * #(V(H) \ C) / δ` elements, where `C` is the container of
+`S`, such that `C` carries a hypergraph on `C` with nonempty edges that covers `H[C]` and has
 `q`-weight at most `δ * q * #C`. -/
-theorem exists_fingerprints_containers_cover_of_mul_le {H : Hypergraph α} (hV : V(H).Finite)
-    {r : ℕ} (hH : ∀ e ∈ E(H), e.ncard ≤ r) {q δ : ℝ} (hq₀ : 0 < q)
-    (hqδ : 640 * roundCount V(H).ncard r * q ≤ δ) (hδ : δ < 1 / 2) :
+lemma exists_fingerprints_containers_cover_of_mul_le {H : Hypergraph α} (hV : V(H).Finite) {r : ℕ}
+    (hH : H.IsBounded r) {q δ : ℝ} (hq₀ : 0 < q) (hqδ : 640 * roundCount V(H).ncard r * q ≤ δ)
+    (hδ : δ < 1 / 2) :
     ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
       (∀ I, H.IsIndep I → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
       ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧
@@ -149,14 +149,15 @@ theorem exists_fingerprints_containers_cover_of_mul_le {H : Hypergraph α} (hV :
   have hGf : V(G) ⊆ f S := hGV ▸ sdiff_subset
   obtain ⟨F, hFV, hFne, hFcov, hFw⟩ := exists_cover_core (hV.subset (hGf.trans hfSV)) hp₀ hp₁
     hq₀ rfl (by positivity) (by linarith) (L := Nat.log 2 (V(H).ncard + 1) + 3) (m := m)
-    (by omega)
+    (by grind)
     ((Nat.add_le_add_right (ncard_le_ncard (hGf.trans hfSV) hV) 1).trans
       (Nat.lt_pow_succ_log_self (by norm_num) _).le |>.trans
-        (Nat.pow_le_pow_right (by norm_num) (by omega)))
-    (iterate_nextk_eq_zero (by omega) r) hG2 hhc
+        (Nat.pow_le_pow_right (by norm_num) (by grind)))
+    (iterate_nextk_eq_zero (by grind) r) hG2 hhc
   refine ⟨⟨f S, E(F), fun e he ↦ (subset_vertexSet_of_mem_edgeSet he).trans (hFV.trans hGf)⟩,
     rfl, hFne, ?_, ?_⟩
-  · refine hFcov.trans fun e ⟨he, heS⟩ ↦ ?_
+  · refine hFcov.trans ?_
+    rintro e ⟨he, heS⟩
     obtain ⟨e', he', he'e⟩ := hGcov e ⟨he, heS⟩
     exact ⟨e', ⟨he', (ncard_le_ncard he'e (hV.subset (subset_vertexSet_of_mem_edgeSet he))).trans
       (hH e he)⟩, he'e⟩
@@ -170,8 +171,8 @@ hypergraph with a finite vertex set whose edges have at most `r` vertices, and l
 `0 < q < δ < 1 / 2`. There are fingerprints with at most `640 * m * q * #V(H) / δ` elements whose
 containers `C` carry a hypergraph on `C` with nonempty edges that covers `H[C]` and has `q`-weight
 at most `δ * q * #C`. -/
-theorem exists_fingerprints_containers_cover {H : Hypergraph α} (hV : V(H).Finite) {r : ℕ}
-    (hH : ∀ e ∈ E(H), e.ncard ≤ r) {q δ : ℝ} (hq₀ : 0 < q) (hqδ : q < δ) (hδ : δ < 1 / 2) :
+lemma exists_fingerprints_containers_cover {H : Hypergraph α} (hV : V(H).Finite) {r : ℕ}
+    (hH : H.IsBounded r) {q δ : ℝ} (hq₀ : 0 < q) (hqδ : q < δ) (hδ : δ < 1 / 2) :
     ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
       (∀ I, H.IsIndep I → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
       ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧

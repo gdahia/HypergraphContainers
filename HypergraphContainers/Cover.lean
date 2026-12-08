@@ -39,8 +39,8 @@ logarithmically on the uniformity `r`, with an additional factor `log #V`, in pl
 
 * [M. Campos and W. Samotij, *Towards an optimal hypergraph container lemma*, Combinatorica 46,
   article 24 (2026)](https://link.springer.com/article/10.1007/s00493-026-00214-1)
-* [M. Campos and X. Cheng, *Containers meets Park–Pham*,
-  arXiv:2612.07914 (2026)](https://arxiv.org/abs/2612.07914), Theorems 1.1 and 1.2.
+* [M. Campos and X. Cheng, *Containers meets Park–Pham*, arXiv:2612.07914
+  (2026)](https://arxiv.org/abs/2612.07914), Theorems 1.1 and 1.2.
 -/
 
 @[expose] public section
@@ -65,9 +65,8 @@ private lemma mul_roundCount_le {n r : ℕ} (hn : 2 ≤ n) (hr : 2 ≤ r) {q δ 
 Let `H` be an `r`-bounded hypergraph with a finite vertex set `V`, with `r ≥ 2` and `#V ≥ 2`, and
 let `0 < q < δ < 1 / 2`. There are a family `𝒮` of fingerprints and maps `f` and `g` such that
 `f I ∈ 𝒮` and `f I ⊆ I ⊆ g (f I)` for every independent set `I`, every `S ∈ 𝒮` has at most
-`2 ^ 14 * q * log #V * log r * #V / δ` elements, and the container `C = g S` carries a
-hypergraph `G` on `C` with nonempty edges that covers `H[C]` and has `q`-weight at most
-`δ * q * #C`.
+`2 ^ 14 * q * log #V * log r * #V / δ` elements, and the container `C = g S` carries a hypergraph
+`G` on `C` with nonempty edges that covers `H[C]` and has `q`-weight at most `δ * q * #C`.
 
 The requirement that the edges of `G` be nonempty is what makes the last item non-trivial: the
 hypergraph whose only edge is `∅` covers everything with `q`-weight `1`. -/
@@ -77,7 +76,7 @@ theorem exists_containers_cover (hV : 2 ≤ V(H).ncard) {r : ℕ} (hr : 2 ≤ r)
       S.ncard ≤ 2 ^ 14 * q * Real.log V(H).ncard * Real.log r * V(H).ncard / δ ∧
       ∃ G : Hypergraph α, V(G) = F.container S ∧ (∀ e ∈ E(G), e.Nonempty) ∧
         G.Covers (H.induce (F.container S)) ∧ G.weight q ≤ δ * q * (F.container S).ncard := by
-  have := (finite_of_ncard_pos (by omega : 0 < V(H).ncard)).to_subtype
+  have := (finite_of_ncard_pos (by grind : 0 < V(H).ncard)).to_subtype
   rw [exists_containerFingerprintFamily_iff (P := fun S C ↦
     S.ncard ≤ 2 ^ 14 * q * Real.log V(H).ncard * Real.log r * V(H).ncard / δ ∧
       ∃ G : Hypergraph α, V(G) = C ∧ (∀ e ∈ E(G), e.Nonempty) ∧ G.Covers (H.induce C) ∧
@@ -158,9 +157,9 @@ private lemma sum_pow_ncard_le_exp {u : Set α} (hu : u.Finite) {𝒮 : Set (Set
   grw [finsum_mem_pow_ncard_le hu hS hx, add_comm, Real.add_one_le_exp]
 
 /-- **The union bound over the fingerprints.** Let `𝒮` be a finite family and `f`, `g` maps such
-that `f I ∈ 𝒮` and `f I ⊆ I ⊆ g (f I)` for every independent set `I`, and such that every
-container `g S` consists of vertices of `H`. Then the `p`-random subset of `V(H)` is independent
-with probability at most the sum of `p ^ #S * exp (-(p * #(V(H) \ g S)))` over `S ∈ 𝒮`. -/
+that `f I ∈ 𝒮` and `f I ⊆ I ⊆ g (f I)` for every independent set `I`, and such that every container
+`g S` consists of vertices of `H`. Then the `p`-random subset of `V(H)` is independent with
+probability at most the sum of `p ^ #S * exp (-(p * #(V(H) \ g S)))` over `S ∈ 𝒮`. -/
 private lemma setBernoulli_real_indepSets_le_sum (hV : V(H).Finite) (p : unitInterval)
     {𝒮 : Set (Set α)} (h𝒮 : 𝒮.Finite) {f g : Set α → Set α}
     (hf : ∀ I, H.IsIndep I → f I ∈ 𝒮 ∧ f I ⊆ I ∧ I ⊆ g (f I)) (hg : ∀ S ∈ 𝒮, g S ⊆ V(H)) :
@@ -214,11 +213,80 @@ private lemma pow_mul_exp_neg_le {p δ n σ a b : ℝ} {s : ℕ} (hp : 0 ≤ p) 
 /-- For `0 < δ < 1 / 2`, `log (4 / δ) ≤ 3 * log (1 / δ)`. -/
 private lemma log_four_div_le {δ : ℝ} (hδ₀ : 0 < δ) (hδ : δ < 1 / 2) :
     Real.log (4 / δ) ≤ 3 * Real.log (1 / δ) := by
-  rw [← Real.log_rpow (by positivity)]
+  rw [← (by norm_num [Real.log_pow] : Real.log ((1 / δ) ^ 3) = 3 * Real.log (1 / δ))]
   apply Real.log_le_log (by positivity)
-  rw [Real.div_rpow zero_le_one hδ₀.le, Real.one_rpow, div_le_div_iff₀ hδ₀ (by positivity),
-    one_mul, (by norm_num : (3 : ℝ) = (2 : ℕ) + 1), Real.rpow_add_one hδ₀.ne', Real.rpow_natCast]
-  nlinarith
+  rw [div_pow, one_pow, div_le_div_iff₀ hδ₀ (by positivity)]
+  nlinarith [mul_pos (mul_pos hδ₀ (sub_pos.2 hδ)) (by linarith : (0 : ℝ) < 1 / 2 + δ)]
+
+/-- **The condition on `p`.** If `2 ^ 17 * log (1 / δ) * log n * log r * q / δ ≤ p`, then
+`3 * b * log (4 / δ) ≤ p` for `b = 640 * roundCount n r * q / δ`. -/
+private lemma mul_log_four_div_le {n r : ℕ} (hn : 2 ≤ n) (hr : 2 ≤ r) {p q δ : ℝ} (hq₀ : 0 < q)
+    (hδ₀ : 0 < δ) (hδ : δ < 1 / 2)
+    (hp : 2 ^ 17 * Real.log (1 / δ) * Real.log n * Real.log r * q / δ ≤ p) :
+    3 * (640 * roundCount n r * q / δ) * Real.log (4 / δ) ≤ p := by
+  have h₀ : 0 ≤ Real.log (1 / δ) := Real.log_nonneg (by rw [le_div_iff₀ hδ₀]; linarith)
+  grw [← hp, log_four_div_le hδ₀ hδ, roundCount_le_mul_log hn hr]
+  field_simp
+  linarith [(by positivity : 0 ≤ Real.log (1 / δ) * Real.log n * Real.log r)]
+
+/-- If `0 < δ < 1 / 2`, `c ≥ 0` and `3 * (c / δ) * log (4 / δ) ≤ p ≤ 1`, then `c ≤ δ`. -/
+private lemma le_of_mul_log_four_div_le {c δ p : ℝ} (hc : 0 ≤ c) (hδ₀ : 0 < δ) (hδ : δ < 1 / 2)
+    (hp : p ≤ 1) (h : 3 * (c / δ) * Real.log (4 / δ) ≤ p) : c ≤ δ := by
+  by_contra! hcδ
+  have h4 : 1 / 2 ≤ Real.log (4 / δ) := by
+    rw [Real.le_log_iff_exp_le (by positivity), le_div_iff₀ hδ₀]
+    nlinarith [Real.exp_one_lt_d9, Real.exp_le_exp.2 (by norm_num : (1 : ℝ) / 2 ≤ 1),
+      Real.exp_pos (1 / 2)]
+  nlinarith [mul_le_mul ((one_lt_div hδ₀).2 hcδ).le h4 (by norm_num) (div_nonneg hc hδ₀.le)]
+
+/-- If `0 ≤ p`, `0 < b`, `0 < δ` and `3 * b * log (4 / δ) ≤ p`, then
+`p * exp (-(p / (3 * b))) ≤ p * (δ / 4)`. -/
+private lemma mul_exp_neg_div_le {p b δ : ℝ} (hp : 0 ≤ p) (hb : 0 < b) (hδ₀ : 0 < δ)
+    (h : 3 * b * Real.log (4 / δ) ≤ p) :
+    p * Real.exp (-(p / (3 * b))) ≤ p * (δ / 4) := by
+  gcongr
+  rw [← Real.exp_log (by positivity : 0 < δ / 4), Real.exp_le_exp, neg_le, ← Real.log_inv,
+    inv_div, le_div_iff₀ (by positivity)]
+  linarith
+
+/-- **The sum over the fingerprints.** Let `u` be a finite set with `#u ≥ 2`, let `r ≥ 2`, `0 ≤ p`,
+`0 < q` and `0 < δ < 1 / 2` satisfy `2 ^ 17 * log (1 / δ) * log #u * log r * q / δ ≤ p`, and let `𝒮`
+be a finite family of subsets of `u` with containers `g S ⊆ u` that miss at least `2 * δ * #u`
+elements of `u` and fingerprints with at most
+`32 * q * #(g S) + 640 * roundCount #u r * q * #(u \ g S) / δ` elements. Then the sum of
+`p ^ #S * exp (-(p * #(u \ g S)))` over `S ∈ 𝒮` is at most `exp (-(δ * p * #u))`. -/
+private lemma sum_pow_mul_exp_neg_le {u : Set α} (hu : u.Finite) (hn : 2 ≤ u.ncard) {r : ℕ}
+    (hr : 2 ≤ r) {p q δ : ℝ} (hp₀ : 0 ≤ p) (hq₀ : 0 < q) (hδ₀ : 0 < δ) (hδ : δ < 1 / 2)
+    (hp : 2 ^ 17 * Real.log (1 / δ) * Real.log u.ncard * Real.log r * q / δ ≤ p)
+    {𝒮 : Set (Set α)} (h𝒮 : 𝒮.Finite) (h𝒮u : ∀ S ∈ 𝒮, S ⊆ u) {g : Set α → Set α}
+    (hgu : ∀ S ∈ 𝒮, g S ⊆ u) (hσ : ∀ S ∈ 𝒮, 2 * δ * u.ncard ≤ (u \ g S).ncard)
+    (hcard : ∀ S ∈ 𝒮,
+      S.ncard ≤ 32 * q * (g S).ncard + 640 * roundCount u.ncard r * q * (u \ g S).ncard / δ) :
+    ∑ S ∈ h𝒮.toFinset, p ^ S.ncard * Real.exp (-(p * (u \ g S).ncard)) ≤
+      Real.exp (-(δ * p * u.ncard)) := by
+  set n := u.ncard
+  have hb₀ : 0 < 640 * roundCount n r * q / δ :=
+    div_pos (mul_pos (mul_pos (by norm_num) (Nat.cast_pos.2 (one_le_roundCount n r))) hq₀) hδ₀
+  have hb := mul_log_four_div_le hn hr hq₀ hδ₀ hδ hp
+  calc ∑ S ∈ h𝒮.toFinset, p ^ S.ncard * Real.exp (-(p * (u \ g S).ncard))
+      ≤ ∑ S ∈ h𝒮.toFinset, (p * Real.exp (-(p / (3 * (640 * roundCount n r * q / δ))))) ^
+          S.ncard * Real.exp (-(79 / 60 * (δ * p * n))) := by
+        apply Finset.sum_le_sum
+        intro S hS
+        rw [Finite.mem_toFinset] at hS
+        refine pow_mul_exp_neg_le hp₀ hb₀ (a := 32 * q * (g S).ncard) (hσ S hS)
+          ((hcard S hS).trans_eq (by ring)) ?_
+        field_simp
+        nlinarith [(by exact_mod_cast ncard_le_ncard (hgu S hS) hu : ((g S).ncard : ℝ) ≤ n),
+          mul_le_mul_of_nonneg_left (by exact_mod_cast one_le_roundCount n r :
+            (1 : ℝ) ≤ roundCount n r) (Nat.cast_nonneg (α := ℝ) n)]
+    _ ≤ Real.exp (p * (δ / 4) * n) * Real.exp (-(79 / 60 * (δ * p * n))) := by
+        rw [← Finset.sum_mul]
+        grw [sum_pow_ncard_le_exp hu h𝒮 h𝒮u (mul_nonneg hp₀ (Real.exp_pos _).le),
+          mul_exp_neg_div_le hp₀ hb₀ hδ₀ hb]
+    _ ≤ Real.exp (-(δ * p * n)) := by
+        rw [← Real.exp_add, Real.exp_le_exp]
+        nlinarith [mul_nonneg (mul_nonneg hδ₀.le hp₀) (Nat.cast_nonneg n)]
 
 /-- **A hypergraph with no light cover is rarely independent.**
 
@@ -227,8 +295,7 @@ whose edges have at most `r` vertices, with `r ≥ 2`, let `0 < q < δ < 1 / 2` 
 suppose that
 
 * `2 ^ 17 * log (1 / δ) * log #V * log r * q / δ ≤ p`, and
-* every hypergraph on `V` with nonempty edges covering `H` has `q`-weight at least
-  `4 * δ * q * #V`.
+* every hypergraph on `V` with nonempty edges covering `H` has `q`-weight at least `4 * δ * q * #V`.
 
 Then the `p`-random subset of `V` is independent with probability at most `exp (-(δ * p * #V))`.
 
@@ -246,59 +313,19 @@ theorem setBernoulli_real_indepSets_le_exp (hn : 2 ≤ V(H).ncard) {r : ℕ} (hr
     (hcov : ∀ G : Hypergraph α, V(G) ⊆ V(H) → (∀ e ∈ E(G), e.Nonempty) → G.Covers H →
       4 * δ * q * V(H).ncard ≤ G.weight q) :
     setBer(V(H), p).real H.indepSets ≤ Real.exp (-(δ * p * V(H).ncard)) := by
-  have hV : V(H).Finite := finite_of_ncard_pos (by omega)
+  have hV : V(H).Finite := finite_of_ncard_pos (by grind)
   have hδ₀ : 0 < δ := hq₀.trans hqδ
-  set n := V(H).ncard
-  set m := roundCount n r with hm
-  have hm₁ : (1 : ℝ) ≤ m := by exact_mod_cast one_le_roundCount n r
-  have hb₀ : 0 < 640 * m * q / δ := div_pos (mul_pos (by linarith) hq₀) hδ₀
-  have hb : 3 * (640 * m * q / δ) * Real.log (4 / δ) ≤ p := by
-    have h₀ : 0 ≤ Real.log (1 / δ) := Real.log_nonneg (by rw [le_div_iff₀ hδ₀]; linarith)
-    grw [← hp, log_four_div_le hδ₀ hδ, hm, roundCount_le_mul_log hn hr, ← sub_nonneg]
-    convert div_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 15872) (mul_nonneg (mul_nonneg
-      (mul_nonneg h₀ (Real.log_natCast_nonneg n)) (Real.log_natCast_nonneg r)) hq₀.le)) hδ₀.le
-      using 1
-    ring
-  have hcase : 640 * m * q ≤ δ := by
-    by_contra! h
-    have h4 : 1 / 2 ≤ Real.log (4 / δ) := by
-      rw [Real.le_log_iff_exp_le (by positivity), le_div_iff₀ hδ₀]
-      nlinarith [Real.exp_one_lt_d9, Real.exp_le_exp.2 (by norm_num : (1 : ℝ) / 2 ≤ 1),
-        Real.exp_pos (1 / 2)]
-    nlinarith [unitInterval.le_one p, mul_le_mul ((one_lt_div hδ₀).2 h).le h4 (by norm_num)
-      hb₀.le]
-  obtain ⟨𝒮, f, g, hf, hg⟩ := exists_fingerprints_containers_cover_of_mul_le hV hH hq₀ hcase hδ
-  have h𝒮 : 𝒮.Finite := hV.finite_subsets.subset fun S hS ↦ (hg S hS).1
-  have hx : p * Real.exp (-(p / (3 * (640 * m * q / δ)))) ≤ p * (δ / 4) := by
-    gcongr
-    · exact unitInterval.nonneg p
-    rw [← Real.exp_log (by positivity : 0 < δ / 4), Real.exp_le_exp, neg_le, ← Real.log_inv,
-      inv_div, le_div_iff₀ (by positivity)]
-    linarith
-  calc setBer(V(H), p).real H.indepSets
-      ≤ ∑ S ∈ h𝒮.toFinset, (p : ℝ) ^ S.ncard * Real.exp (-(p * (V(H) \ g S).ncard)) :=
-        setBernoulli_real_indepSets_le_sum hV p h𝒮 hf fun S hS ↦ (hg S hS).2.1
-    _ ≤ ∑ S ∈ h𝒮.toFinset, (p * Real.exp (-(p / (3 * (640 * m * q / δ))))) ^ S.ncard *
-          Real.exp (-(79 / 60 * (δ * p * n))) := by
-        apply Finset.sum_le_sum
-        intro S hS
-        obtain ⟨-, hgV, hcard, G, hGV, hGne, hGcov, hGw⟩ := hg S (h𝒮.mem_toFinset.1 hS)
-        refine pow_mul_exp_neg_le (unitInterval.nonneg p) hb₀
-          (two_mul_ncard_le_ncard_sdiff hV hq₀ hδ₀.le hcov hgV hGV hGne hGcov hGw)
-          (by rwa [← mul_div_right_comm]) ?_
-        have hδn : δ * n * (640 * m * q / δ) / 20 = 32 * m * q * n := by
-          field_simp
-          ring
-        rw [hδn]
-        nlinarith [(by exact_mod_cast ncard_le_ncard hgV hV : ((g S).ncard : ℝ) ≤ n),
-          mul_nonneg hq₀.le (Nat.cast_nonneg (α := ℝ) n)]
-    _ ≤ Real.exp (p * (δ / 4) * n) * Real.exp (-(79 / 60 * (δ * p * n))) := by
-        rw [← Finset.sum_mul]
-        grw [sum_pow_ncard_le_exp hV h𝒮 (fun S hS ↦ (hg S hS).1)
-          (mul_nonneg (unitInterval.nonneg p) (Real.exp_pos _).le), hx]
-    _ ≤ Real.exp (-(δ * p * n)) := by
-        rw [← Real.exp_add, Real.exp_le_exp]
-        nlinarith [mul_nonneg (mul_nonneg hδ₀.le (unitInterval.nonneg p)) (Nat.cast_nonneg n)]
+  obtain ⟨𝒮, f, g, hf, hg⟩ := exists_fingerprints_containers_cover_of_mul_le hV hH hq₀
+    (le_of_mul_log_four_div_le (by positivity) hδ₀ hδ (unitInterval.le_one p)
+      (mul_log_four_div_le hn hr hq₀ hδ₀ hδ hp)) hδ
+  simp only [imp_and, forall_and] at hg
+  obtain ⟨h𝒮V, hgV, hcard, hG⟩ := hg
+  have h𝒮 : 𝒮.Finite := hV.finite_subsets.subset h𝒮V
+  grw [setBernoulli_real_indepSets_le_sum hV p h𝒮 hf hgV]
+  refine sum_pow_mul_exp_neg_le hV hn hr (unitInterval.nonneg p) hq₀ hδ₀ hδ hp h𝒮 h𝒮V hgV ?_ hcard
+  intro S hS
+  obtain ⟨G, hGV, hGne, hGcov, hGw⟩ := hG S hS
+  exact two_mul_ncard_le_ncard_sdiff hV hq₀ hδ₀.le hcov (hgV S hS) hGV hGne hGcov hGw
 
 /-- `Hypergraph.exists_containers_cover`, stated with the fingerprint map `f : ℐ(ℋ) → 𝒮` and the
 container map `g : 𝒮 → 2 ^ V(ℋ)` in place of a family of containers. -/

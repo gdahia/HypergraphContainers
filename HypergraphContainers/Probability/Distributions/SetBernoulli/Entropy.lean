@@ -5,9 +5,7 @@ Authors: Gabriel Dahia
 -/
 module
 
-public import HypergraphContainers.Hypergraph.Basic
 public import Mathlib.Probability.Distributions.SetBernoulli
-import HypergraphContainers.Hypergraph.RandomSet
 import HypergraphContainers.Probability.Distributions.SetBernoulli
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 
@@ -21,18 +19,10 @@ finite set `u` and let `𝓘` be a lower set. Then
 If `V_p`, conditioned on lying in `𝓘`, is nearly as large as it is unconditionally, then it lies in
 `𝓘` with high probability.
 
-Applied to the independent sets of a hypergraph `G`, this turns the hardcore condition of Theorem E
-into the lower bound `(1 - p) ^ (δ * #V(G)) ≤ ℙ(V_p ∈ ℐ(G))`. Comparing it with the hardcore
-condition at an independent set `U` bounds the number of singleton edges of `∂*_U G`.
-
 ## Main statements
 
 * `ProbabilityTheory.mul_log_one_sub_le_mul_log_setBernoulli_real`: Proposition 2.2, with the
   denominator cleared and the expected size written as `∑ᶠ v ∈ u, ℙ(v ∈ V_p ∈ 𝓘)`.
-* `HypergraphContainers.Sprinkle.mul_log_one_sub_le_log_setBernoulli_real_indepSets`: under the
-  hardcore condition, `(1 - p) ^ (δ * #V(G)) ≤ ℙ(V_p ∈ ℐ(G))`.
-* `HypergraphContainers.Sprinkle.ncard_setOf_singleton_mem_sdiff_le`: under the hardcore condition,
-  `∂*_U G` has at most `δ * #V(G) + 2 * δ / p * #U` singleton edges.
 
 ## Implementation notes
 
@@ -175,110 +165,5 @@ theorem mul_log_one_sub_le_mul_log_setBernoulli_real {u : Set ι} (hu : u.Finite
       (ih fun _ _ hKK' hK ↦ h𝓘 (insert_subset_insert hKK') hK)
 
 end ProbabilityTheory
-
-/-! ### Singleton edges under the hardcore condition -/
-
-/-- For `0 ≤ δ ≤ 1 / 2`, the estimate `-(2 * δ) ≤ log (1 - δ)` holds. -/
-private lemma neg_two_mul_le_log_one_sub {δ : ℝ} (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1 / 2) :
-    -(2 * δ) ≤ Real.log (1 - δ) := by
-  have h : (1 - δ)⁻¹ ≤ 1 + 2 * δ := by
-    rw [inv_le_iff_one_le_mul₀ (by linarith)]
-    nlinarith
-  linarith [Real.one_sub_inv_le_log_of_pos (by linarith : 0 < 1 - δ)]
-
-namespace HypergraphContainers.Sprinkle
-
-open Hypergraph
-
-variable {α : Type*} {G : Hypergraph α} {p : unitInterval} {δ : ℝ}
-
-/-- If `∅` is not an edge of `G` and `p < 1`, then `V_p` is independent with positive
-probability. -/
-private lemma setBernoulli_real_indepSets_pos [Countable α] (hV : V(G).Finite) (h : ∅ ∉ E(G))
-    (hp₁ : (p : ℝ) < 1) :
-    0 < setBer(V(G), p).real G.indepSets := by
-  have h₀ : ∅ ∈ G.indepSets := ⟨empty_subset _, fun e he he₀ ↦ h (subset_empty_iff.1 he₀ ▸ he)⟩
-  grw [← measureReal_mono (singleton_subset_iff.2 h₀),
-    setBernoulli_real_singleton p (empty_subset _) hV]
-  simp only [ncard_empty, pow_zero, one_mul, sdiff_empty]
-  exact pow_pos (sub_pos.2 hp₁) _
-
-/-- The hardcore condition at the singletons makes `V_p` dense conditioned on being independent:
-the expected size of `V_p` on `ℐ(G)` is at least `(1 - δ) * p * #V(G) * ℙ(ℐ(G))`. -/
-private lemma mul_le_finsum_setBernoulli_real_sep_mem (hV : V(G).Finite)
-    (hG2 : ∀ e ∈ E(G), 2 ≤ e.ncard)
-    (hhc : ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
-      setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J}) :
-    (1 - δ) * p * V(G).ncard * setBer(V(G), p).real G.indepSets ≤
-      ∑ᶠ v ∈ V(G), setBer(V(G), p).real {J ∈ G.indepSets | v ∈ J} := by
-  rw [finsum_mem_eq_finite_toFinset_sum _ hV, ncard_eq_toFinset_card _ hV]
-  have h := Finset.card_nsmul_le_sum hV.toFinset
-    (fun v ↦ setBer(V(G), p).real {J ∈ G.indepSets | v ∈ J})
-    ((1 - δ) * p * setBer(V(G), p).real G.indepSets) fun v hv ↦ ?_
-  · rw [nsmul_eq_mul] at h
-    linarith
-  have hv' : G.IsIndep {v} := ⟨singleton_subset_iff.2 (hV.mem_toFinset.1 hv), fun e he hev ↦ by
-    rcases subset_singleton_iff_eq.1 hev with rfl | rfl <;> simpa using hG2 _ he⟩
-  simpa using hhc {v} hv'
-
-/-- **The hardcore condition bounds the probability of independence from below.** By
-Proposition 2.2, `(1 - p) ^ (δ * #V(G)) ≤ ℙ(V_p ∈ ℐ(G))`, written with logarithms. -/
-lemma mul_log_one_sub_le_log_setBernoulli_real_indepSets [Countable α] (hV : V(G).Finite)
-    (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) (hG2 : ∀ e ∈ E(G), 2 ≤ e.ncard)
-    (hhc : ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
-      setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J}) :
-    δ * V(G).ncard * Real.log (1 - p) ≤ Real.log (setBer(V(G), p).real G.indepSets) := by
-  have hZ := setBernoulli_real_indepSets_pos hV (fun h ↦ by simpa using hG2 ∅ h) hp₁
-  refine le_of_mul_le_mul_left ?_ (mul_pos hp₀ hZ)
-  nlinarith [mul_le_finsum_setBernoulli_real_sep_mem hV hG2 hhc,
-    mul_log_one_sub_le_mul_log_setBernoulli_real hV G.isLowerSet_indepSets p,
-    Real.log_neg (sub_pos.2 hp₁) (by linarith : 1 - (p : ℝ) < 1)]
-
-/-- The hardcore condition at `U`, together with the singleton edges of `∂*_U G`, gives
-`(1 - δ) ^ #U * ℙ(V_p ∈ ℐ(G)) ≤ (1 - p) ^ #{v | {v} ∈ E(∂*_U G)}`. -/
-private lemma one_sub_pow_mul_setBernoulli_real_indepSets_le [Countable α] (hV : V(G).Finite)
-    (hp₀ : 0 < (p : ℝ))
-    (hhc : ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
-      setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J})
-    {U : Set α} (hU : G.IsIndep U) :
-    (1 - δ) ^ U.ncard * setBer(V(G), p).real G.indepSets ≤
-      (1 - p) ^ {v | {v} ∈ E(G.sdiff U)}.ncard := by
-  have h := hhc U hU
-  rw [setBernoulli_real_sep_indepSets_eq_pow_mul hV hU.subset_vertexSet, ← sdiff_vertexSet] at h
-  refine le_of_mul_le_mul_left ?_ (pow_pos hp₀ U.ncard)
-  grw [← setBernoulli_real_indepSets_le_one_sub_pow hV.sdiff]
-  linarith
-
-/-- **The hardcore condition controls the singleton edges.** Let `G` be a hypergraph all of whose
-edges have at least two vertices and which satisfies the hardcore condition of Theorem E with
-parameter `δ`. For every independent set `U`, the hypergraph `∂*_U G` has at most
-`δ * #V(G) + 2 * δ / p * #U` singleton edges.
-
-The hardcore condition applied to singletons says that `V_p` is dense conditioned on being
-independent, so Proposition 2.2 makes `ℙ(V_p ∈ ℐ(G))` at least `(1 - p) ^ (δ * #V(G))`. Applied to
-`U` it says that `ℙ(V_p ∈ ℐ(∂*_U G))` is at least `(1 - δ) ^ #U` times that, while a hypergraph
-with `σ` singleton edges has independence probability at most `(1 - p) ^ σ`. -/
-lemma ncard_setOf_singleton_mem_sdiff_le [Countable α] {G : Hypergraph α} (hV : V(G).Finite)
-    {p : unitInterval} {δ : ℝ} (hp₀ : 0 < p) (hp₁ : p < 1) (hδ₀ : 0 < δ) (hδ : δ ≤ 1 / 2)
-    (hG2 : ∀ e ∈ E(G), 2 ≤ e.ncard)
-    (hhc : ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
-      setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J})
-    {U : Set α} (hU : G.IsIndep U) :
-    {v | {v} ∈ E(G.sdiff U)}.ncard ≤ δ * V(G).ncard + 2 * δ / p * U.ncard := by
-  rw [← unitInterval.coe_pos] at hp₀
-  rw [← unitInterval.coe_lt_one] at hp₁
-  have hZ := setBernoulli_real_indepSets_pos hV (fun h ↦ by simpa using hG2 ∅ h) hp₁
-  have h := Real.log_le_log (mul_pos (pow_pos (by linarith) _) hZ)
-    (one_sub_pow_mul_setBernoulli_real_indepSets_le hV hp₀ hhc hU)
-  rw [Real.log_mul (pow_ne_zero _ (by linarith)) hZ.ne', Real.log_pow, Real.log_pow] at h
-  rw [div_mul_eq_mul_div, ← sub_le_iff_le_add', le_div_iff₀ hp₀]
-  rcases le_total ({v | {v} ∈ E(G.sdiff U)}.ncard : ℝ) (δ * V(G).ncard) with hσ | hσ
-  · nlinarith [mul_le_mul_of_nonneg_right hσ hp₀.le]
-  · nlinarith [mul_le_mul_of_nonneg_left (neg_two_mul_le_log_one_sub hδ₀.le hδ)
-      (Nat.cast_nonneg (α := ℝ) U.ncard), mul_le_mul_of_nonneg_left
-      (Real.log_le_sub_one_of_pos (sub_pos.2 hp₁)) (sub_nonneg.2 hσ),
-      mul_log_one_sub_le_log_setBernoulli_real_indepSets hV hp₀ hp₁ hG2 hhc]
-
-end HypergraphContainers.Sprinkle
 
 end

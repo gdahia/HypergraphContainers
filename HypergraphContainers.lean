@@ -13,10 +13,11 @@ public import HypergraphContainers.Hypergraph.Weight
 public import HypergraphContainers.Interpolating
 public import HypergraphContainers.Interpolating.Algorithm
 public import HypergraphContainers.Probability.Distributions.SetBernoulli
+public import HypergraphContainers.Probability.Distributions.SetBernoulli.Entropy
 public import HypergraphContainers.Probability.Distributions.SetBernoulli.Harris
 public import HypergraphContainers.Sprinkle.Cover
-public import HypergraphContainers.Sprinkle.Entropy
 public import HypergraphContainers.Sprinkle.Iterate
 public import HypergraphContainers.Sprinkle.Round
 public import HypergraphContainers.Sprinkle.Rounds
+public import HypergraphContainers.Sprinkle.SingletonEdges
 public import HypergraphContainers.Sprinkle.Switch

@@ -8,13 +8,13 @@ module
 public import HypergraphContainers.Sprinkle.Switch
 import HypergraphContainers.Hypergraph.RandomSet
 import HypergraphContainers.Probability.Distributions.SetBernoulli
-import HypergraphContainers.Sprinkle.Entropy
+import HypergraphContainers.Sprinkle.SingletonEdges
 
 /-!
 # One round of sprinkling
 
 This file assembles the estimates of `HypergraphContainers.Sprinkle.Switch` and
-`HypergraphContainers.Sprinkle.Entropy` into one round of sprinkling. Let `G` be a hypergraph
+`HypergraphContainers.Sprinkle.SingletonEdges` into one round of sprinkling. Let `G` be a hypergraph
 satisfying the hardcore condition of Theorem E, let `U` be an independent set of `G`, and let `G'`
 be a hypergraph whose edges are edges of `∂*_U G` with at most `k` vertices. Averaging over the
 `p`-random independent sets `X` of `∂*_U G` produces an `X` for which the minimal fragments that

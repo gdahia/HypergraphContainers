@@ -59,11 +59,11 @@ noncomputable def weight {α : Type*} (𝒢 : Hypergraph α) (q : ℝ) : ℝ :=
 
 /-- **The cover container lemma with logarithmic dependence on the uniformity** (Campos and Cheng).
 Let `ℋ` be an `r`-bounded hypergraph with a finite vertex set `V`, with `r ≥ 2` and `#V ≥ 2`, and
-let `0 < q < δ < 1 / 2`. There are a family `𝒮 ⊆ 2 ^ V` of fingerprints and maps `f : ℐ(ℋ) → 𝒮`
-and `g : 𝒮 → 2 ^ V` such that `f I ⊆ I ⊆ g (f I)` for every independent set `I`, and such that
-every `S ∈ 𝒮` has at most `2 ^ 14 * q * log #V * log r * #V / δ` elements and the following.
-Writing `C = g S`, there is a hypergraph `𝒢` on `C`, all of whose edges are nonempty, that covers
-`ℋ[C]` and has `q`-weight at most `δ * q * #C`. -/
+let `0 < q < δ < 1 / 2`. There are a family `𝒮 ⊆ 2 ^ V` of fingerprints and maps `f : ℐ(ℋ) → 𝒮` and
+`g : 𝒮 → 2 ^ V` such that `f I ⊆ I ⊆ g (f I)` for every independent set `I`, and such that every
+`S ∈ 𝒮` has at most `2 ^ 14 * q * log #V * log r * #V / δ` elements and the following. Writing
+`C = g S`, there is a hypergraph `𝒢` on `C`, all of whose edges are nonempty, that covers `ℋ[C]` and
+has `q`-weight at most `δ * q * #C`. -/
 theorem exists_fingerprints_containers_cover' {α : Type*} {ℋ : Hypergraph α}
     (hV : 2 ≤ V(ℋ).ncard) {r : ℕ} (hr : 2 ≤ r) (hH : ℋ.IsBounded r) {q δ : ℝ} (hq₀ : 0 < q)
     (hqδ : q < δ) (hδ : δ < 1 / 2) :
@@ -76,8 +76,8 @@ theorem exists_fingerprints_containers_cover' {α : Type*} {ℋ : Hypergraph α}
 
 /-- **A hypergraph without a light cover is rarely independent** (Campos and Cheng). Let `ℋ` be an
 `r`-bounded hypergraph with a finite vertex set `V`, with `r ≥ 2` and `#V ≥ 2`, and let
-`0 < q < δ < 1 / 2` and `p ≤ 1`. If `2 ^ 17 * log (1 / δ) * log #V * log r * q / δ ≤ p` and
-every hypergraph on a subset of `V` with nonempty edges that covers `ℋ` has `q`-weight at least
+`0 < q < δ < 1 / 2` and `p ≤ 1`. If `2 ^ 17 * log (1 / δ) * log #V * log r * q / δ ≤ p` and every
+hypergraph on a subset of `V` with nonempty edges that covers `ℋ` has `q`-weight at least
 `4 * δ * q * #V`, then the `p`-random subset of `V` is independent in `ℋ` with probability at most
 `exp (-(δ * p * #V))`. -/
 theorem finsum_prob_indep_le_exp' {α : Type*} {ℋ : Hypergraph α} (hV : 2 ≤ V(ℋ).ncard) {r : ℕ}
