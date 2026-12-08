@@ -40,6 +40,26 @@ namespace Hypergraph
 
 variable {α β : Type*}
 
+/-- The output of the algorithm with the fingerprint bound `δ * #S ≤ p * #V(H)` of Campos and
+Samotij, which follows from the bound `δ * #S ≤ p * (#(V(H) \ C) + δ * #C)`. -/
+private lemma exists_fingerprints_containers_of_countable [Countable α] {H : Hypergraph α}
+    (hV : V(H).Finite) {p : unitInterval} {δ : ℝ} (hp₀ : 0 < p) (hpδ : p ≤ δ) (hδ : δ < 1) :
+    ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
+      (∀ I, H.IsIndep I → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
+      ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧ δ * S.ncard ≤ p * V(H).ncard ∧
+        ∃ G : Hypergraph α, V(G) = f S \ S ∧ (∀ e ∈ E(G), 2 ≤ e.ncard) ∧
+          G.Covers (H.induce (f S)) ∧ ∀ L, G.IsIndep L →
+            (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
+              setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J} := by
+  obtain ⟨𝒮, g, f, hg, hf⟩ :=
+    HypergraphContainers.Interpolating.exists_fingerprints_containers hV hp₀ hpδ hδ
+  refine ⟨𝒮, g, f, hg, ?_⟩
+  intro S hS
+  obtain ⟨hSV, hfV, hcard, hG⟩ := hf S hS
+  refine ⟨hSV, hfV, ?_, hG⟩
+  grw [hcard, hδ.le, one_mul, ← Nat.cast_add, ncard_sdiff_add_ncard_of_subset hfV hV]
+  exact unitInterval.nonneg p
+
 /-- **The interpolating container lemma** (Theorem E) for a hypergraph `H` on a countable type with
 a finite vertex set. For `0 < p ≤ δ < 1`, the independent sets of `H` have fingerprints `S` with
 `δ * #S ≤ p * #V(H)` whose containers `C` carry a hypergraph `G` on `C \ S`, all of whose edges have
@@ -57,7 +77,7 @@ theorem exists_containers_interpolating [Countable α] {H : Hypergraph α} (hV :
     ∃ G : Hypergraph α, V(G) = C \ S ∧ (∀ e ∈ E(G), 2 ≤ e.ncard) ∧ G.Covers (H.induce C) ∧
       ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
         setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J}).2
-    (HypergraphContainers.Interpolating.exists_fingerprints_containers hV hp₀ hpδ hδ)
+    (exists_fingerprints_containers_of_countable hV hp₀ hpδ hδ)
 
 /-- The conditional probability bound of Theorem E for a hypergraph `G` on a countable type, written
 with `setBer`, gives the same bound for the image of `G` under an injective map, written with finite
@@ -124,7 +144,7 @@ theorem exists_fingerprints_containers_interpolating {H : Hypergraph α}
         ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard ≤
           (∑ᶠ J ∈ {J | G.IsIndep J ∧ L ⊆ J}, p ^ J.ncard * (1 - p) ^ (V(G) \ J).ncard) /
             ∑ᶠ J ∈ {J | G.IsIndep J ∧ ∅ ⊆ J}, p ^ J.ncard * (1 - p) ^ (V(G) \ J).ncard)
-    ?_ (HypergraphContainers.Interpolating.exists_fingerprints_containers (H := H') (toFinite _)
+    ?_ (exists_fingerprints_containers_of_countable (H := H') (toFinite _)
       (p := ⟨p, hp₀.le, hp₁.le⟩) hp₀ hpδ hδ)
   · obtain ⟨𝒮, g, f, hg, hf⟩ := key
     rw [hH] at hg hf

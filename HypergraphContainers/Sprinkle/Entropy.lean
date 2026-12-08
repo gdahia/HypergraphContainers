@@ -29,6 +29,8 @@ condition at an independent set `U` bounds the number of singleton edges of `∂
 
 * `ProbabilityTheory.mul_log_one_sub_le_mul_log_setBernoulli_real`: Proposition 2.2, with the
   denominator cleared and the expected size written as `∑ᶠ v ∈ u, ℙ(v ∈ V_p ∈ 𝓘)`.
+* `HypergraphContainers.Sprinkle.mul_log_one_sub_le_log_setBernoulli_real_indepSets`: under the
+  hardcore condition, `(1 - p) ^ (δ * #V(G)) ≤ ℙ(V_p ∈ ℐ(G))`.
 * `HypergraphContainers.Sprinkle.ncard_setOf_singleton_mem_sdiff_le`: under the hardcore condition,
   `∂*_U G` has at most `δ * #V(G) + 2 * δ / p * #U` singleton edges.
 
@@ -219,9 +221,9 @@ private lemma mul_le_finsum_setBernoulli_real_sep_mem (hV : V(G).Finite)
     rcases subset_singleton_iff_eq.1 hev with rfl | rfl <;> simpa using hG2 _ he⟩
   simpa using hhc {v} hv'
 
-/-- The hardcore condition and Proposition 2.2 bound the probability of independence from below:
-`(1 - p) ^ (δ * #V(G)) ≤ ℙ(V_p ∈ ℐ(G))`, written with logarithms. -/
-private lemma mul_log_one_sub_le_log_setBernoulli_real_indepSets [Countable α] (hV : V(G).Finite)
+/-- **The hardcore condition bounds the probability of independence from below.** By
+Proposition 2.2, `(1 - p) ^ (δ * #V(G)) ≤ ℙ(V_p ∈ ℐ(G))`, written with logarithms. -/
+lemma mul_log_one_sub_le_log_setBernoulli_real_indepSets [Countable α] (hV : V(G).Finite)
     (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) (hG2 : ∀ e ∈ E(G), 2 ≤ e.ncard)
     (hhc : ∀ L, G.IsIndep L → (1 - δ) ^ L.ncard * p ^ L.ncard * setBer(V(G), p).real G.indepSets ≤
       setBer(V(G), p).real {J ∈ G.indepSets | L ⊆ J}) :

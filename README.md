@@ -2,7 +2,7 @@
 
 Lean 4 formalization of the container lemma of
 [*Containers meets Park–Pham*](https://arxiv.org/abs/2612.07914) by Marcelo Campos and Xinbu Cheng,
-arXiv:2612.07914 (2026), and of a weaker version of its second main theorem. Their proof builds on
+arXiv:2612.07914 (2026), and of its second main theorem. Their proof builds on
 the interpolating container lemma of
 [*Towards an optimal hypergraph container lemma*](https://link.springer.com/article/10.1007/s00493-026-00214-1)
 by Marcelo Campos and Wojciech Samotij, published in _Combinatorica_ 46, article 24 (2026).
@@ -39,7 +39,7 @@ This is a version of Theorem 1.1 of Campos and Cheng.
 hypergraph with a finite vertex set $V$, where $r \ge 2$ and $\left\lvert V\right\rvert \ge 2$, and
 let $0 < q < \delta < 1/2$ and $p \le 1$. If
 
-$$p \ge \frac{52000 \log(1/\delta) \log \left\lvert V\right\rvert \log r \cdot q}{\delta^2}$$
+$$p \ge \frac{120000 \log(1/\delta) \log \left\lvert V\right\rvert \log r \cdot q}{\delta}$$
 
 and every hypergraph $\mathcal{G}$ on a subset of $V$ with nonempty edges that covers $\mathcal{H}$
 satisfies $w_q(\mathcal{G}) \ge 4 \delta q \left\lvert V\right\rvert$, then
@@ -48,8 +48,7 @@ $$\mathbb{P}\bigl(V_p \in \mathcal{I}(\mathcal{H})\bigr) \le \exp(-\delta p \lef
 
 where $V_p$ is the $p$-random subset of $V$.
 
-This is Theorem 2.3 of Campos and Cheng with a larger constant. It is the weaker version of their
-Theorem 1.2 with $\delta^2$ in place of $\delta$ in the condition on $p$.
+This is Theorem 1.2 of Campos and Cheng with a larger constant.
 
 [Solution.lean](HypergraphContainersPalomar/Solution.lean) proves each statement of
 [Challenge.lean](HypergraphContainersPalomar/Challenge.lean), which uses the library names with a
@@ -67,7 +66,7 @@ the subtype of `𝒫 V(ℋ)`.
 
 | Files in `HypergraphContainers/` | Contents |
 | --- | --- |
-| `Analysis/Convex/SpecificFunctions/Basic.lean` | A comparison of powers of $1 - p$ and $1 - \delta$ from Bernoulli's inequality |
+| `Analysis/Convex/SpecificFunctions/Basic.lean` | A comparison of logarithms of $1 - p$ and $1 - \delta$ from Bernoulli's inequality |
 | `Probability/Distributions/` | The $p$-random subset of a set: explicit sums, restriction, conditioning and Harris' inequality |
 | `Hypergraph/Basic.lean`, `Hypergraph/Weight.lean`, `Hypergraph/Degree.lean`, `Hypergraph/Fragment.lean` | Independent sets, covers, induced subhypergraphs, weights, degrees and minimal fragments |
 | `Hypergraph/RandomSet.lean` | The probability that the $p$-random subset of the vertices is independent |

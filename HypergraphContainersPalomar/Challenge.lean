@@ -11,9 +11,8 @@ public import Mathlib.Combinatorics.Hypergraph.Basic
 /-!
 # Hypergraph container lemmas with logarithmic dependence on the uniformity
 
-Theorems 1.1 and 2.3 of Campos and Cheng, *Containers meets Park–Pham*,
-[arXiv:2612.07914](https://arxiv.org/abs/2612.07914). Theorem 2.3 is the weaker version of their
-Theorem 1.2 with `δ ^ 2` in place of `δ` in the condition on `p`.
+Theorems 1.1 and 1.2 of Campos and Cheng, *Containers meets Park–Pham*,
+[arXiv:2612.07914](https://arxiv.org/abs/2612.07914).
 
 Hypergraphs are Mathlib's `Hypergraph`. Bounded hypergraphs, independent sets, induced
 subhypergraphs, covers and the `q`-weight are defined below. The hypothesis `2 ≤ V(ℋ).ncard` says
@@ -77,14 +76,14 @@ theorem exists_fingerprints_containers_cover' {α : Type*} {ℋ : Hypergraph α}
 
 /-- **A hypergraph without a light cover is rarely independent** (Campos and Cheng). Let `ℋ` be an
 `r`-bounded hypergraph with a finite vertex set `V`, with `r ≥ 2` and `#V ≥ 2`, and let
-`0 < q < δ < 1 / 2` and `p ≤ 1`. If `52000 * log (1 / δ) * log #V * log r * q / δ ^ 2 ≤ p` and
+`0 < q < δ < 1 / 2` and `p ≤ 1`. If `120000 * log (1 / δ) * log #V * log r * q / δ ≤ p` and
 every hypergraph on a subset of `V` with nonempty edges that covers `ℋ` has `q`-weight at least
 `4 * δ * q * #V`, then the `p`-random subset of `V` is independent in `ℋ` with probability at most
 `exp (-(δ * p * #V))`. -/
 theorem finsum_prob_indep_le_exp' {α : Type*} {ℋ : Hypergraph α} (hV : 2 ≤ V(ℋ).ncard) {r : ℕ}
     (hr : 2 ≤ r) (hH : ℋ.IsBounded r) {p q δ : ℝ} (hp₁ : p ≤ 1) (hq₀ : 0 < q) (hqδ : q < δ)
     (hδ : δ < 1 / 2)
-    (hp : 52000 * Real.log (1 / δ) * Real.log V(ℋ).ncard * Real.log r * q / δ ^ 2 ≤ p)
+    (hp : 120000 * Real.log (1 / δ) * Real.log V(ℋ).ncard * Real.log r * q / δ ≤ p)
     (hcov : ∀ 𝒢 : Hypergraph α, V(𝒢) ⊆ V(ℋ) → (∀ e ∈ E(𝒢), e.Nonempty) →
       𝒢.Covers ℋ → 4 * δ * q * V(ℋ).ncard ≤ 𝒢.weight q) :
     ∑ᶠ J ∈ ℋ.indepSets, p ^ J.ncard * (1 - p) ^ (V(ℋ) \ J).ncard ≤

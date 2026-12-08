@@ -32,6 +32,9 @@ the way is the cover.
 
 * `HypergraphContainers.Sprinkle.roundCount_le_mul_log`: for `n, r ≥ 2`, the number of rounds is
   at most `20 * log n * log r`.
+* `HypergraphContainers.Sprinkle.exists_fingerprints_containers_cover_of_mul_le`: the container
+  lemma with fingerprints bounded in terms of the vertices outside the container, for
+  `640 * roundCount n r * q ≤ δ`.
 * `HypergraphContainers.Sprinkle.exists_fingerprints_containers_cover`: the container lemma, with
   the number of rounds made explicit.
 -/
@@ -105,6 +108,62 @@ private lemma exists_cover_core {G : Hypergraph α} (hV : V(G).Finite) {p : unit
     (fun e he ↦ ⟨e, he.1, sdiff_empty⟩) fun _ he ↦ he.2
   exact ⟨F, hFV, hFne, hFcov, by simpa using hFw⟩
 
+/-- **The cover container lemma with fingerprints bounded by the vertices outside the container**
+(Theorem B.2 of Campos and Cheng), for hypergraphs on a countable type, with the number of rounds
+`m = roundCount #V(H) r` explicit. Let `H` be a hypergraph with a finite vertex set whose edges have
+at most `r` vertices, and let `0 < q`, `δ < 1 / 2` and `640 * m * q ≤ δ`. There are fingerprints
+`S` with at most `32 * q * #C + 640 * m * q * #(V(H) \ C) / δ` elements, where `C` is the container
+of `S`, such that `C` carries a hypergraph on `C` with nonempty edges that covers `H[C]` and has
+`q`-weight at most `δ * q * #C`. -/
+theorem exists_fingerprints_containers_cover_of_mul_le {H : Hypergraph α} (hV : V(H).Finite)
+    {r : ℕ} (hH : ∀ e ∈ E(H), e.ncard ≤ r) {q δ : ℝ} (hq₀ : 0 < q)
+    (hqδ : 640 * roundCount V(H).ncard r * q ≤ δ) (hδ : δ < 1 / 2) :
+    ∃ (𝒮 : Set (Set α)) (g f : Set α → Set α),
+      (∀ I, H.IsIndep I → g I ∈ 𝒮 ∧ g I ⊆ I ∧ I ⊆ f (g I)) ∧
+      ∀ S ∈ 𝒮, S ⊆ V(H) ∧ f S ⊆ V(H) ∧
+        S.ncard ≤ 32 * q * (f S).ncard +
+          640 * roundCount V(H).ncard r * q * (V(H) \ f S).ncard / δ ∧
+        ∃ G : Hypergraph α, V(G) = f S ∧ (∀ e ∈ E(G), e.Nonempty) ∧
+          G.Covers (H.induce (f S)) ∧ G.weight q ≤ δ * q * (f S).ncard := by
+  set m := roundCount V(H).ncard r
+  have hm : (1 : ℝ) ≤ m := by exact_mod_cast one_le_roundCount _ _
+  have hδ₀ : 0 < δ := by nlinarith
+  have hδm : δ / (20 * m) ≤ δ / 20 := div_le_div_of_nonneg_left hδ₀.le (by norm_num) (by linarith)
+  have hcase : 32 * q ≤ δ / (20 * m) := by
+    rw [le_div_iff₀ (by positivity)]
+    linarith
+  set p : unitInterval := ⟨32 * q, by positivity, by linarith⟩
+  have hp₀ : 0 < p := unitInterval.coe_pos.1 (by simp [p, hq₀])
+  have hp₁ : p < 1 := unitInterval.coe_lt_one.1 (by simp only [p]; linarith)
+  obtain ⟨𝒮, g, f, hg, hf⟩ := HypergraphContainers.Interpolating.exists_fingerprints_containers
+    hV hp₀ hcase (by linarith)
+  refine ⟨𝒮, g, f, hg, ?_⟩
+  intro S hS
+  obtain ⟨hSV, hfSV, hcard, G, hGV, hG2, hGcov, hhc⟩ := hf S hS
+  refine ⟨hSV, hfSV, ?_, ?_⟩
+  · have : δ / (20 * m) * S.ncard ≤
+        32 * q * ((V(H) \ f S).ncard + δ / (20 * m) * (f S).ncard) := hcard
+    rw [← sub_le_iff_le_add', le_div_iff₀ hδ₀]
+    field_simp at this
+    linarith
+  have hGf : V(G) ⊆ f S := hGV ▸ sdiff_subset
+  obtain ⟨F, hFV, hFne, hFcov, hFw⟩ := exists_cover_core (hV.subset (hGf.trans hfSV)) hp₀ hp₁
+    hq₀ rfl (by positivity) (by linarith) (L := Nat.log 2 (V(H).ncard + 1) + 3) (m := m)
+    (by omega)
+    ((Nat.add_le_add_right (ncard_le_ncard (hGf.trans hfSV) hV) 1).trans
+      (Nat.lt_pow_succ_log_self (by norm_num) _).le |>.trans
+        (Nat.pow_le_pow_right (by norm_num) (by omega)))
+    (iterate_nextk_eq_zero (by omega) r) hG2 hhc
+  refine ⟨⟨f S, E(F), fun e he ↦ (subset_vertexSet_of_mem_edgeSet he).trans (hFV.trans hGf)⟩,
+    rfl, hFne, ?_, ?_⟩
+  · refine hFcov.trans fun e ⟨he, heS⟩ ↦ ?_
+    obtain ⟨e', he', he'e⟩ := hGcov e ⟨he, heS⟩
+    exact ⟨e', ⟨he', (ncard_le_ncard he'e (hV.subset (subset_vertexSet_of_mem_edgeSet he))).trans
+      (hH e he)⟩, he'e⟩
+  · grw [weight, ← ncard_le_ncard hGf (hV.subset hfSV)]
+    refine hFw.trans_eq ?_
+    field_simp
+
 /-- **The cover container lemma with logarithmic dependence on the uniformity**, for hypergraphs on
 a countable type, with the number of rounds `m = roundCount #V(H) r` explicit. Let `H` be a
 hypergraph with a finite vertex set whose edges have at most `r` vertices, and let
@@ -122,37 +181,17 @@ theorem exists_fingerprints_containers_cover {H : Hypergraph α} (hV : V(H).Fini
   set m := roundCount V(H).ncard r
   have hm : (1 : ℝ) ≤ m := by exact_mod_cast one_le_roundCount _ _
   have hδ₀ : 0 < δ := hq₀.trans hqδ
-  have hδm : δ / (20 * m) ≤ δ / 20 := div_le_div_of_nonneg_left hδ₀.le (by norm_num) (by linarith)
-  by_cases hcase : 32 * q ≤ δ / (20 * m)
-  · set p : unitInterval := ⟨32 * q, by positivity, by linarith⟩
-    have hp₀ : 0 < p := unitInterval.coe_pos.1 (by simp [p, hq₀])
-    have hp₁ : p < 1 := unitInterval.coe_lt_one.1 (by simp only [p]; linarith)
-    obtain ⟨𝒮, g, f, hg, hf⟩ := HypergraphContainers.Interpolating.exists_fingerprints_containers
-      hV hp₀ hcase (by linarith)
-    refine ⟨𝒮, g, f, hg, fun S hS ↦ ?_⟩
-    obtain ⟨hSV, hfSV, hcard, G, hGV, hG2, hGcov, hhc⟩ := hf S hS
-    refine ⟨hSV, hfSV, ?_, ?_⟩
-    · rw [le_div_iff₀ hδ₀]
-      have : δ / (20 * m) * S.ncard ≤ 32 * q * V(H).ncard := hcard
-      rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)] at this
-      linarith
-    have hGf : V(G) ⊆ f S := hGV ▸ sdiff_subset
-    obtain ⟨F, hFV, hFne, hFcov, hFw⟩ := exists_cover_core (hV.subset (hGf.trans hfSV)) hp₀ hp₁
-      hq₀ rfl (by positivity) (by linarith) (L := Nat.log 2 (V(H).ncard + 1) + 3) (m := m)
-      (by omega)
-      ((Nat.add_le_add_right (ncard_le_ncard (hGf.trans hfSV) hV) 1).trans
-        (Nat.lt_pow_succ_log_self (by norm_num) _).le |>.trans
-          (Nat.pow_le_pow_right (by norm_num) (by omega)))
-      (iterate_nextk_eq_zero (by omega) r) hG2 hhc
-    refine ⟨⟨f S, E(F), fun e he ↦ (subset_vertexSet_of_mem_edgeSet he).trans (hFV.trans hGf)⟩,
-      rfl, hFne, ?_, ?_⟩
-    · refine hFcov.trans fun e ⟨he, heS⟩ ↦ ?_
-      obtain ⟨e', he', he'e⟩ := hGcov e ⟨he, heS⟩
-      exact ⟨e', ⟨he', (ncard_le_ncard he'e (hV.subset (subset_vertexSet_of_mem_edgeSet he))).trans
-        (hH e he)⟩, he'e⟩
-    · grw [weight, ← ncard_le_ncard hGf (hV.subset hfSV)]
-      refine hFw.trans_eq ?_
-      field_simp
+  by_cases hcase : 640 * m * q ≤ δ
+  · obtain ⟨𝒮, g, f, hg, hf⟩ := exists_fingerprints_containers_cover_of_mul_le hV hH hq₀ hcase hδ
+    refine ⟨𝒮, g, f, hg, ?_⟩
+    intro S hS
+    obtain ⟨hSV, hfSV, hcard, hG⟩ := hf S hS
+    refine ⟨hSV, hfSV, ?_, hG⟩
+    have hn : ((V(H) \ f S).ncard : ℝ) + (f S).ncard = V(H).ncard := by
+      exact_mod_cast ncard_sdiff_add_ncard_of_subset hfSV hV
+    grw [hcard]
+    rw [le_div_iff₀ hδ₀, add_mul, div_mul_cancel₀ _ hδ₀.ne', ← hn]
+    nlinarith [(by positivity : (0 : ℝ) ≤ q * (f S).ncard)]
   · push Not at hcase
     refine ⟨H.indepSets, id, id, fun I hI ↦ ⟨hI, subset_rfl, subset_rfl⟩, ?_⟩
     intro S hS
@@ -160,7 +199,6 @@ theorem exists_fingerprints_containers_cover {H : Hypergraph α} (hV : V(H).Fini
       by simp, fun e ⟨he, heS⟩ ↦ absurd heS (IsIndep.not_subset hS he), ?_⟩
     swap
     · simpa [weight] using mul_nonneg (mul_nonneg hδ₀.le hq₀.le) (Nat.cast_nonneg S.ncard)
-    rw [div_lt_iff₀ (by positivity)] at hcase
     rw [le_div_iff₀ hδ₀]
     grw [ncard_le_ncard (IsIndep.subset_vertexSet hS) hV]
     nlinarith [(Nat.cast_nonneg _ : (0 : ℝ) ≤ V(H).ncard)]
